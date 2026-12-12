@@ -1,0 +1,117 @@
+syntax = "proto3";
+
+package api.iam.v1;
+
+option go_package = "kratosv3-monorepo/api/iam/v1;v1";
+
+service IamService {
+  // === 认证 ===
+  rpc Register (RegisterRequest) returns (RegisterReply);
+  rpc Login (LoginRequest) returns (LoginReply);
+  rpc RefreshToken (RefreshTokenRequest) returns (RefreshTokenReply);
+  rpc Logout (LogoutRequest) returns (LogoutReply);
+  rpc GetUser (GetUserRequest) returns (GetUserReply);
+
+  // === 核心鉴权：一次 gRPC 同时完成 TokenVersion 秒踢检查 + 动态 RBAC 权限检查（走 Redis）===
+  rpc CheckAuth (CheckAuthRequest) returns (CheckAuthReply);
+
+  // === 动态 RBAC 管理 ===
+  rpc CreateRole (CreateRoleRequest) returns (CreateRoleReply);
+  rpc CreatePermission (CreatePermissionRequest) returns (CreatePermissionReply);
+  rpc AssignRolePermissions (AssignRolePermissionsRequest) returns (AssignRolePermissionsReply);
+  rpc AssignUserRoles (AssignUserRolesRequest) returns (AssignUserRolesReply);
+}
+
+message UserInfo {
+  int64 id = 1;
+  string username = 2;
+  int32 status = 3;
+  repeated string roles = 4;
+}
+
+message TokenPair {
+  string access_token = 1;
+  string refresh_token = 2;
+}
+
+message RegisterRequest {
+  string username = 1;
+  string password = 2;
+}
+message RegisterReply {
+  UserInfo user = 1;
+}
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+}
+message LoginReply {
+  TokenPair tokens = 1;
+  UserInfo user = 2;
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+message RefreshTokenReply {
+  TokenPair tokens = 1;
+}
+
+message LogoutRequest {
+  int64 user_id = 1;
+}
+message LogoutReply {}
+
+message GetUserRequest {
+  int64 user_id = 1;
+}
+message GetUserReply {
+  UserInfo user = 1;
+  repeated string permissions = 2; // 返回该用户拥有的权限点列表，方便前端控按钮/菜单
+}
+
+message CheckAuthRequest {
+  int64 user_id = 1;
+  int64 token_version = 2;
+  string operation = 3; // Kratos Operation，例如 "/api.bff.v1.AuthService/CreateRole"
+}
+message CheckAuthReply {
+  bool allowed = 1;
+  string deny_reason = 2; // "TOKEN_REVOKED" 或 "PERMISSION_DENIED"
+  repeated string roles = 3;
+}
+
+message CreateRoleRequest {
+  string code = 1; // 如 "warehouse_manager"
+  string name = 2; // 如 "仓库主管"
+}
+message CreateRoleReply {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+}
+
+message CreatePermissionRequest {
+  string code = 1;      // 如 "rbac:role:create"
+  string name = 2;      // 如 "创建角色"
+  string operation = 3; // 对应 Kratos Operation，如 "/api.bff.v1.AuthService/CreateRole"
+}
+message CreatePermissionReply {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  string operation = 4;
+}
+
+message AssignRolePermissionsRequest {
+  int64 role_id = 1;
+  repeated int64 permission_ids = 2;
+}
+message AssignRolePermissionsReply {}
+
+message AssignUserRolesRequest {
+  int64 user_id = 1;
+  repeated int64 role_ids = 2;
+}
+message AssignUserRolesReply {}

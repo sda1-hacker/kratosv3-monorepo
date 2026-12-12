@@ -1,0 +1,36 @@
+syntax = "proto3";
+package kratos.api;
+
+option go_package = "kratosv3-monorepo/app/bff/internal/conf;conf";
+
+import "google/protobuf/duration.proto";
+
+message Bootstrap {
+  Server server = 1;
+  Registry registry = 2;
+  Auth auth = 3;
+}
+
+message Server {
+  message HTTP {
+    string network = 1;
+    string addr = 2;
+    google.protobuf.Duration timeout = 3;
+  }
+  HTTP http = 1;
+}
+
+// 注册中心 使用nacos
+message Registry {
+  message Nacos {
+    string addr = 1;
+    uint64 port = 2;
+    string namespace_id = 3;
+    string group = 4;
+  }
+  Nacos nacos = 1;
+}
+
+message Auth {
+  string jwt_secret = 1;
+}

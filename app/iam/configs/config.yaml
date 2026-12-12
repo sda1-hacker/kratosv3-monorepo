@@ -1,0 +1,29 @@
+server:
+  http:
+    addr: 0.0.0.0:8000
+    timeout: 1s
+  grpc:
+    addr: 0.0.0.0:9000
+    timeout: 1s
+data:
+  database:
+    driver: mysql
+    source: root:123456@tcp(127.0.0.1:3306)/kratos_wms?charset=utf8mb4&parseTime=True&loc=Local
+    # Development conveniences. Keep both false in production and apply schema
+    # changes as a separate reviewed step.
+    debug: true
+    auto_migrate: true
+  redis:
+    addr: 127.0.0.1:6379
+    read_timeout: 0.2s
+    write_timeout: 0.2s
+registry:
+  nacos:
+    addr: 127.0.0.1
+    port: 8848
+    namespace_id: "kratos"       # 如果使用默认 public 命名空间，留空 ""
+    group: "DEFAULT_GROUP"
+auth:
+  jwt_secret: "wms-dev-jwt-secret-change-in-prod"
+  access_ttl: 7200s      # Access Token 2小时
+  refresh_ttl: 604800s   # Refresh Token 7天

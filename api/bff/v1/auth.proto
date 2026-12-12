@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+package api.bff.v1;
+
+import "google/api/annotations.proto";
+import "iam/v1/iam.proto";
+
+option go_package = "kratosv3-monorepo/api/bff/v1;v1";
+
+service AuthService {
+  // 注册（白名单）
+  rpc Register (api.iam.v1.RegisterRequest) returns (api.iam.v1.RegisterReply) {
+    option (google.api.http) = {
+      post: "/v1/auth/register"
+      body: "*"
+    };
+  }
+
+  // 登录（白名单）
+  rpc Login (api.iam.v1.LoginRequest) returns (api.iam.v1.LoginReply) {
+    option (google.api.http) = {
+      post: "/v1/auth/login"
+      body: "*"
+    };
+  }
+
+  // 刷新双 Token（白名单：靠 refresh_token 校验）
+  rpc RefreshToken (api.iam.v1.RefreshTokenRequest) returns (api.iam.v1.RefreshTokenReply) {
+    option (google.api.http) = {
+      post: "/v1/auth/refresh"
+      body: "*"
+    };
+  }
+
+  // 退出登录（需要登录态，立刻递增 Redis token_version 秒踢！）
+  rpc Logout (LogoutRequest) returns (api.iam.v1.LogoutReply) {
+    option (google.api.http) = {
+      post: "/v1/auth/logout"
+      body: "*"
+    };
+  }
+
+  // 获取当前登录人信息与权限列表（需要登录态）
+  rpc GetMe (GetMeRequest) returns (api.iam.v1.GetUserReply) {
+    option (google.api.http) = {
+      get: "/v1/users/me"
+    };
+  }
+
+  // === 动态 RBAC 管理接口（需要对应权限点或 super_admin）===
+  rpc CreateRole (api.iam.v1.CreateRoleRequest) returns (api.iam.v1.CreateRoleReply) {
+    option (google.api.http) = {
+      post: "/v1/rbac/roles"
+      body: "*"
+    };
+  }
+
+  rpc CreatePermission (api.iam.v1.CreatePermissionRequest) returns (api.iam.v1.CreatePermissionReply) {
+    option (google.api.http) = {
+      post: "/v1/rbac/permissions"
+      body: "*"
+    };
+  }
+
+  rpc AssignRolePermissions (api.iam.v1.AssignRolePermissionsRequest) returns (api.iam.v1.AssignRolePermissionsReply) {
+    option (google.api.http) = {
+      post: "/v1/rbac/roles/{role_id}/permissions"
+      body: "*"
+    };
+  }
+
+  rpc AssignUserRoles (api.iam.v1.AssignUserRolesRequest) returns (api.iam.v1.AssignUserRolesReply) {
+    option (google.api.http) = {
+      post: "/v1/rbac/users/{user_id}/roles"
+      body: "*"
+    };
+  }
+}
+
+message LogoutRequest {}
+message GetMeRequest {}

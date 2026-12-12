@@ -1,0 +1,318 @@
+# Generated with protoc-gen-openapi
+# https://github.com/google/gnostic/tree/master/cmd/protoc-gen-openapi
+
+openapi: 3.0.3
+info:
+    title: AuthService API
+    version: 0.0.1
+paths:
+    /v1/auth/login:
+        post:
+            tags:
+                - AuthService
+            description: 登录（白名单）
+            operationId: AuthService_Login
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.LoginRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.LoginReply'
+    /v1/auth/logout:
+        post:
+            tags:
+                - AuthService
+            description: 退出登录（需要登录态，立刻递增 Redis token_version 秒踢！）
+            operationId: AuthService_Logout
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.bff.v1.LogoutRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.LogoutReply'
+    /v1/auth/refresh:
+        post:
+            tags:
+                - AuthService
+            description: 刷新双 Token（白名单：靠 refresh_token 校验）
+            operationId: AuthService_RefreshToken
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.RefreshTokenRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.RefreshTokenReply'
+    /v1/auth/register:
+        post:
+            tags:
+                - AuthService
+            description: 注册（白名单）
+            operationId: AuthService_Register
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.RegisterRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.RegisterReply'
+    /v1/rbac/permissions:
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_CreatePermission
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.CreatePermissionRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.CreatePermissionReply'
+    /v1/rbac/roles:
+        post:
+            tags:
+                - AuthService
+            description: === 动态 RBAC 管理接口（需要对应权限点或 super_admin）===
+            operationId: AuthService_CreateRole
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.CreateRoleRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.CreateRoleReply'
+    /v1/rbac/roles/{roleId}/permissions:
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_AssignRolePermissions
+            parameters:
+                - name: roleId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.AssignRolePermissionsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.AssignRolePermissionsReply'
+    /v1/rbac/users/{userId}/roles:
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_AssignUserRoles
+            parameters:
+                - name: userId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.AssignUserRolesRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.AssignUserRolesReply'
+    /v1/users/me:
+        get:
+            tags:
+                - AuthService
+            description: 获取当前登录人信息与权限列表（需要登录态）
+            operationId: AuthService_GetMe
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.GetUserReply'
+components:
+    schemas:
+        api.bff.v1.LogoutRequest:
+            type: object
+            properties: {}
+        api.iam.v1.AssignRolePermissionsReply:
+            type: object
+            properties: {}
+        api.iam.v1.AssignRolePermissionsRequest:
+            type: object
+            properties:
+                roleId:
+                    type: string
+                permissionIds:
+                    type: array
+                    items:
+                        type: string
+        api.iam.v1.AssignUserRolesReply:
+            type: object
+            properties: {}
+        api.iam.v1.AssignUserRolesRequest:
+            type: object
+            properties:
+                userId:
+                    type: string
+                roleIds:
+                    type: array
+                    items:
+                        type: string
+        api.iam.v1.CreatePermissionReply:
+            type: object
+            properties:
+                id:
+                    type: string
+                code:
+                    type: string
+                name:
+                    type: string
+                operation:
+                    type: string
+        api.iam.v1.CreatePermissionRequest:
+            type: object
+            properties:
+                code:
+                    type: string
+                name:
+                    type: string
+                operation:
+                    type: string
+        api.iam.v1.CreateRoleReply:
+            type: object
+            properties:
+                id:
+                    type: string
+                code:
+                    type: string
+                name:
+                    type: string
+        api.iam.v1.CreateRoleRequest:
+            type: object
+            properties:
+                code:
+                    type: string
+                name:
+                    type: string
+        api.iam.v1.GetUserReply:
+            type: object
+            properties:
+                user:
+                    $ref: '#/components/schemas/api.iam.v1.UserInfo'
+                permissions:
+                    type: array
+                    items:
+                        type: string
+        api.iam.v1.LoginReply:
+            type: object
+            properties:
+                tokens:
+                    $ref: '#/components/schemas/api.iam.v1.TokenPair'
+                user:
+                    $ref: '#/components/schemas/api.iam.v1.UserInfo'
+        api.iam.v1.LoginRequest:
+            type: object
+            properties:
+                username:
+                    type: string
+                password:
+                    type: string
+        api.iam.v1.LogoutReply:
+            type: object
+            properties: {}
+        api.iam.v1.RefreshTokenReply:
+            type: object
+            properties:
+                tokens:
+                    $ref: '#/components/schemas/api.iam.v1.TokenPair'
+        api.iam.v1.RefreshTokenRequest:
+            type: object
+            properties:
+                refreshToken:
+                    type: string
+        api.iam.v1.RegisterReply:
+            type: object
+            properties:
+                user:
+                    $ref: '#/components/schemas/api.iam.v1.UserInfo'
+        api.iam.v1.RegisterRequest:
+            type: object
+            properties:
+                username:
+                    type: string
+                password:
+                    type: string
+        api.iam.v1.TokenPair:
+            type: object
+            properties:
+                accessToken:
+                    type: string
+                refreshToken:
+                    type: string
+        api.iam.v1.UserInfo:
+            type: object
+            properties:
+                id:
+                    type: string
+                username:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+                roles:
+                    type: array
+                    items:
+                        type: string
+tags:
+    - name: AuthService

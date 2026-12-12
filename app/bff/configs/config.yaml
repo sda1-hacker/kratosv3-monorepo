@@ -1,0 +1,12 @@
+server:
+  http:
+    addr: 0.0.0.0:8000
+    timeout: 3s
+registry:
+  nacos:
+    addr: 127.0.0.1
+    port: 8848
+    namespace_id: "kratos"       # 如果使用默认 public 命名空间，留空 ""
+    group: "DEFAULT_GROUP"
+auth:
+  jwt_secret: "wms-dev-jwt-secret-change-in-prod"
