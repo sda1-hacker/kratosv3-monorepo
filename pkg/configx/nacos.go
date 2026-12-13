@@ -1,41 +1,29 @@
 package configx
 
 import (
-	"context"
 	"fmt"
 	"log/slog"
 	"sync/atomic"
 
+	nacosconfig "github.com/go-kratos/kratos/contrib/config/nacos/v3"
 	"github.com/go-kratos/kratos/v3/config"
-	"github.com/nacos-group/nacos-sdk-go/v2/clients"
-	"github.com/nacos-group/nacos-sdk-go/v2/clients/config_client"
-	"github.com/nacos-group/nacos-sdk-go/v2/common/constant"
-	"github.com/nacos-group/nacos-sdk-go/v2/vo"
+	"github.com/nacos-group/nacos-sdk-go/clients"
+	"github.com/nacos-group/nacos-sdk-go/common/constant"
+	"github.com/nacos-group/nacos-sdk-go/vo"
 )
 
 type NacosConfigOption struct {
 	Addr        string
 	Port        uint64
-	NamespaceID string // 默认 public 传 ""
+	NamespaceID string // 默认 public 留空 ""
 	Group       string // 默认 "DEFAULT_GROUP"
-	DataID      string // 例如 "bff-dynamic.yaml"
-	Format      string // 默认 "yaml"
+	DataID      string // 例如 "bff-dynamic.yaml"（必须带 .yaml 后缀，官方插件靠后缀识别格式！）
 }
 
-type nacosSource struct {
-	client config_client.IConfigClient
-	group  string
-	dataID string
-	format string
-}
-
-// NewNacosSource 用 nacos-sdk-go/v2 构造 Kratos config.Source（走 Nacos 2.x gRPC 实时推送）
+// NewNacosSource 直接使用 Kratos 官方 contrib/config/nacos/v3 插件
 func NewNacosSource(opt NacosConfigOption, logger *slog.Logger) (config.Source, func(), error) {
 	if opt.Group == "" {
 		opt.Group = "DEFAULT_GROUP"
-	}
-	if opt.Format == "" {
-		opt.Format = "yaml"
 	}
 	sc := []constant.ServerConfig{
 		*constant.NewServerConfig(opt.Addr, opt.Port),
@@ -48,6 +36,7 @@ func NewNacosSource(opt NacosConfigOption, logger *slog.Logger) (config.Source, 
 		CacheDir:            "/tmp/nacos/cache",
 		LogLevel:            "warn",
 	}
+
 	cli, err := clients.NewConfigClient(vo.NacosClientParam{
 		ClientConfig:  cc,
 		ServerConfigs: sc,
@@ -55,89 +44,16 @@ func NewNacosSource(opt NacosConfigOption, logger *slog.Logger) (config.Source, 
 	if err != nil {
 		return nil, nil, fmt.Errorf("connect nacos config failed: %w", err)
 	}
+
+	src := nacosconfig.NewConfigSource(
+		cli,
+		nacosconfig.WithDataID(opt.DataID),
+		nacosconfig.WithGroup(opt.Group),
+	)
 	cleanup := func() {
 		logger.Info("closing nacos config client", slog.String("data_id", opt.DataID))
-		cli.CloseClient()
 	}
-	return &nacosSource{
-		client: cli,
-		group:  opt.Group,
-		dataID: opt.DataID,
-		format: opt.Format,
-	}, cleanup, nil
-}
-
-// Load 首次拉取配置（实现 config.Source 接口）
-func (s *nacosSource) Load() ([]*config.KeyValue, error) {
-	content, err := s.client.GetConfig(vo.ConfigParam{
-		DataId: s.dataID,
-		Group:  s.group,
-	})
-	if err != nil {
-		return nil, err
-	}
-	return []*config.KeyValue{{
-		Key:    s.dataID,
-		Value:  []byte(content),
-		Format: s.format,
-	}}, nil
-}
-
-// Watch 监听 Nacos 控制台点击“发布”时的推送事件（实现 config.Source 接口）
-func (s *nacosSource) Watch() (config.Watcher, error) {
-	ctx, cancel := context.WithCancel(context.Background())
-	ch := make(chan string, 1)
-
-	err := s.client.ListenConfig(vo.ConfigParam{
-		DataId: s.dataID,
-		Group:  s.group,
-		OnChange: func(namespace, group, dataId, data string) {
-			select {
-			case ch <- data:
-			default:
-				<-ch
-				ch <- data
-			}
-		},
-	})
-	if err != nil {
-		cancel()
-		return nil, err
-	}
-	return &nacosWatcher{
-		ctx:    ctx,
-		cancel: cancel,
-		ch:     ch,
-		source: s,
-	}, nil
-}
-
-type nacosWatcher struct {
-	ctx    context.Context
-	cancel context.CancelFunc
-	ch     chan string
-	source *nacosSource
-}
-
-func (w *nacosWatcher) Next() ([]*config.KeyValue, error) {
-	select {
-	case <-w.ctx.Done():
-		return nil, w.ctx.Err()
-	case content := <-w.ch:
-		return []*config.KeyValue{{
-			Key:    w.source.dataID,
-			Value:  []byte(content),
-			Format: w.source.format,
-		}}, nil
-	}
-}
-
-func (w *nacosWatcher) Stop() error {
-	w.cancel()
-	return w.source.client.CancelListenConfig(vo.ConfigParam{
-		DataId: w.source.dataID,
-		Group:  w.source.group,
-	})
+	return src, cleanup, nil
 }
 
 // DynamicHolder 基于 atomic.Pointer 的无锁热更新配置容器（100% 并发安全）

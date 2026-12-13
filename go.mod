@@ -4,6 +4,7 @@ go 1.27.1
 
 require (
 	entgo.io/ent v0.14.6
+	github.com/go-kratos/kratos/contrib/config/nacos/v3 v3.0.0-20261123032133-56cfd65deee9
 	github.com/go-kratos/kratos/contrib/middleware/jwt/v3 v3.0.0-20261123032133-56cfd65deee9
 	github.com/go-kratos/kratos/contrib/otel/v3 v3.0.0-20260515082355-1ddb58e407c5
 	github.com/go-kratos/kratos/contrib/registry/nacos/v3 v3.0.0-20261123032133-56cfd65deee9
@@ -12,6 +13,7 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/google/wire v0.6.0
+	github.com/nacos-group/nacos-sdk-go v1.1.6
 	github.com/nacos-group/nacos-sdk-go/v2 v2.3.5
 	github.com/redis/go-redis/v9 v9.24.1
 	go.uber.org/automaxprocs v1.6.0
@@ -54,6 +56,7 @@ require (
 	github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc // indirect
 	github.com/deckarep/golang-set v1.8.0 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
+	github.com/go-errors/errors v1.5.1 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-openapi/inflect v0.19.0 // indirect

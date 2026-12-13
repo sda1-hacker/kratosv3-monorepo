@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"kratosv3-monorepo/app/bff/internal/conf"
+	"kratosv3-monorepo/pkg/configx"
 
 	"github.com/go-kratos/kratos/contrib/otel/v3/tracing"
 	"github.com/go-kratos/kratos/v3"
@@ -78,7 +79,35 @@ func main() {
 		panic(err)
 	}
 
-	app, cleanup, err := wireApp(bc.Server, bc.Registry, bc.Auth, logger)
+	// 加载 Nacos 动态配置并开启 Watch 热更新
+	nc := bc.Registry.GetNacos()
+	nacosSrc, closeNacosCfg, err := configx.NewNacosSource(configx.NacosConfigOption{
+		Addr:        nc.GetAddr(),
+		Port:        nc.GetPort(),
+		NamespaceID: nc.GetNamespaceId(),
+		Group:       nc.GetGroup(),
+		DataID:      "bff-dynamic.yaml",
+	}, logger)
+	if err != nil {
+		panic(err)
+	}
+	defer closeNacosCfg()
+
+	dynCfg := config.New(config.WithSource(nacosSrc))
+	defer dynCfg.Close()
+	if err := dynCfg.Load(); err != nil {
+		panic(err)
+	}
+
+	dynHolder, err := configx.NewDynamicHolder(dynCfg, "dynamic", conf.DynamicSettings{
+		MaintenanceMode: false,
+		AllowRegister:   true,
+	}, logger)
+	if err != nil {
+		panic(err)
+	}
+
+	app, cleanup, err := wireApp(bc.Server, bc.Registry, bc.Auth, dynHolder, logger)
 	if err != nil {
 		panic(err)
 	}

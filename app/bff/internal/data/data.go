@@ -26,7 +26,7 @@ func NewDiscovery(c *conf.Registry, logger *slog.Logger) (kregistry.Discovery, f
 }
 
 func NewIamClient(d kregistry.Discovery, logger *slog.Logger) (iamv1.IamServiceClient, func(), error) {
-	// 通过 Etcd 服务发现 "wms.iam"，完全不写死 IP 和端口！
+	// 通过 Nacos 服务发现 "wms.iam"，完全不写死 IP 和端口！
 	// 所以这里的服务名必须和 iam 的服务名完全一致！
 	conn, cleanup, err := pkgreg.DialGRPC(context.Background(), "wms.iam", d, logger)
 	if err != nil {

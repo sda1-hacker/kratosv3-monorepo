@@ -34,6 +34,33 @@ func newWhiteListMatcher() selector.MatchFunc {
 	}
 }
 
+// dynamicSwitchMiddleware 根据 Nacos 热更新配置实时控制维护模式与注册开关
+func dynamicSwitchMiddleware(dyn *conf.DynamicHolder) middleware.Middleware {
+	return func(handler middleware.Handler) middleware.Handler {
+		return func(ctx context.Context, req any) (any, error) {
+			cfg := dyn.Get()
+
+			// 1. 维护模式：拦截全站请求，返回 503
+			if cfg.MaintenanceMode {
+				msg := cfg.MaintenanceMessage
+				if msg == "" {
+					msg = "系统维护中"
+				}
+				return nil, kerrors.ServiceUnavailable("MAINTENANCE_MODE", msg)
+			}
+
+			// 2. 注册开关：精准拦截注册接口，返回 403
+			if !cfg.AllowRegister {
+				if tr, ok := transport.FromServerContext(ctx); ok && tr.Operation() == bffv1.OperationAuthServiceRegister {
+					return nil, kerrors.Forbidden("REGISTER_DISABLED", "当前暂停新用户注册")
+				}
+			}
+
+			return handler(ctx, req)
+		}
+	}
+}
+
 // dynamicAuthMiddleware 在 JWT 验签通过后执行：
 // 1. 确认必须是 access token（拒绝拿 refresh token 直接调业务接口）
 // 2. gRPC 调用 app/iam CheckAuth（走 Redis 核对 token_version 秒踢 + 动态 RBAC 权限）
@@ -81,6 +108,7 @@ func dynamicAuthMiddleware(iamClient iamv1.IamServiceClient) middleware.Middlewa
 func NewHTTPServer(
 	c *conf.Server,
 	authConf *conf.Auth,
+	dyn *conf.DynamicHolder,
 	iamClient iamv1.IamServiceClient,
 	authSvc *service.AuthService,
 ) *http.Server {
@@ -97,6 +125,7 @@ func NewHTTPServer(
 	var opts = []http.ServerOption{
 		http.Middleware(
 			recovery.Recovery(),
+			dynamicSwitchMiddleware(dyn),
 			selector.Server(
 				jwtMiddleware,
 				dynamicAuthMiddleware(iamClient),
