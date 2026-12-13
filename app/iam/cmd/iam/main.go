@@ -42,7 +42,7 @@ func newApp(logger *slog.Logger, gs *grpc.Server, rr kregistry.Registrar) *krato
 		kratos.Metadata(map[string]string{}),
 		kratos.Logger(logger),
 		kratos.Server(gs),
-		kratos.Registrar(rr), // 👈 启动自动注册 Etcd，退出自动摘除！
+		kratos.Registrar(rr), // 👈 启动自动注册 Nacos，退出自动摘除！
 	)
 }
 
