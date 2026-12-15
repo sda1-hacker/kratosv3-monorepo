@@ -1,38 +1,65 @@
-# Reference https://github.com/github/gitignore/blob/master/Go.gitignore
-# Binaries for programs and plugins
+# ============================================================================
+# Go / Kratos Backend
+# ============================================================================
 *.exe
 *.exe~
 *.dll
 *.dylib
-
-# Test binary, built with `go test -c`
-*.test
-
-# Output of the go coverage tool, specifically when used with LiteIDE
-*.out
-
-# Dependency directories (remove the comment below to include it)
-vendor/
-
-# Go workspace file
-go.work
-
-# Compiled Object files, Static and Dynamic libs (Shared Objects)
+*.so
 *.o
 *.a
-*.so
+*.test
+*.out
+*.prof
+coverage.txt
+vendor/
+bin/
+go.work
+go.work.sum
 
-# OS General
-Thumbs.db
-.DS_Store
+# ============================================================================
+# Node / Vue3 / Vite Frontend (view/ 及后续任意前端子项目)
+# ============================================================================
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+.eslintcache
+*.timestamp-*-*.mjs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
 
-# project
+# ============================================================================
+# Local Secrets / Env / Runtime Logs & Cache
+# ============================================================================
+.env
+.env.local
+.env.*.local
+*.local
+*.local.yaml
+*.local.yml
 *.cert
 *.key
+*.pem
 *.log
-bin/
+*.pid
+logs/
+tmp/
+cache/
 
-# Develop tools
+# ============================================================================
+# OS & IDE
+# ============================================================================
+.DS_Store
+Thumbs.db
 .vscode/
 .idea/
-*.swp
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

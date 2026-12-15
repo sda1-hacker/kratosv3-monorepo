@@ -283,3 +283,21 @@ go generate ./app/iam/internal/data/ent
 # 修改 Wire 依赖注入后重新生成 wire_gen.go
 wire ./app/iam/cmd/iam ./app/bff/cmd/bff
 ```
+
+---
+
+## 8. Vue 3 + Arco Design Vue + Kami 前端基座（`view/`）
+
+仓库内置完整前端工程 `view/`（详细目录与扩展规范见 `view/README.md`），与后端 BFF + IAM 100% 联调闭环：
+
+- **视觉体系（Kami · 紙 × Arco Design Vue）**：`view/src/styles/kami-tokens.css` 与 `arco-kami.css` 将 Arco 主色统一覆写为墨蓝 `#1B365D`，底色采用羊皮纸 `#f5f4ed` 与象牙白 `#faf9f5`，表格采用极细水平线与充足行高、零竖向网格噪点。
+- **单飞无感 Token 刷新与链路报错透出**：`view/src/utils/request.ts` 在遇到 401（且非 `TOKEN_REVOKED` 秒踢）时自动通过队列单飞调用 `POST /v1/auth/refresh` 换新并重试原请求；遇到 4xx/5xx 自动读取后端 `X-Trace-Id` 响应头并附在错误提示中。
+- **GVA 风格动态路由与按钮指令**：`view/src/router/dynamic.ts` 基于 Vite `import.meta.glob` 自动将 `GET /v1/users/me` 返回的菜单树挂载为懒加载子路由；`v-permission` 指令依据 `permsCodes` 自动裁剪无权限按钮。
+- **全量页面闭环**：登录/注册、工作台、个人中心（角色切换/改密）、用户管理、角色管理（含父子角色树、WMS 仓库数据权限、菜单树 + 分组 API 权限双标签抽屉）、动态菜单管理、API 资源管理、操作审计日志（支持 TraceID 复制与一键跳转 Jaeger）。
+
+```bash
+cd view
+npm install
+npm run dev      # 本地开发 http://localhost:5173（自动代理 /api -> 127.0.0.1:8000）
+npm run build    # vue-tsc 严格类型检查 + Vite 生产构建
+```

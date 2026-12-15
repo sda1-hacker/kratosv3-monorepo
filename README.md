@@ -12,6 +12,7 @@
 api/                        Protobuf 契约与生成的 HTTP/gRPC 代码（根目录自动输出 openapi.yaml）
 app/bff/                    统一 HTTP API 网关 / BFF 聚合层（:8000）
 app/iam/                    身份认证与动态 RBAC/菜单/审计权限中心（纯 gRPC :9000，运维端口 :9100）
+view/                       Vue 3 + TypeScript + Arco Design Vue + Kami 风格生产前端（:5173）
 pkg/                        共享底座（auth / configx / logx / middleware / otelx / registry）
 deploy/docker-compose.yaml  一键启动 Nacos / Redis / Jaeger / Prometheus
 deploy/nacos/               新环境 Nacos 动态配置模板（bff-dynamic.yaml）
@@ -35,6 +36,10 @@ docker compose -f deploy/docker-compose.yaml up -d
 go run ./app/iam/cmd/iam -conf ./app/iam/configs
 go run ./app/bff/cmd/bff -conf ./app/bff/configs
 
-# 4. 运行全仓单元测试
+# 4. 启动前端管理台（http://localhost:5173，默认账号 admin / Admin@123456）
+cd view && npm install && npm run dev
+
+# 5. 运行后端全仓单元测试 & 前端类型检查构建
 go test -v ./...
+cd view && npm run build
 ```
