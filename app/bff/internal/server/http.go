@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"github.com/go-kratos/kratos/v3/middleware/ratelimit"
+	middleware2 "kratosv3-monorepo/pkg/middleware"
 
 	bffv1 "kratosv3-monorepo/api/bff/v1"
 	iamv1 "kratosv3-monorepo/api/iam/v1"
@@ -125,7 +127,21 @@ func NewHTTPServer(
 	var opts = []http.ServerOption{
 		http.Middleware(
 			recovery.Recovery(),
+			// 1. 全站 BBR 自适应过载保护（防整机 CPU 打满崩溃）
+			ratelimit.Server(),
+			// 2. 登录 & 注册敏感接口精确限流：每秒 2 次、突发最多 3 次（防暴力破解 + 方便本地实测 429！）
+			// 后期可以对其他的接口进行精准限流，这里仅做测试
+			selector.Server(
+				ratelimit.Server(ratelimit.WithLimiter(middleware2.NewTokenBucketLimiter(2, 3))),
+			).Path(
+				bffv1.OperationAuthServiceLogin,
+				bffv1.OperationAuthServiceRegister,
+			).Build(),
+
+			// nacos 动态配置
 			dynamicSwitchMiddleware(dyn),
+
+			// jwt，鉴权
 			selector.Server(
 				jwtMiddleware,
 				dynamicAuthMiddleware(iamClient),

@@ -20,7 +20,7 @@ import (
 )
 
 var (
-	Name     = "wms.iam" // 注册到 Etcd 的服务名！
+	Name     = "wms.iam" // 注册到 Nacos 的服务名！
 	Version  = "v1.0.0"
 	flagconf string
 	flagAddr string
