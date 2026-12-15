@@ -18,38 +18,56 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 )
 
+// Options 可观测性配置（全部由配置文件驱动，零硬编码）
+type Options struct {
+	Enabled        bool    // 是否启用 Tracing OTLP 上报（本地无 Jaeger 时可设为 false，不影响 Prometheus 指标）
+	ServiceName    string  // 上报给 Jaeger/Prometheus 的服务名（如 wms.bff / wms.iam）
+	ServiceVersion string  // 服务版本号
+	OTLPEndpoint   string  // Jaeger/OTel Collector 的 OTLP gRPC 地址（例如 127.0.0.1:4317）
+	SampleRatio    float64 // 链路采样率 (0, 1]（开发环境建议 1.0，生产高流量环境可设 0.1）
+}
+
 // Init 统一初始化 OpenTelemetry Tracing（上报 Jaeger）与 Metrics（暴露给 Prometheus）
-func Init(ctx context.Context, serviceName, serviceVersion, otlpEndpoint string, logger *slog.Logger) (func(), error) {
+func Init(ctx context.Context, opt Options, logger *slog.Logger) (func(), error) {
 	res := resource.NewWithAttributes(
 		"",
-		attribute.String("service.name", serviceName),
-		attribute.String("service.version", serviceVersion),
+		attribute.String("service.name", opt.ServiceName),
+		attribute.String("service.version", opt.ServiceVersion),
 	)
 
-	// 1. 初始化 Tracing：通过 OTLP gRPC (4317) 批量上报 Span 到 Jaeger
-	traceExp, err := otlptracegrpc.New(ctx,
-		otlptracegrpc.WithEndpoint(otlpEndpoint),
-		otlptracegrpc.WithInsecure(),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("create otlp trace exporter failed: %w", err)
+	var tp *sdktrace.TracerProvider
+	if opt.Enabled && opt.OTLPEndpoint != "" {
+		traceExp, err := otlptracegrpc.New(ctx,
+			otlptracegrpc.WithEndpoint(opt.OTLPEndpoint),
+			otlptracegrpc.WithInsecure(),
+		)
+		if err != nil {
+			return nil, fmt.Errorf("create otlp trace exporter failed: %w", err)
+		}
+		ratio := opt.SampleRatio
+		if ratio <= 0 || ratio > 1 {
+			ratio = 1.0
+		}
+		tp = sdktrace.NewTracerProvider(
+			sdktrace.WithBatcher(traceExp),
+			sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.TraceIDRatioBased(ratio))),
+			sdktrace.WithResource(res),
+		)
+		otel.SetTracerProvider(tp)
 	}
-	tp := sdktrace.NewTracerProvider(
-		sdktrace.WithBatcher(traceExp),
-		sdktrace.WithResource(res),
-	)
-	otel.SetTracerProvider(tp)
 
-	// ⚠️ 核心！注册 W3C TraceContext 传播器，否则跨服务 TraceID 传不过去！
+	// 注册 W3C TraceContext 传播器（无论是否上报 OTLP，保持 TraceID 跨服务透传）
 	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(
 		propagation.TraceContext{},
 		propagation.Baggage{},
 	))
 
-	// 2. 初始化 Metrics：对接 Prometheus Exporter + Kratos 标准延迟直方图分桶
+	// 初始化 Prometheus Metrics Exporter
 	promExp, err := otelprom.New()
 	if err != nil {
-		_ = tp.Shutdown(ctx)
+		if tp != nil {
+			_ = tp.Shutdown(ctx)
+		}
 		return nil, fmt.Errorf("create prometheus exporter failed: %w", err)
 	}
 	mp := sdkmetric.NewMeterProvider(
@@ -62,18 +80,19 @@ func Init(ctx context.Context, serviceName, serviceVersion, otlpEndpoint string,
 	)
 	otel.SetMeterProvider(mp)
 
-	// 3. 优雅关闭：进程退出前把缓冲区里未发送的 Span 全部刷完，不丢数据
 	cleanup := func() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		logger.Info("shutting down otel providers")
-		_ = tp.Shutdown(shutdownCtx)
+		if tp != nil {
+			_ = tp.Shutdown(shutdownCtx)
+		}
 		_ = mp.Shutdown(shutdownCtx)
 	}
 	return cleanup, nil
 }
 
-// ServerMetricsMiddleware 构造 Kratos 官方服务端指标中间件（自动统计 QPS、状态码与延迟）
+// ServerMetricsMiddleware 构造 Kratos 官方服务端指标中间件
 func ServerMetricsMiddleware(meterName string) middleware.Middleware {
 	meter := otel.Meter(meterName)
 	requests, err := kmetrics.DefaultRequestsCounter(meter, kmetrics.DefaultServerRequestsCounterName)

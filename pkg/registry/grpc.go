@@ -3,13 +3,14 @@ package registry
 import (
 	"context"
 	"fmt"
-	"github.com/go-kratos/kratos/contrib/otel/v3/tracing"
-	"github.com/go-kratos/kratos/v3/middleware/circuitbreaker"
-	"kratosv3-monorepo/pkg/otelx"
 	"log/slog"
 	"time"
 
+	"kratosv3-monorepo/pkg/otelx"
+
+	"github.com/go-kratos/kratos/contrib/otel/v3/tracing"
 	"github.com/go-kratos/kratos/v3/middleware"
+	"github.com/go-kratos/kratos/v3/middleware/circuitbreaker"
 	mdmw "github.com/go-kratos/kratos/v3/middleware/metadata"
 	"github.com/go-kratos/kratos/v3/middleware/recovery"
 	kregistry "github.com/go-kratos/kratos/v3/registry"
@@ -18,26 +19,31 @@ import (
 )
 
 // DialGRPC 统一的基于服务发现的 gRPC 客户端拨号器
+// timeout 可由各服务配置文件指定（<=0 时默认 2s）
 func DialGRPC(
 	ctx context.Context,
 	serviceName string,
+	timeout time.Duration,
 	discovery kregistry.Discovery,
 	logger *slog.Logger,
 	extraMws ...middleware.Middleware,
 ) (*stdgrpc.ClientConn, func(), error) {
+	if timeout <= 0 {
+		timeout = 2 * time.Second
+	}
 	mws := append([]middleware.Middleware{
 		recovery.Recovery(),
-		tracing.Client(), // 自动创建 Client Span 并把 TraceID 写进 gRPC Header！
-		otelx.ClientMetricsMiddleware("wms.grpc.client"), //  自动统计客户端 RPC 耗时和错误率
-		circuitbreaker.Client(),                          // 全仓所有 gRPC 客户端自动拥有 Google SRE 按 Operation 粒度熔断！
-		mdmw.Client(),                                    // 自动把 x-md-global-* 透传给下游 gRPC 微服务
+		tracing.Client(),
+		otelx.ClientMetricsMiddleware("wms.grpc.client"),
+		circuitbreaker.Client(),
+		mdmw.Client(),
 	}, extraMws...)
 
 	conn, err := kgrpc.NewClient(
 		ctx,
 		kgrpc.WithEndpoint("discovery:///"+serviceName),
 		kgrpc.WithDiscovery(discovery),
-		kgrpc.WithTimeout(2*time.Second), // RPC 超时 2s < BFF HTTP 超时 3s
+		kgrpc.WithTimeout(timeout),
 		kgrpc.WithMiddleware(mws...),
 	)
 	if err != nil {

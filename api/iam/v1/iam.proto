@@ -5,28 +5,141 @@ package api.iam.v1;
 option go_package = "kratosv3-monorepo/api/iam/v1;v1";
 
 service IamService {
-  // === 认证 ===
+  // === 1. 认证与个人中心 ===
   rpc Register (RegisterRequest) returns (RegisterReply);
   rpc Login (LoginRequest) returns (LoginReply);
   rpc RefreshToken (RefreshTokenRequest) returns (RefreshTokenReply);
   rpc Logout (LogoutRequest) returns (LogoutReply);
-  rpc GetUser (GetUserRequest) returns (GetUserReply);
+  rpc GetProfile (GetProfileRequest) returns (GetProfileReply);
+  rpc ChangePassword (ChangePasswordRequest) returns (EmptyReply);
+  rpc SwitchRole (SwitchRoleRequest) returns (UserInfo);
 
-  // === 核心鉴权：一次 gRPC 同时完成 TokenVersion 秒踢检查 + 动态 RBAC 权限检查（走 Redis）===
+  // === 2. 网关核心鉴权（Redis 秒踢校验 + 动态 API 权限 + WMS 数据权限返回）===
   rpc CheckAuth (CheckAuthRequest) returns (CheckAuthReply);
 
-  // === 动态 RBAC 管理 ===
-  rpc CreateRole (CreateRoleRequest) returns (CreateRoleReply);
-  rpc CreatePermission (CreatePermissionRequest) returns (CreatePermissionReply);
-  rpc AssignRolePermissions (AssignRolePermissionsRequest) returns (AssignRolePermissionsReply);
-  rpc AssignUserRoles (AssignUserRolesRequest) returns (AssignUserRolesReply);
+  // === 3. 用户管理 ===
+  rpc ListUsers (ListUsersRequest) returns (ListUsersReply);
+  rpc CreateUser (CreateUserRequest) returns (UserInfo);
+  rpc UpdateUser (UpdateUserRequest) returns (UserInfo);
+  rpc DeleteUser (IDRequest) returns (EmptyReply);
+  rpc SetUserStatus (SetUserStatusRequest) returns (EmptyReply);
+  rpc ResetPassword (ResetPasswordRequest) returns (EmptyReply);
+  rpc AssignUserRoles (AssignUserRolesRequest) returns (EmptyReply);
+
+  // === 4. 角色管理（对标 GVA Authority）===
+  rpc ListRoles (ListRolesRequest) returns (ListRolesReply);
+  rpc CreateRole (CreateRoleRequest) returns (RoleInfo);
+  rpc UpdateRole (UpdateRoleRequest) returns (RoleInfo);
+  rpc DeleteRole (IDRequest) returns (EmptyReply);
+  rpc GetRoleMenuIDs (RoleIDRequest) returns (IDListReply);
+  rpc AssignRoleMenus (AssignRoleMenusRequest) returns (EmptyReply);
+  rpc GetRoleApiIDs (RoleIDRequest) returns (IDListReply);
+  rpc AssignRoleApis (AssignRoleApisRequest) returns (EmptyReply);
+
+  // === 5. 动态菜单 & 按钮管理（对标 GVA Menu）===
+  rpc GetMenuTree (EmptyRequest) returns (MenuTreeReply);
+  rpc GetUserMenuTree (UserIDRequest) returns (UserMenuTreeReply);
+  rpc CreateMenu (CreateMenuRequest) returns (MenuInfo);
+  rpc UpdateMenu (UpdateMenuRequest) returns (MenuInfo);
+  rpc DeleteMenu (IDRequest) returns (EmptyReply);
+
+  // === 6. 后端 API 资源管理（对标 GVA SysApi）===
+  rpc ListApis (ListApisRequest) returns (ListApisReply);
+  rpc CreateApi (CreateApiRequest) returns (ApiInfo);
+  rpc UpdateApi (UpdateApiRequest) returns (ApiInfo);
+  rpc DeleteApi (IDRequest) returns (EmptyReply);
+
+  // === 7. 操作审计日志 ===
+  rpc CreateOperationLog (CreateOperationLogRequest) returns (EmptyReply);
+  rpc ListOperationLogs (ListOperationLogsRequest) returns (ListOperationLogsReply);
 }
 
+// === 通用基础消息 ===
+message EmptyRequest {}
+message EmptyReply {}
+message IDRequest {
+  int64 id = 1;
+}
+message UserIDRequest {
+  int64 user_id = 1;
+}
+message RoleIDRequest {
+  int64 role_id = 1;
+}
+message IDListReply {
+  repeated int64 ids = 1;
+}
+
+// === 核心领域视图对象 ===
 message UserInfo {
   int64 id = 1;
   string username = 2;
-  int32 status = 3;
-  repeated string roles = 4;
+  string nickname = 3;
+  string avatar = 4;
+  string phone = 5;
+  string email = 6;
+  int32 status = 7;
+  int64 default_role_id = 8;
+  string remark = 9;
+  repeated string roles = 10;
+  repeated int64 role_ids = 11;
+  string created_at = 12;
+}
+
+message RoleInfo {
+  int64 id = 1;
+  int64 parent_id = 2;
+  string code = 3;
+  string name = 4;
+  string default_router = 5;
+  string data_scope = 6;
+  repeated int64 warehouse_ids = 7;
+  int32 sort = 8;
+  int32 status = 9;
+  string remark = 10;
+  repeated RoleInfo children = 11;
+}
+
+message MenuInfo {
+  int64 id = 1;
+  int64 parent_id = 2;
+  int32 type = 3; // 1-目录 2-菜单 3-按钮
+  string name = 4;
+  string path = 5;
+  string component = 6;
+  string redirect = 7;
+  string title = 8;
+  string icon = 9;
+  string perms_code = 10;
+  int32 sort = 11;
+  bool hidden = 12;
+  bool keep_alive = 13;
+  int32 status = 14;
+  repeated MenuInfo children = 15;
+}
+
+message ApiInfo {
+  int64 id = 1;
+  string group = 2;
+  string operation = 3;
+  string method = 4;
+  string path = 5;
+  string description = 6;
+}
+
+message OperationLogInfo {
+  int64 id = 1;
+  int64 operator_id = 2;
+  string username = 3;
+  string operation = 4;
+  string method = 5;
+  string path = 6;
+  string client_ip = 7;
+  int32 status_code = 8;
+  int64 latency_ms = 9;
+  string error_message = 10;
+  string trace_id = 11;
+  string created_at = 12;
 }
 
 message TokenPair {
@@ -34,9 +147,11 @@ message TokenPair {
   string refresh_token = 2;
 }
 
+// === 1. 认证 ===
 message RegisterRequest {
   string username = 1;
   string password = 2;
+  string nickname = 3;
 }
 message RegisterReply {
   UserInfo user = 1;
@@ -63,55 +178,224 @@ message LogoutRequest {
 }
 message LogoutReply {}
 
-message GetUserRequest {
+message GetProfileRequest {
   int64 user_id = 1;
 }
-message GetUserReply {
+message GetProfileReply {
   UserInfo user = 1;
-  repeated string permissions = 2; // 返回该用户拥有的权限点列表，方便前端控按钮/菜单
+  repeated MenuInfo menus = 2;
+  repeated string perms_codes = 3;
+  repeated string api_operations = 4;
 }
 
+message ChangePasswordRequest {
+  int64 user_id = 1;
+  string old_password = 2;
+  string new_password = 3;
+}
+
+message SwitchRoleRequest {
+  int64 user_id = 1;
+  int64 role_id = 2;
+}
+
+// === 2. 鉴权 ===
 message CheckAuthRequest {
   int64 user_id = 1;
   int64 token_version = 2;
-  string operation = 3; // Kratos Operation，例如 "/api.bff.v1.AuthService/CreateRole"
+  string operation = 3;
 }
 message CheckAuthReply {
   bool allowed = 1;
   string deny_reason = 2; // "TOKEN_REVOKED" 或 "PERMISSION_DENIED"
   repeated string roles = 3;
+  string data_scope = 4;
+  repeated int64 warehouse_ids = 5;
 }
 
-message CreateRoleRequest {
-  string code = 1; // 如 "warehouse_manager"
-  string name = 2; // 如 "仓库主管"
+// === 3. 用户管理 ===
+message ListUsersRequest {
+  string keyword = 1;
+  optional int32 status = 2;
+  int32 page = 3;
+  int32 page_size = 4;
 }
-message CreateRoleReply {
+message ListUsersReply {
+  repeated UserInfo items = 1;
+  int64 total = 2;
+}
+
+message CreateUserRequest {
+  string username = 1;
+  string password = 2;
+  string nickname = 3;
+  string phone = 4;
+  string email = 5;
+  int32 status = 6;
+  string remark = 7;
+  repeated int64 role_ids = 8;
+}
+
+message UpdateUserRequest {
   int64 id = 1;
-  string code = 2;
-  string name = 3;
+  string nickname = 2;
+  string avatar = 3;
+  string phone = 4;
+  string email = 5;
+  string remark = 6;
 }
 
-message CreatePermissionRequest {
-  string code = 1;      // 如 "rbac:role:create"
-  string name = 2;      // 如 "创建角色"
-  string operation = 3; // 对应 Kratos Operation，如 "/api.bff.v1.AuthService/CreateRole"
-}
-message CreatePermissionReply {
+message SetUserStatusRequest {
   int64 id = 1;
-  string code = 2;
-  string name = 3;
-  string operation = 4;
+  int32 status = 2; // 1-正常 0-禁用（禁用将立刻递增 token_version 秒踢）
 }
 
-message AssignRolePermissionsRequest {
-  int64 role_id = 1;
-  repeated int64 permission_ids = 2;
+message ResetPasswordRequest {
+  int64 id = 1;
+  string new_password = 2;
 }
-message AssignRolePermissionsReply {}
 
 message AssignUserRolesRequest {
   int64 user_id = 1;
   repeated int64 role_ids = 2;
 }
-message AssignUserRolesReply {}
+
+// === 4. 角色管理 ===
+message ListRolesRequest {
+  string keyword = 1;
+  optional int32 status = 2;
+}
+message ListRolesReply {
+  repeated RoleInfo items = 1; // 树形角色列表
+}
+
+message CreateRoleRequest {
+  int64 parent_id = 1;
+  string code = 2;
+  string name = 3;
+  string default_router = 4;
+  string data_scope = 5;
+  repeated int64 warehouse_ids = 6;
+  int32 sort = 7;
+  string remark = 8;
+}
+
+message UpdateRoleRequest {
+  int64 id = 1;
+  int64 parent_id = 2;
+  string name = 3;
+  string default_router = 4;
+  string data_scope = 5;
+  repeated int64 warehouse_ids = 6;
+  int32 sort = 7;
+  int32 status = 8;
+  string remark = 9;
+}
+
+message AssignRoleMenusRequest {
+  int64 role_id = 1;
+  repeated int64 menu_ids = 2;
+}
+
+message AssignRoleApisRequest {
+  int64 role_id = 1;
+  repeated int64 api_ids = 2;
+}
+
+// === 5. 菜单管理 ===
+message MenuTreeReply {
+  repeated MenuInfo items = 1;
+}
+
+message UserMenuTreeReply {
+  repeated MenuInfo menus = 1;      // 前端路由树（仅目录+菜单）
+  repeated string perms_codes = 2;  // 按钮权限码列表（如 iam:user:create）
+}
+
+message CreateMenuRequest {
+  int64 parent_id = 1;
+  int32 type = 2;
+  string name = 3;
+  string path = 4;
+  string component = 5;
+  string redirect = 6;
+  string title = 7;
+  string icon = 8;
+  string perms_code = 9;
+  int32 sort = 10;
+  bool hidden = 11;
+  bool keep_alive = 12;
+  int32 status = 13;
+}
+
+message UpdateMenuRequest {
+  int64 id = 1;
+  int64 parent_id = 2;
+  int32 type = 3;
+  string name = 4;
+  string path = 5;
+  string component = 6;
+  string redirect = 7;
+  string title = 8;
+  string icon = 9;
+  string perms_code = 10;
+  int32 sort = 11;
+  bool hidden = 12;
+  bool keep_alive = 13;
+  int32 status = 14;
+}
+
+// === 6. API 资源管理 ===
+message ListApisRequest {
+  string group = 1;
+  string keyword = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+message ListApisReply {
+  repeated ApiInfo items = 1;
+  int64 total = 2;
+}
+
+message CreateApiRequest {
+  string group = 1;
+  string operation = 2;
+  string method = 3;
+  string path = 4;
+  string description = 5;
+}
+
+message UpdateApiRequest {
+  int64 id = 1;
+  string group = 2;
+  string method = 3;
+  string path = 4;
+  string description = 5;
+}
+
+// === 7. 操作审计日志 ===
+message CreateOperationLogRequest {
+  int64 operator_id = 1;
+  string username = 2;
+  string operation = 3;
+  string method = 4;
+  string path = 5;
+  string client_ip = 6;
+  int32 status_code = 7;
+  int64 latency_ms = 8;
+  string error_message = 9;
+  string trace_id = 10;
+}
+
+message ListOperationLogsRequest {
+  string username = 1;
+  string operation = 2;
+  string trace_id = 3;
+  optional int32 status_code = 4;
+  int32 page = 5;
+  int32 page_size = 6;
+}
+message ListOperationLogsReply {
+  repeated OperationLogInfo items = 1;
+  int64 total = 2;
+}

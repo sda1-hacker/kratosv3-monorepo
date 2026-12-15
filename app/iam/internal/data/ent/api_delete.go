@@ -4,7 +4,7 @@ package ent
 
 import (
 	"context"
-	"kratosv3-monorepo/app/iam/internal/data/ent/permission"
+	"kratosv3-monorepo/app/iam/internal/data/ent/api"
 	"kratosv3-monorepo/app/iam/internal/data/ent/predicate"
 
 	"entgo.io/ent/dialect/sql"
@@ -12,26 +12,26 @@ import (
 	"entgo.io/ent/schema/field"
 )
 
-// PermissionDelete is the builder for deleting a Permission entity.
-type PermissionDelete struct {
+// APIDelete is the builder for deleting a Api entity.
+type APIDelete struct {
 	config
 	hooks    []Hook
-	mutation *PermissionMutation
+	mutation *APIMutation
 }
 
-// Where appends a list predicates to the PermissionDelete builder.
-func (_d *PermissionDelete) Where(ps ...predicate.Permission) *PermissionDelete {
+// Where appends a list predicates to the APIDelete builder.
+func (_d *APIDelete) Where(ps ...predicate.Api) *APIDelete {
 	_d.mutation.Where(ps...)
 	return _d
 }
 
 // Exec executes the deletion query and returns how many vertices were deleted.
-func (_d *PermissionDelete) Exec(ctx context.Context) (int, error) {
+func (_d *APIDelete) Exec(ctx context.Context) (int, error) {
 	return withHooks(ctx, _d.sqlExec, _d.mutation, _d.hooks)
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_d *PermissionDelete) ExecX(ctx context.Context) int {
+func (_d *APIDelete) ExecX(ctx context.Context) int {
 	n, err := _d.Exec(ctx)
 	if err != nil {
 		panic(err)
@@ -39,8 +39,8 @@ func (_d *PermissionDelete) ExecX(ctx context.Context) int {
 	return n
 }
 
-func (_d *PermissionDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(permission.Table, sqlgraph.NewFieldSpec(permission.FieldID, field.TypeInt64))
+func (_d *APIDelete) sqlExec(ctx context.Context) (int, error) {
+	_spec := sqlgraph.NewDeleteSpec(api.Table, sqlgraph.NewFieldSpec(api.FieldID, field.TypeInt64))
 	if ps := _d.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -56,32 +56,32 @@ func (_d *PermissionDelete) sqlExec(ctx context.Context) (int, error) {
 	return affected, err
 }
 
-// PermissionDeleteOne is the builder for deleting a single Permission entity.
-type PermissionDeleteOne struct {
-	_d *PermissionDelete
+// APIDeleteOne is the builder for deleting a single Api entity.
+type APIDeleteOne struct {
+	_d *APIDelete
 }
 
-// Where appends a list predicates to the PermissionDelete builder.
-func (_d *PermissionDeleteOne) Where(ps ...predicate.Permission) *PermissionDeleteOne {
+// Where appends a list predicates to the APIDelete builder.
+func (_d *APIDeleteOne) Where(ps ...predicate.Api) *APIDeleteOne {
 	_d._d.mutation.Where(ps...)
 	return _d
 }
 
 // Exec executes the deletion query.
-func (_d *PermissionDeleteOne) Exec(ctx context.Context) error {
+func (_d *APIDeleteOne) Exec(ctx context.Context) error {
 	n, err := _d._d.Exec(ctx)
 	switch {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{permission.Label}
+		return &NotFoundError{api.Label}
 	default:
 		return nil
 	}
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_d *PermissionDeleteOne) ExecX(ctx context.Context) {
+func (_d *APIDeleteOne) ExecX(ctx context.Context) {
 	if err := _d.Exec(ctx); err != nil {
 		panic(err)
 	}

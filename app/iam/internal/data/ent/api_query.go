@@ -6,7 +6,7 @@ import (
 	"context"
 	"database/sql/driver"
 	"fmt"
-	"kratosv3-monorepo/app/iam/internal/data/ent/permission"
+	"kratosv3-monorepo/app/iam/internal/data/ent/api"
 	"kratosv3-monorepo/app/iam/internal/data/ent/predicate"
 	"kratosv3-monorepo/app/iam/internal/data/ent/role"
 	"math"
@@ -17,52 +17,52 @@ import (
 	"entgo.io/ent/schema/field"
 )
 
-// PermissionQuery is the builder for querying Permission entities.
-type PermissionQuery struct {
+// APIQuery is the builder for querying Api entities.
+type APIQuery struct {
 	config
 	ctx        *QueryContext
-	order      []permission.OrderOption
+	order      []api.OrderOption
 	inters     []Interceptor
-	predicates []predicate.Permission
+	predicates []predicate.Api
 	withRoles  *RoleQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
 }
 
-// Where adds a new predicate for the PermissionQuery builder.
-func (_q *PermissionQuery) Where(ps ...predicate.Permission) *PermissionQuery {
+// Where adds a new predicate for the APIQuery builder.
+func (_q *APIQuery) Where(ps ...predicate.Api) *APIQuery {
 	_q.predicates = append(_q.predicates, ps...)
 	return _q
 }
 
 // Limit the number of records to be returned by this query.
-func (_q *PermissionQuery) Limit(limit int) *PermissionQuery {
+func (_q *APIQuery) Limit(limit int) *APIQuery {
 	_q.ctx.Limit = &limit
 	return _q
 }
 
 // Offset to start from.
-func (_q *PermissionQuery) Offset(offset int) *PermissionQuery {
+func (_q *APIQuery) Offset(offset int) *APIQuery {
 	_q.ctx.Offset = &offset
 	return _q
 }
 
 // Unique configures the query builder to filter duplicate records on query.
 // By default, unique is set to true, and can be disabled using this method.
-func (_q *PermissionQuery) Unique(unique bool) *PermissionQuery {
+func (_q *APIQuery) Unique(unique bool) *APIQuery {
 	_q.ctx.Unique = &unique
 	return _q
 }
 
 // Order specifies how the records should be ordered.
-func (_q *PermissionQuery) Order(o ...permission.OrderOption) *PermissionQuery {
+func (_q *APIQuery) Order(o ...api.OrderOption) *APIQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
 
 // QueryRoles chains the current query on the "roles" edge.
-func (_q *PermissionQuery) QueryRoles() *RoleQuery {
+func (_q *APIQuery) QueryRoles() *RoleQuery {
 	query := (&RoleClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
@@ -73,9 +73,9 @@ func (_q *PermissionQuery) QueryRoles() *RoleQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(permission.Table, permission.FieldID, selector),
+			sqlgraph.From(api.Table, api.FieldID, selector),
 			sqlgraph.To(role.Table, role.FieldID),
-			sqlgraph.Edge(sqlgraph.M2M, true, permission.RolesTable, permission.RolesPrimaryKey...),
+			sqlgraph.Edge(sqlgraph.M2M, true, api.RolesTable, api.RolesPrimaryKey...),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -83,21 +83,21 @@ func (_q *PermissionQuery) QueryRoles() *RoleQuery {
 	return query
 }
 
-// First returns the first Permission entity from the query.
-// Returns a *NotFoundError when no Permission was found.
-func (_q *PermissionQuery) First(ctx context.Context) (*Permission, error) {
+// First returns the first Api entity from the query.
+// Returns a *NotFoundError when no Api was found.
+func (_q *APIQuery) First(ctx context.Context) (*Api, error) {
 	nodes, err := _q.Limit(1).All(setContextOp(ctx, _q.ctx, ent.OpQueryFirst))
 	if err != nil {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{permission.Label}
+		return nil, &NotFoundError{api.Label}
 	}
 	return nodes[0], nil
 }
 
 // FirstX is like First, but panics if an error occurs.
-func (_q *PermissionQuery) FirstX(ctx context.Context) *Permission {
+func (_q *APIQuery) FirstX(ctx context.Context) *Api {
 	node, err := _q.First(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -105,22 +105,22 @@ func (_q *PermissionQuery) FirstX(ctx context.Context) *Permission {
 	return node
 }
 
-// FirstID returns the first Permission ID from the query.
-// Returns a *NotFoundError when no Permission ID was found.
-func (_q *PermissionQuery) FirstID(ctx context.Context) (id int64, err error) {
+// FirstID returns the first Api ID from the query.
+// Returns a *NotFoundError when no Api ID was found.
+func (_q *APIQuery) FirstID(ctx context.Context) (id int64, err error) {
 	var ids []int64
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{permission.Label}
+		err = &NotFoundError{api.Label}
 		return
 	}
 	return ids[0], nil
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *PermissionQuery) FirstIDX(ctx context.Context) int64 {
+func (_q *APIQuery) FirstIDX(ctx context.Context) int64 {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -128,10 +128,10 @@ func (_q *PermissionQuery) FirstIDX(ctx context.Context) int64 {
 	return id
 }
 
-// Only returns a single Permission entity found by the query, ensuring it only returns one.
-// Returns a *NotSingularError when more than one Permission entity is found.
-// Returns a *NotFoundError when no Permission entities are found.
-func (_q *PermissionQuery) Only(ctx context.Context) (*Permission, error) {
+// Only returns a single Api entity found by the query, ensuring it only returns one.
+// Returns a *NotSingularError when more than one Api entity is found.
+// Returns a *NotFoundError when no Api entities are found.
+func (_q *APIQuery) Only(ctx context.Context) (*Api, error) {
 	nodes, err := _q.Limit(2).All(setContextOp(ctx, _q.ctx, ent.OpQueryOnly))
 	if err != nil {
 		return nil, err
@@ -140,14 +140,14 @@ func (_q *PermissionQuery) Only(ctx context.Context) (*Permission, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{permission.Label}
+		return nil, &NotFoundError{api.Label}
 	default:
-		return nil, &NotSingularError{permission.Label}
+		return nil, &NotSingularError{api.Label}
 	}
 }
 
 // OnlyX is like Only, but panics if an error occurs.
-func (_q *PermissionQuery) OnlyX(ctx context.Context) *Permission {
+func (_q *APIQuery) OnlyX(ctx context.Context) *Api {
 	node, err := _q.Only(ctx)
 	if err != nil {
 		panic(err)
@@ -155,10 +155,10 @@ func (_q *PermissionQuery) OnlyX(ctx context.Context) *Permission {
 	return node
 }
 
-// OnlyID is like Only, but returns the only Permission ID in the query.
-// Returns a *NotSingularError when more than one Permission ID is found.
+// OnlyID is like Only, but returns the only Api ID in the query.
+// Returns a *NotSingularError when more than one Api ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *PermissionQuery) OnlyID(ctx context.Context) (id int64, err error) {
+func (_q *APIQuery) OnlyID(ctx context.Context) (id int64, err error) {
 	var ids []int64
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
@@ -167,15 +167,15 @@ func (_q *PermissionQuery) OnlyID(ctx context.Context) (id int64, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{permission.Label}
+		err = &NotFoundError{api.Label}
 	default:
-		err = &NotSingularError{permission.Label}
+		err = &NotSingularError{api.Label}
 	}
 	return
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *PermissionQuery) OnlyIDX(ctx context.Context) int64 {
+func (_q *APIQuery) OnlyIDX(ctx context.Context) int64 {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -183,18 +183,18 @@ func (_q *PermissionQuery) OnlyIDX(ctx context.Context) int64 {
 	return id
 }
 
-// All executes the query and returns a list of Permissions.
-func (_q *PermissionQuery) All(ctx context.Context) ([]*Permission, error) {
+// All executes the query and returns a list of Apis.
+func (_q *APIQuery) All(ctx context.Context) ([]*Api, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryAll)
 	if err := _q.prepareQuery(ctx); err != nil {
 		return nil, err
 	}
-	qr := querierAll[[]*Permission, *PermissionQuery]()
-	return withInterceptors[[]*Permission](ctx, _q, qr, _q.inters)
+	qr := querierAll[[]*Api, *APIQuery]()
+	return withInterceptors[[]*Api](ctx, _q, qr, _q.inters)
 }
 
 // AllX is like All, but panics if an error occurs.
-func (_q *PermissionQuery) AllX(ctx context.Context) []*Permission {
+func (_q *APIQuery) AllX(ctx context.Context) []*Api {
 	nodes, err := _q.All(ctx)
 	if err != nil {
 		panic(err)
@@ -202,20 +202,20 @@ func (_q *PermissionQuery) AllX(ctx context.Context) []*Permission {
 	return nodes
 }
 
-// IDs executes the query and returns a list of Permission IDs.
-func (_q *PermissionQuery) IDs(ctx context.Context) (ids []int64, err error) {
+// IDs executes the query and returns a list of Api IDs.
+func (_q *APIQuery) IDs(ctx context.Context) (ids []int64, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
-	if err = _q.Select(permission.FieldID).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(api.FieldID).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *PermissionQuery) IDsX(ctx context.Context) []int64 {
+func (_q *APIQuery) IDsX(ctx context.Context) []int64 {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -224,16 +224,16 @@ func (_q *PermissionQuery) IDsX(ctx context.Context) []int64 {
 }
 
 // Count returns the count of the given query.
-func (_q *PermissionQuery) Count(ctx context.Context) (int, error) {
+func (_q *APIQuery) Count(ctx context.Context) (int, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryCount)
 	if err := _q.prepareQuery(ctx); err != nil {
 		return 0, err
 	}
-	return withInterceptors[int](ctx, _q, querierCount[*PermissionQuery](), _q.inters)
+	return withInterceptors[int](ctx, _q, querierCount[*APIQuery](), _q.inters)
 }
 
 // CountX is like Count, but panics if an error occurs.
-func (_q *PermissionQuery) CountX(ctx context.Context) int {
+func (_q *APIQuery) CountX(ctx context.Context) int {
 	count, err := _q.Count(ctx)
 	if err != nil {
 		panic(err)
@@ -242,7 +242,7 @@ func (_q *PermissionQuery) CountX(ctx context.Context) int {
 }
 
 // Exist returns true if the query has elements in the graph.
-func (_q *PermissionQuery) Exist(ctx context.Context) (bool, error) {
+func (_q *APIQuery) Exist(ctx context.Context) (bool, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryExist)
 	switch _, err := _q.FirstID(ctx); {
 	case IsNotFound(err):
@@ -255,7 +255,7 @@ func (_q *PermissionQuery) Exist(ctx context.Context) (bool, error) {
 }
 
 // ExistX is like Exist, but panics if an error occurs.
-func (_q *PermissionQuery) ExistX(ctx context.Context) bool {
+func (_q *APIQuery) ExistX(ctx context.Context) bool {
 	exist, err := _q.Exist(ctx)
 	if err != nil {
 		panic(err)
@@ -263,18 +263,18 @@ func (_q *PermissionQuery) ExistX(ctx context.Context) bool {
 	return exist
 }
 
-// Clone returns a duplicate of the PermissionQuery builder, including all associated steps. It can be
+// Clone returns a duplicate of the APIQuery builder, including all associated steps. It can be
 // used to prepare common query builders and use them differently after the clone is made.
-func (_q *PermissionQuery) Clone() *PermissionQuery {
+func (_q *APIQuery) Clone() *APIQuery {
 	if _q == nil {
 		return nil
 	}
-	return &PermissionQuery{
+	return &APIQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]permission.OrderOption{}, _q.order...),
+		order:      append([]api.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.Permission{}, _q.predicates...),
+		predicates: append([]predicate.Api{}, _q.predicates...),
 		withRoles:  _q.withRoles.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
@@ -284,7 +284,7 @@ func (_q *PermissionQuery) Clone() *PermissionQuery {
 
 // WithRoles tells the query-builder to eager-load the nodes that are connected to
 // the "roles" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *PermissionQuery) WithRoles(opts ...func(*RoleQuery)) *PermissionQuery {
+func (_q *APIQuery) WithRoles(opts ...func(*RoleQuery)) *APIQuery {
 	query := (&RoleClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
@@ -303,15 +303,15 @@ func (_q *PermissionQuery) WithRoles(opts ...func(*RoleQuery)) *PermissionQuery 
 //		Count int `json:"count,omitempty"`
 //	}
 //
-//	client.Permission.Query().
-//		GroupBy(permission.FieldCreatedAt).
+//	client.API.Query().
+//		GroupBy(api.FieldCreatedAt).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
-func (_q *PermissionQuery) GroupBy(field string, fields ...string) *PermissionGroupBy {
+func (_q *APIQuery) GroupBy(field string, fields ...string) *APIGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
-	grbuild := &PermissionGroupBy{build: _q}
+	grbuild := &APIGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = permission.Label
+	grbuild.label = api.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -325,23 +325,23 @@ func (_q *PermissionQuery) GroupBy(field string, fields ...string) *PermissionGr
 //		CreatedAt time.Time `json:"created_at,omitempty"`
 //	}
 //
-//	client.Permission.Query().
-//		Select(permission.FieldCreatedAt).
+//	client.API.Query().
+//		Select(api.FieldCreatedAt).
 //		Scan(ctx, &v)
-func (_q *PermissionQuery) Select(fields ...string) *PermissionSelect {
+func (_q *APIQuery) Select(fields ...string) *APISelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
-	sbuild := &PermissionSelect{PermissionQuery: _q}
-	sbuild.label = permission.Label
+	sbuild := &APISelect{APIQuery: _q}
+	sbuild.label = api.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
 
-// Aggregate returns a PermissionSelect configured with the given aggregations.
-func (_q *PermissionQuery) Aggregate(fns ...AggregateFunc) *PermissionSelect {
+// Aggregate returns a APISelect configured with the given aggregations.
+func (_q *APIQuery) Aggregate(fns ...AggregateFunc) *APISelect {
 	return _q.Select().Aggregate(fns...)
 }
 
-func (_q *PermissionQuery) prepareQuery(ctx context.Context) error {
+func (_q *APIQuery) prepareQuery(ctx context.Context) error {
 	for _, inter := range _q.inters {
 		if inter == nil {
 			return fmt.Errorf("ent: uninitialized interceptor (forgotten import ent/runtime?)")
@@ -353,7 +353,7 @@ func (_q *PermissionQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !permission.ValidColumn(f) {
+		if !api.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -367,19 +367,19 @@ func (_q *PermissionQuery) prepareQuery(ctx context.Context) error {
 	return nil
 }
 
-func (_q *PermissionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Permission, error) {
+func (_q *APIQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Api, error) {
 	var (
-		nodes       = []*Permission{}
+		nodes       = []*Api{}
 		_spec       = _q.querySpec()
 		loadedTypes = [1]bool{
 			_q.withRoles != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
-		return (*Permission).scanValues(nil, columns)
+		return (*Api).scanValues(nil, columns)
 	}
 	_spec.Assign = func(columns []string, values []any) error {
-		node := &Permission{config: _q.config}
+		node := &Api{config: _q.config}
 		nodes = append(nodes, node)
 		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
@@ -395,18 +395,18 @@ func (_q *PermissionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*P
 	}
 	if query := _q.withRoles; query != nil {
 		if err := _q.loadRoles(ctx, query, nodes,
-			func(n *Permission) { n.Edges.Roles = []*Role{} },
-			func(n *Permission, e *Role) { n.Edges.Roles = append(n.Edges.Roles, e) }); err != nil {
+			func(n *Api) { n.Edges.Roles = []*Role{} },
+			func(n *Api, e *Role) { n.Edges.Roles = append(n.Edges.Roles, e) }); err != nil {
 			return nil, err
 		}
 	}
 	return nodes, nil
 }
 
-func (_q *PermissionQuery) loadRoles(ctx context.Context, query *RoleQuery, nodes []*Permission, init func(*Permission), assign func(*Permission, *Role)) error {
+func (_q *APIQuery) loadRoles(ctx context.Context, query *RoleQuery, nodes []*Api, init func(*Api), assign func(*Api, *Role)) error {
 	edgeIDs := make([]driver.Value, len(nodes))
-	byID := make(map[int64]*Permission)
-	nids := make(map[int64]map[*Permission]struct{})
+	byID := make(map[int64]*Api)
+	nids := make(map[int64]map[*Api]struct{})
 	for i, node := range nodes {
 		edgeIDs[i] = node.ID
 		byID[node.ID] = node
@@ -415,11 +415,11 @@ func (_q *PermissionQuery) loadRoles(ctx context.Context, query *RoleQuery, node
 		}
 	}
 	query.Where(func(s *sql.Selector) {
-		joinT := sql.Table(permission.RolesTable)
-		s.Join(joinT).On(s.C(role.FieldID), joinT.C(permission.RolesPrimaryKey[0]))
-		s.Where(sql.InValues(joinT.C(permission.RolesPrimaryKey[1]), edgeIDs...))
+		joinT := sql.Table(api.RolesTable)
+		s.Join(joinT).On(s.C(role.FieldID), joinT.C(api.RolesPrimaryKey[0]))
+		s.Where(sql.InValues(joinT.C(api.RolesPrimaryKey[1]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(permission.RolesPrimaryKey[1]))
+		s.Select(joinT.C(api.RolesPrimaryKey[1]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -441,7 +441,7 @@ func (_q *PermissionQuery) loadRoles(ctx context.Context, query *RoleQuery, node
 				outValue := values[0].(*sql.NullInt64).Int64
 				inValue := values[1].(*sql.NullInt64).Int64
 				if nids[inValue] == nil {
-					nids[inValue] = map[*Permission]struct{}{byID[outValue]: {}}
+					nids[inValue] = map[*Api]struct{}{byID[outValue]: {}}
 					return assign(columns[1:], values[1:])
 				}
 				nids[inValue][byID[outValue]] = struct{}{}
@@ -465,7 +465,7 @@ func (_q *PermissionQuery) loadRoles(ctx context.Context, query *RoleQuery, node
 	return nil
 }
 
-func (_q *PermissionQuery) sqlCount(ctx context.Context) (int, error) {
+func (_q *APIQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
 	_spec.Node.Columns = _q.ctx.Fields
 	if len(_q.ctx.Fields) > 0 {
@@ -474,8 +474,8 @@ func (_q *PermissionQuery) sqlCount(ctx context.Context) (int, error) {
 	return sqlgraph.CountNodes(ctx, _q.driver, _spec)
 }
 
-func (_q *PermissionQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(permission.Table, permission.Columns, sqlgraph.NewFieldSpec(permission.FieldID, field.TypeInt64))
+func (_q *APIQuery) querySpec() *sqlgraph.QuerySpec {
+	_spec := sqlgraph.NewQuerySpec(api.Table, api.Columns, sqlgraph.NewFieldSpec(api.FieldID, field.TypeInt64))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -484,9 +484,9 @@ func (_q *PermissionQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, permission.FieldID)
+		_spec.Node.Columns = append(_spec.Node.Columns, api.FieldID)
 		for i := range fields {
-			if fields[i] != permission.FieldID {
+			if fields[i] != api.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
@@ -514,12 +514,12 @@ func (_q *PermissionQuery) querySpec() *sqlgraph.QuerySpec {
 	return _spec
 }
 
-func (_q *PermissionQuery) sqlQuery(ctx context.Context) *sql.Selector {
+func (_q *APIQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(permission.Table)
+	t1 := builder.Table(api.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = permission.Columns
+		columns = api.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {
@@ -546,28 +546,28 @@ func (_q *PermissionQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	return selector
 }
 
-// PermissionGroupBy is the group-by builder for Permission entities.
-type PermissionGroupBy struct {
+// APIGroupBy is the group-by builder for Api entities.
+type APIGroupBy struct {
 	selector
-	build *PermissionQuery
+	build *APIQuery
 }
 
 // Aggregate adds the given aggregation functions to the group-by query.
-func (_g *PermissionGroupBy) Aggregate(fns ...AggregateFunc) *PermissionGroupBy {
+func (_g *APIGroupBy) Aggregate(fns ...AggregateFunc) *APIGroupBy {
 	_g.fns = append(_g.fns, fns...)
 	return _g
 }
 
 // Scan applies the selector query and scans the result into the given value.
-func (_g *PermissionGroupBy) Scan(ctx context.Context, v any) error {
+func (_g *APIGroupBy) Scan(ctx context.Context, v any) error {
 	ctx = setContextOp(ctx, _g.build.ctx, ent.OpQueryGroupBy)
 	if err := _g.build.prepareQuery(ctx); err != nil {
 		return err
 	}
-	return scanWithInterceptors[*PermissionQuery, *PermissionGroupBy](ctx, _g.build, _g, _g.build.inters, v)
+	return scanWithInterceptors[*APIQuery, *APIGroupBy](ctx, _g.build, _g, _g.build.inters, v)
 }
 
-func (_g *PermissionGroupBy) sqlScan(ctx context.Context, root *PermissionQuery, v any) error {
+func (_g *APIGroupBy) sqlScan(ctx context.Context, root *APIQuery, v any) error {
 	selector := root.sqlQuery(ctx).Select()
 	aggregation := make([]string, 0, len(_g.fns))
 	for _, fn := range _g.fns {
@@ -594,28 +594,28 @@ func (_g *PermissionGroupBy) sqlScan(ctx context.Context, root *PermissionQuery,
 	return sql.ScanSlice(rows, v)
 }
 
-// PermissionSelect is the builder for selecting fields of Permission entities.
-type PermissionSelect struct {
-	*PermissionQuery
+// APISelect is the builder for selecting fields of API entities.
+type APISelect struct {
+	*APIQuery
 	selector
 }
 
 // Aggregate adds the given aggregation functions to the selector query.
-func (_s *PermissionSelect) Aggregate(fns ...AggregateFunc) *PermissionSelect {
+func (_s *APISelect) Aggregate(fns ...AggregateFunc) *APISelect {
 	_s.fns = append(_s.fns, fns...)
 	return _s
 }
 
 // Scan applies the selector query and scans the result into the given value.
-func (_s *PermissionSelect) Scan(ctx context.Context, v any) error {
+func (_s *APISelect) Scan(ctx context.Context, v any) error {
 	ctx = setContextOp(ctx, _s.ctx, ent.OpQuerySelect)
 	if err := _s.prepareQuery(ctx); err != nil {
 		return err
 	}
-	return scanWithInterceptors[*PermissionQuery, *PermissionSelect](ctx, _s.PermissionQuery, _s, _s.inters, v)
+	return scanWithInterceptors[*APIQuery, *APISelect](ctx, _s.APIQuery, _s, _s.inters, v)
 }
 
-func (_s *PermissionSelect) sqlScan(ctx context.Context, root *PermissionQuery, v any) error {
+func (_s *APISelect) sqlScan(ctx context.Context, root *APIQuery, v any) error {
 	selector := root.sqlQuery(ctx)
 	aggregation := make([]string, 0, len(_s.fns))
 	for _, fn := range _s.fns {

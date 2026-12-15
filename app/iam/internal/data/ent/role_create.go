@@ -6,7 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"kratosv3-monorepo/app/iam/internal/data/ent/permission"
+	"kratosv3-monorepo/app/iam/internal/data/ent/api"
+	"kratosv3-monorepo/app/iam/internal/data/ent/menu"
 	"kratosv3-monorepo/app/iam/internal/data/ent/role"
 	"kratosv3-monorepo/app/iam/internal/data/ent/user"
 	"time"
@@ -50,6 +51,20 @@ func (_c *RoleCreate) SetNillableUpdatedAt(v *time.Time) *RoleCreate {
 	return _c
 }
 
+// SetParentID sets the "parent_id" field.
+func (_c *RoleCreate) SetParentID(v int64) *RoleCreate {
+	_c.mutation.SetParentID(v)
+	return _c
+}
+
+// SetNillableParentID sets the "parent_id" field if the given value is not nil.
+func (_c *RoleCreate) SetNillableParentID(v *int64) *RoleCreate {
+	if v != nil {
+		_c.SetParentID(*v)
+	}
+	return _c
+}
+
 // SetCode sets the "code" field.
 func (_c *RoleCreate) SetCode(v string) *RoleCreate {
 	_c.mutation.SetCode(v)
@@ -59,6 +74,82 @@ func (_c *RoleCreate) SetCode(v string) *RoleCreate {
 // SetName sets the "name" field.
 func (_c *RoleCreate) SetName(v string) *RoleCreate {
 	_c.mutation.SetName(v)
+	return _c
+}
+
+// SetDefaultRouter sets the "default_router" field.
+func (_c *RoleCreate) SetDefaultRouter(v string) *RoleCreate {
+	_c.mutation.SetDefaultRouter(v)
+	return _c
+}
+
+// SetNillableDefaultRouter sets the "default_router" field if the given value is not nil.
+func (_c *RoleCreate) SetNillableDefaultRouter(v *string) *RoleCreate {
+	if v != nil {
+		_c.SetDefaultRouter(*v)
+	}
+	return _c
+}
+
+// SetDataScope sets the "data_scope" field.
+func (_c *RoleCreate) SetDataScope(v string) *RoleCreate {
+	_c.mutation.SetDataScope(v)
+	return _c
+}
+
+// SetNillableDataScope sets the "data_scope" field if the given value is not nil.
+func (_c *RoleCreate) SetNillableDataScope(v *string) *RoleCreate {
+	if v != nil {
+		_c.SetDataScope(*v)
+	}
+	return _c
+}
+
+// SetWarehouseIds sets the "warehouse_ids" field.
+func (_c *RoleCreate) SetWarehouseIds(v []int64) *RoleCreate {
+	_c.mutation.SetWarehouseIds(v)
+	return _c
+}
+
+// SetSort sets the "sort" field.
+func (_c *RoleCreate) SetSort(v int32) *RoleCreate {
+	_c.mutation.SetSort(v)
+	return _c
+}
+
+// SetNillableSort sets the "sort" field if the given value is not nil.
+func (_c *RoleCreate) SetNillableSort(v *int32) *RoleCreate {
+	if v != nil {
+		_c.SetSort(*v)
+	}
+	return _c
+}
+
+// SetStatus sets the "status" field.
+func (_c *RoleCreate) SetStatus(v int8) *RoleCreate {
+	_c.mutation.SetStatus(v)
+	return _c
+}
+
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (_c *RoleCreate) SetNillableStatus(v *int8) *RoleCreate {
+	if v != nil {
+		_c.SetStatus(*v)
+	}
+	return _c
+}
+
+// SetRemark sets the "remark" field.
+func (_c *RoleCreate) SetRemark(v string) *RoleCreate {
+	_c.mutation.SetRemark(v)
+	return _c
+}
+
+// SetNillableRemark sets the "remark" field if the given value is not nil.
+func (_c *RoleCreate) SetNillableRemark(v *string) *RoleCreate {
+	if v != nil {
+		_c.SetRemark(*v)
+	}
 	return _c
 }
 
@@ -83,19 +174,34 @@ func (_c *RoleCreate) AddUsers(v ...*User) *RoleCreate {
 	return _c.AddUserIDs(ids...)
 }
 
-// AddPermissionIDs adds the "permissions" edge to the Permission entity by IDs.
-func (_c *RoleCreate) AddPermissionIDs(ids ...int64) *RoleCreate {
-	_c.mutation.AddPermissionIDs(ids...)
+// AddMenuIDs adds the "menus" edge to the Menu entity by IDs.
+func (_c *RoleCreate) AddMenuIDs(ids ...int64) *RoleCreate {
+	_c.mutation.AddMenuIDs(ids...)
 	return _c
 }
 
-// AddPermissions adds the "permissions" edges to the Permission entity.
-func (_c *RoleCreate) AddPermissions(v ...*Permission) *RoleCreate {
+// AddMenus adds the "menus" edges to the Menu entity.
+func (_c *RoleCreate) AddMenus(v ...*Menu) *RoleCreate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddPermissionIDs(ids...)
+	return _c.AddMenuIDs(ids...)
+}
+
+// AddAPIIDs adds the "apis" edge to the Api entity by IDs.
+func (_c *RoleCreate) AddAPIIDs(ids ...int64) *RoleCreate {
+	_c.mutation.AddAPIIDs(ids...)
+	return _c
+}
+
+// AddApis adds the "apis" edges to the Api entity.
+func (_c *RoleCreate) AddApis(v ...*Api) *RoleCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddAPIIDs(ids...)
 }
 
 // Mutation returns the RoleMutation object of the builder.
@@ -141,6 +247,30 @@ func (_c *RoleCreate) defaults() {
 		v := role.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.ParentID(); !ok {
+		v := role.DefaultParentID
+		_c.mutation.SetParentID(v)
+	}
+	if _, ok := _c.mutation.DefaultRouter(); !ok {
+		v := role.DefaultDefaultRouter
+		_c.mutation.SetDefaultRouter(v)
+	}
+	if _, ok := _c.mutation.DataScope(); !ok {
+		v := role.DefaultDataScope
+		_c.mutation.SetDataScope(v)
+	}
+	if _, ok := _c.mutation.Sort(); !ok {
+		v := role.DefaultSort
+		_c.mutation.SetSort(v)
+	}
+	if _, ok := _c.mutation.Status(); !ok {
+		v := role.DefaultStatus
+		_c.mutation.SetStatus(v)
+	}
+	if _, ok := _c.mutation.Remark(); !ok {
+		v := role.DefaultRemark
+		_c.mutation.SetRemark(v)
+	}
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -150,6 +280,9 @@ func (_c *RoleCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Role.updated_at"`)}
+	}
+	if _, ok := _c.mutation.ParentID(); !ok {
+		return &ValidationError{Name: "parent_id", err: errors.New(`ent: missing required field "Role.parent_id"`)}
 	}
 	if _, ok := _c.mutation.Code(); !ok {
 		return &ValidationError{Name: "code", err: errors.New(`ent: missing required field "Role.code"`)}
@@ -165,6 +298,36 @@ func (_c *RoleCreate) check() error {
 	if v, ok := _c.mutation.Name(); ok {
 		if err := role.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Role.name": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.DefaultRouter(); !ok {
+		return &ValidationError{Name: "default_router", err: errors.New(`ent: missing required field "Role.default_router"`)}
+	}
+	if v, ok := _c.mutation.DefaultRouter(); ok {
+		if err := role.DefaultRouterValidator(v); err != nil {
+			return &ValidationError{Name: "default_router", err: fmt.Errorf(`ent: validator failed for field "Role.default_router": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.DataScope(); !ok {
+		return &ValidationError{Name: "data_scope", err: errors.New(`ent: missing required field "Role.data_scope"`)}
+	}
+	if v, ok := _c.mutation.DataScope(); ok {
+		if err := role.DataScopeValidator(v); err != nil {
+			return &ValidationError{Name: "data_scope", err: fmt.Errorf(`ent: validator failed for field "Role.data_scope": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Sort(); !ok {
+		return &ValidationError{Name: "sort", err: errors.New(`ent: missing required field "Role.sort"`)}
+	}
+	if _, ok := _c.mutation.Status(); !ok {
+		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Role.status"`)}
+	}
+	if _, ok := _c.mutation.Remark(); !ok {
+		return &ValidationError{Name: "remark", err: errors.New(`ent: missing required field "Role.remark"`)}
+	}
+	if v, ok := _c.mutation.Remark(); ok {
+		if err := role.RemarkValidator(v); err != nil {
+			return &ValidationError{Name: "remark", err: fmt.Errorf(`ent: validator failed for field "Role.remark": %w`, err)}
 		}
 	}
 	return nil
@@ -207,6 +370,10 @@ func (_c *RoleCreate) createSpec() (*Role, *sqlgraph.CreateSpec) {
 		_spec.SetField(role.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.ParentID(); ok {
+		_spec.SetField(role.FieldParentID, field.TypeInt64, value)
+		_node.ParentID = value
+	}
 	if value, ok := _c.mutation.Code(); ok {
 		_spec.SetField(role.FieldCode, field.TypeString, value)
 		_node.Code = value
@@ -214,6 +381,30 @@ func (_c *RoleCreate) createSpec() (*Role, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(role.FieldName, field.TypeString, value)
 		_node.Name = value
+	}
+	if value, ok := _c.mutation.DefaultRouter(); ok {
+		_spec.SetField(role.FieldDefaultRouter, field.TypeString, value)
+		_node.DefaultRouter = value
+	}
+	if value, ok := _c.mutation.DataScope(); ok {
+		_spec.SetField(role.FieldDataScope, field.TypeString, value)
+		_node.DataScope = value
+	}
+	if value, ok := _c.mutation.WarehouseIds(); ok {
+		_spec.SetField(role.FieldWarehouseIds, field.TypeJSON, value)
+		_node.WarehouseIds = value
+	}
+	if value, ok := _c.mutation.Sort(); ok {
+		_spec.SetField(role.FieldSort, field.TypeInt32, value)
+		_node.Sort = value
+	}
+	if value, ok := _c.mutation.Status(); ok {
+		_spec.SetField(role.FieldStatus, field.TypeInt8, value)
+		_node.Status = value
+	}
+	if value, ok := _c.mutation.Remark(); ok {
+		_spec.SetField(role.FieldRemark, field.TypeString, value)
+		_node.Remark = value
 	}
 	if nodes := _c.mutation.UsersIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -231,15 +422,31 @@ func (_c *RoleCreate) createSpec() (*Role, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.PermissionsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.MenusIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
 			Inverse: false,
-			Table:   role.PermissionsTable,
-			Columns: role.PermissionsPrimaryKey,
+			Table:   role.MenusTable,
+			Columns: role.MenusPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(permission.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(menu.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ApisIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   role.ApisTable,
+			Columns: role.ApisPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(api.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

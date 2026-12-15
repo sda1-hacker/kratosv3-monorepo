@@ -1,128 +1,40 @@
-# Kratos Project Template
+# kratosv3-monorepo（生产级 Kratos v3 微服务 BFF + IAM 底座）
 
-A project template for creating new Kratos services with HTTP and gRPC
-transports, protobuf-first APIs, Wire dependency injection, OpenAPI generation,
-and a small CRUD example.
+基于 **Kratos v3 + Ent + Redis + Nacos + OpenTelemetry + Prometheus** 构建的 Monorepo 微服务框架底座，权限与动态菜单模型对标 **gin-vue-admin（GVA）**，面向 WMS 等企业级中后台系统。
 
-Use this repository as a starting point for a new service. The included sample
-resource is only reference code for API shape, layering, code generation, and
-testing. Replace it with your own domain model when creating a real project.
+> 完整架构全景、配置详解、安全护栏、源码导读与 curl 联调手册请直接阅读：**[docs/IAM_PRODUCTION_GUIDE.md](./docs/IAM_PRODUCTION_GUIDE.md)**
 
-## Create a New Project
+---
 
-1. Copy or generate a repository from this template.
-2. Update the Go module path:
-
-```bash
-go mod edit -module github.com/your-org/your-service
-```
-
-3. Replace existing import paths that reference this template module.
-4. Rename the command, service metadata, and sample API package to match your
-   service.
-5. Replace the sample CRUD resource with your own resource.
-6. Regenerate code and verify the project:
-
-```bash
-make all
-go test ./...
-```
-
-## What Is Included
-
-- Kratos HTTP and gRPC server setup.
-- Protobuf API definitions and generated Go code.
-- OpenAPI generation.
-- Wire-based dependency injection.
-- Layered `service`, `biz`, and `data` packages.
-- A lightweight in-memory repository for the sample resource.
-- Unit tests for the service layer.
-- Server-streaming and bidirectional-streaming examples.
-
-## Project Layout
+## 目录结构
 
 ```text
-api/                  Protobuf APIs and generated bindings
-cmd/                  Application entrypoints
-configs/              Local configuration
-internal/server/      HTTP and gRPC server construction
-internal/service/     Transport-facing service methods
-internal/biz/         Usecases, entities, errors, repository interfaces
-internal/data/        Repository implementations
-third_party/          Protobuf dependencies
-openapi.yaml          Generated OpenAPI document
+api/                        Protobuf 契约与生成的 HTTP/gRPC 代码（根目录自动输出 openapi.yaml）
+app/bff/                    统一 HTTP API 网关 / BFF 聚合层（:8000）
+app/iam/                    身份认证与动态 RBAC/菜单/审计权限中心（纯 gRPC :9000，运维端口 :9100）
+pkg/                        共享底座（auth / configx / logx / middleware / otelx / registry）
+deploy/docker-compose.yaml  一键启动 Nacos / Redis / Jaeger / Prometheus
+deploy/nacos/               新环境 Nacos 动态配置模板（bff-dynamic.yaml）
+deploy/sql/                 100% 幂等静态建表与初始化数据 SQL（分布式多副本安全）
+docs/                       完整架构与源码阅读指南
 ```
 
-## API Template Practices
-
-The sample CRUD API demonstrates common conventions for Kratos projects:
-
-- Resource-oriented methods: create, get, list, update, delete.
-- HTTP annotations with `google.api.http`.
-- Required fields with `google.api.field_behavior`.
-- List requests with `page_size`, `page_token`, `filter`, and `order_by`.
-- Pagination with `go.einride.tech/aip/pagination`.
-- Partial updates with `google.protobuf.FieldMask` and `fieldmask.Update`.
-- Streaming RPC definitions for one-way and bidirectional streams.
-
-The in-memory data layer intentionally stays simple. It demonstrates flow across
-layers, but does not implement a full query engine. Real repositories can apply
-parsed filters and ordering in SQL, Ent, or another storage layer.
-
-## Development Commands
-
-Install generators:
+## 快速启动
 
 ```bash
-make init
-```
+# 1. 初始化数据库表结构与默认种子数据（admin / Admin@123456，可安全重复执行）
+mysql -u root -p123456 -e "CREATE DATABASE IF NOT EXISTS kratos_wms DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql -u root -p123456 kratos_wms < deploy/sql/001_iam_schema.sql
+mysql -u root -p123456 kratos_wms < deploy/sql/002_iam_seed.sql
 
-Regenerate API bindings and OpenAPI:
+# 2. 启动 Nacos / Redis / Jaeger / Prometheus
+docker compose -f deploy/docker-compose.yaml up -d
+# （在 http://localhost:8848/nacos 的 kratos 命名空间下导入 deploy/nacos/bff-dynamic.yaml）
 
-```bash
-make api
-```
+# 3. 分别启动 IAM 与 BFF
+go run ./app/iam/cmd/iam -conf ./app/iam/configs
+go run ./app/bff/cmd/bff -conf ./app/bff/configs
 
-Regenerate config protobufs:
-
-```bash
-make config
-```
-
-Run all generation steps, Wire, and module cleanup:
-
-```bash
-make all
-```
-
-Build:
-
-```bash
-make build
-```
-
-Test:
-
-```bash
-go test ./...
-```
-
-## Run Locally
-
-```bash
-go run ./cmd/server -conf ./configs
-```
-
-Default local ports are configured in `configs/config.yaml`:
-
-- HTTP: `0.0.0.0:8000`
-- gRPC: `0.0.0.0:9000`
-
-## Docker
-
-```bash
-docker build -t <your-image-name> .
-docker run --rm -p 8000:8000 -p 9000:9000 \
-  -v </path/to/your/configs>:/data/conf \
-  <your-image-name>
+# 4. 运行全仓单元测试
+go test -v ./...
 ```

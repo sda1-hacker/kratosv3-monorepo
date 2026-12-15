@@ -10,7 +10,6 @@ paths:
         post:
             tags:
                 - AuthService
-            description: 登录（白名单）
             operationId: AuthService_Login
             requestBody:
                 content:
@@ -29,7 +28,6 @@ paths:
         post:
             tags:
                 - AuthService
-            description: 退出登录（需要登录态，立刻递增 Redis token_version 秒踢！）
             operationId: AuthService_Logout
             requestBody:
                 content:
@@ -48,7 +46,6 @@ paths:
         post:
             tags:
                 - AuthService
-            description: 刷新双 Token（白名单：靠 refresh_token 校验）
             operationId: AuthService_RefreshToken
             requestBody:
                 content:
@@ -67,7 +64,7 @@ paths:
         post:
             tags:
                 - AuthService
-            description: 注册（白名单）
+            description: === 1. 认证与个人中心 ===
             operationId: AuthService_Register
             requestBody:
                 content:
@@ -82,16 +79,59 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/api.iam.v1.RegisterReply'
-    /v1/rbac/permissions:
+    /v1/menus/my:
+        get:
+            tags:
+                - AuthService
+            operationId: AuthService_GetMyMenus
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.UserMenuTreeReply'
+    /v1/system/apis:
+        get:
+            tags:
+                - AuthService
+            description: === 5. 系统管理 - 后端 API 资源管理 ===
+            operationId: AuthService_ListApis
+            parameters:
+                - name: group
+                  in: query
+                  schema:
+                    type: string
+                - name: keyword
+                  in: query
+                  schema:
+                    type: string
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.ListApisReply'
         post:
             tags:
                 - AuthService
-            operationId: AuthService_CreatePermission
+            operationId: AuthService_CreateApi
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/api.iam.v1.CreatePermissionRequest'
+                            $ref: '#/components/schemas/api.iam.v1.CreateApiRequest'
                 required: true
             responses:
                 "200":
@@ -99,12 +139,187 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/api.iam.v1.CreatePermissionReply'
-    /v1/rbac/roles:
+                                $ref: '#/components/schemas/api.iam.v1.ApiInfo'
+    /v1/system/apis/{id}:
+        put:
+            tags:
+                - AuthService
+            operationId: AuthService_UpdateApi
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.UpdateApiRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.ApiInfo'
+        delete:
+            tags:
+                - AuthService
+            operationId: AuthService_DeleteApi
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.EmptyReply'
+    /v1/system/menus:
         post:
             tags:
                 - AuthService
-            description: === 动态 RBAC 管理接口（需要对应权限点或 super_admin）===
+            operationId: AuthService_CreateMenu
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.CreateMenuRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.MenuInfo'
+    /v1/system/menus/tree:
+        get:
+            tags:
+                - AuthService
+            description: === 4. 系统管理 - 动态菜单管理 ===
+            operationId: AuthService_GetMenuTree
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.MenuTreeReply'
+    /v1/system/menus/{id}:
+        put:
+            tags:
+                - AuthService
+            operationId: AuthService_UpdateMenu
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.UpdateMenuRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.MenuInfo'
+        delete:
+            tags:
+                - AuthService
+            operationId: AuthService_DeleteMenu
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.EmptyReply'
+    /v1/system/operation-logs:
+        get:
+            tags:
+                - AuthService
+            description: === 6. 系统管理 - 操作审计日志 ===
+            operationId: AuthService_ListOperationLogs
+            parameters:
+                - name: username
+                  in: query
+                  schema:
+                    type: string
+                - name: operation
+                  in: query
+                  schema:
+                    type: string
+                - name: traceId
+                  in: query
+                  schema:
+                    type: string
+                - name: statusCode
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.ListOperationLogsReply'
+    /v1/system/roles:
+        get:
+            tags:
+                - AuthService
+            description: === 3. 系统管理 - 角色管理 ===
+            operationId: AuthService_ListRoles
+            parameters:
+                - name: keyword
+                  in: query
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.ListRolesReply'
+        post:
+            tags:
+                - AuthService
             operationId: AuthService_CreateRole
             requestBody:
                 content:
@@ -118,12 +333,70 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/api.iam.v1.CreateRoleReply'
-    /v1/rbac/roles/{roleId}/permissions:
+                                $ref: '#/components/schemas/api.iam.v1.RoleInfo'
+    /v1/system/roles/{id}:
+        put:
+            tags:
+                - AuthService
+            operationId: AuthService_UpdateRole
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.UpdateRoleRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.RoleInfo'
+        delete:
+            tags:
+                - AuthService
+            operationId: AuthService_DeleteRole
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.EmptyReply'
+    /v1/system/roles/{roleId}/apis:
+        get:
+            tags:
+                - AuthService
+            operationId: AuthService_GetRoleApiIDs
+            parameters:
+                - name: roleId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.IDListReply'
         post:
             tags:
                 - AuthService
-            operationId: AuthService_AssignRolePermissions
+            operationId: AuthService_AssignRoleApis
             parameters:
                 - name: roleId
                   in: path
@@ -134,7 +407,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/api.iam.v1.AssignRolePermissionsRequest'
+                            $ref: '#/components/schemas/api.iam.v1.AssignRoleApisRequest'
                 required: true
             responses:
                 "200":
@@ -142,8 +415,188 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/api.iam.v1.AssignRolePermissionsReply'
-    /v1/rbac/users/{userId}/roles:
+                                $ref: '#/components/schemas/api.iam.v1.EmptyReply'
+    /v1/system/roles/{roleId}/menus:
+        get:
+            tags:
+                - AuthService
+            operationId: AuthService_GetRoleMenuIDs
+            parameters:
+                - name: roleId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.IDListReply'
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_AssignRoleMenus
+            parameters:
+                - name: roleId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.AssignRoleMenusRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.EmptyReply'
+    /v1/system/users:
+        get:
+            tags:
+                - AuthService
+            description: === 2. 系统管理 - 用户管理 ===
+            operationId: AuthService_ListUsers
+            parameters:
+                - name: keyword
+                  in: query
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.ListUsersReply'
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_CreateUser
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.CreateUserRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.UserInfo'
+    /v1/system/users/{id}:
+        put:
+            tags:
+                - AuthService
+            operationId: AuthService_UpdateUser
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.UpdateUserRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.UserInfo'
+        delete:
+            tags:
+                - AuthService
+            operationId: AuthService_DeleteUser
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.EmptyReply'
+    /v1/system/users/{id}/reset-password:
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_ResetPassword
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.ResetPasswordRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.EmptyReply'
+    /v1/system/users/{id}/status:
+        patch:
+            tags:
+                - AuthService
+            operationId: AuthService_SetUserStatus
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.SetUserStatusRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.EmptyReply'
+    /v1/system/users/{userId}/roles:
         post:
             tags:
                 - AuthService
@@ -166,12 +619,11 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/api.iam.v1.AssignUserRolesReply'
+                                $ref: '#/components/schemas/api.iam.v1.EmptyReply'
     /v1/users/me:
         get:
             tags:
                 - AuthService
-            description: 获取当前登录人信息与权限列表（需要登录态）
             operationId: AuthService_GetMe
             responses:
                 "200":
@@ -179,27 +631,93 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/api.iam.v1.GetUserReply'
+                                $ref: '#/components/schemas/api.iam.v1.GetProfileReply'
+    /v1/users/me/password:
+        put:
+            tags:
+                - AuthService
+            operationId: AuthService_ChangeMyPassword
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.bff.v1.ChangeMyPasswordRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.EmptyReply'
+    /v1/users/me/role:
+        put:
+            tags:
+                - AuthService
+            operationId: AuthService_SwitchMyRole
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.bff.v1.SwitchMyRoleRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.UserInfo'
 components:
     schemas:
+        api.bff.v1.ChangeMyPasswordRequest:
+            type: object
+            properties:
+                oldPassword:
+                    type: string
+                newPassword:
+                    type: string
         api.bff.v1.LogoutRequest:
             type: object
             properties: {}
-        api.iam.v1.AssignRolePermissionsReply:
-            type: object
-            properties: {}
-        api.iam.v1.AssignRolePermissionsRequest:
+        api.bff.v1.SwitchMyRoleRequest:
             type: object
             properties:
                 roleId:
                     type: string
-                permissionIds:
+        api.iam.v1.ApiInfo:
+            type: object
+            properties:
+                id:
+                    type: string
+                group:
+                    type: string
+                operation:
+                    type: string
+                method:
+                    type: string
+                path:
+                    type: string
+                description:
+                    type: string
+        api.iam.v1.AssignRoleApisRequest:
+            type: object
+            properties:
+                roleId:
+                    type: string
+                apiIds:
                     type: array
                     items:
                         type: string
-        api.iam.v1.AssignUserRolesReply:
+        api.iam.v1.AssignRoleMenusRequest:
             type: object
-            properties: {}
+            properties:
+                roleId:
+                    type: string
+                menuIds:
+                    type: array
+                    items:
+                        type: string
         api.iam.v1.AssignUserRolesRequest:
             type: object
             properties:
@@ -209,51 +727,156 @@ components:
                     type: array
                     items:
                         type: string
-        api.iam.v1.CreatePermissionReply:
+        api.iam.v1.CreateApiRequest:
             type: object
             properties:
-                id:
-                    type: string
-                code:
-                    type: string
-                name:
+                group:
                     type: string
                 operation:
                     type: string
-        api.iam.v1.CreatePermissionRequest:
+                method:
+                    type: string
+                path:
+                    type: string
+                description:
+                    type: string
+        api.iam.v1.CreateMenuRequest:
             type: object
             properties:
-                code:
+                parentId:
                     type: string
+                type:
+                    type: integer
+                    format: int32
                 name:
                     type: string
-                operation:
+                path:
                     type: string
-        api.iam.v1.CreateRoleReply:
-            type: object
-            properties:
-                id:
+                component:
                     type: string
-                code:
+                redirect:
                     type: string
-                name:
+                title:
                     type: string
+                icon:
+                    type: string
+                permsCode:
+                    type: string
+                sort:
+                    type: integer
+                    format: int32
+                hidden:
+                    type: boolean
+                keepAlive:
+                    type: boolean
+                status:
+                    type: integer
+                    format: int32
         api.iam.v1.CreateRoleRequest:
             type: object
             properties:
+                parentId:
+                    type: string
                 code:
                     type: string
                 name:
                     type: string
-        api.iam.v1.GetUserReply:
+                defaultRouter:
+                    type: string
+                dataScope:
+                    type: string
+                warehouseIds:
+                    type: array
+                    items:
+                        type: string
+                sort:
+                    type: integer
+                    format: int32
+                remark:
+                    type: string
+        api.iam.v1.CreateUserRequest:
+            type: object
+            properties:
+                username:
+                    type: string
+                password:
+                    type: string
+                nickname:
+                    type: string
+                phone:
+                    type: string
+                email:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+                remark:
+                    type: string
+                roleIds:
+                    type: array
+                    items:
+                        type: string
+        api.iam.v1.EmptyReply:
+            type: object
+            properties: {}
+        api.iam.v1.GetProfileReply:
             type: object
             properties:
                 user:
                     $ref: '#/components/schemas/api.iam.v1.UserInfo'
-                permissions:
+                menus:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.iam.v1.MenuInfo'
+                permsCodes:
                     type: array
                     items:
                         type: string
+                apiOperations:
+                    type: array
+                    items:
+                        type: string
+        api.iam.v1.IDListReply:
+            type: object
+            properties:
+                ids:
+                    type: array
+                    items:
+                        type: string
+        api.iam.v1.ListApisReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.iam.v1.ApiInfo'
+                total:
+                    type: string
+        api.iam.v1.ListOperationLogsReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.iam.v1.OperationLogInfo'
+                total:
+                    type: string
+        api.iam.v1.ListRolesReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.iam.v1.RoleInfo'
+        api.iam.v1.ListUsersReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.iam.v1.UserInfo'
+                total:
+                    type: string
         api.iam.v1.LoginReply:
             type: object
             properties:
@@ -271,6 +894,80 @@ components:
         api.iam.v1.LogoutReply:
             type: object
             properties: {}
+        api.iam.v1.MenuInfo:
+            type: object
+            properties:
+                id:
+                    type: string
+                parentId:
+                    type: string
+                type:
+                    type: integer
+                    format: int32
+                name:
+                    type: string
+                path:
+                    type: string
+                component:
+                    type: string
+                redirect:
+                    type: string
+                title:
+                    type: string
+                icon:
+                    type: string
+                permsCode:
+                    type: string
+                sort:
+                    type: integer
+                    format: int32
+                hidden:
+                    type: boolean
+                keepAlive:
+                    type: boolean
+                status:
+                    type: integer
+                    format: int32
+                children:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.iam.v1.MenuInfo'
+        api.iam.v1.MenuTreeReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.iam.v1.MenuInfo'
+            description: === 5. 菜单管理 ===
+        api.iam.v1.OperationLogInfo:
+            type: object
+            properties:
+                id:
+                    type: string
+                operatorId:
+                    type: string
+                username:
+                    type: string
+                operation:
+                    type: string
+                method:
+                    type: string
+                path:
+                    type: string
+                clientIp:
+                    type: string
+                statusCode:
+                    type: integer
+                    format: int32
+                latencyMs:
+                    type: string
+                errorMessage:
+                    type: string
+                traceId:
+                    type: string
+                createdAt:
+                    type: string
         api.iam.v1.RefreshTokenReply:
             type: object
             properties:
@@ -293,12 +990,148 @@ components:
                     type: string
                 password:
                     type: string
+                nickname:
+                    type: string
+            description: === 1. 认证 ===
+        api.iam.v1.ResetPasswordRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                newPassword:
+                    type: string
+        api.iam.v1.RoleInfo:
+            type: object
+            properties:
+                id:
+                    type: string
+                parentId:
+                    type: string
+                code:
+                    type: string
+                name:
+                    type: string
+                defaultRouter:
+                    type: string
+                dataScope:
+                    type: string
+                warehouseIds:
+                    type: array
+                    items:
+                        type: string
+                sort:
+                    type: integer
+                    format: int32
+                status:
+                    type: integer
+                    format: int32
+                remark:
+                    type: string
+                children:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.iam.v1.RoleInfo'
+        api.iam.v1.SetUserStatusRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
         api.iam.v1.TokenPair:
             type: object
             properties:
                 accessToken:
                     type: string
                 refreshToken:
+                    type: string
+        api.iam.v1.UpdateApiRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                group:
+                    type: string
+                method:
+                    type: string
+                path:
+                    type: string
+                description:
+                    type: string
+        api.iam.v1.UpdateMenuRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                parentId:
+                    type: string
+                type:
+                    type: integer
+                    format: int32
+                name:
+                    type: string
+                path:
+                    type: string
+                component:
+                    type: string
+                redirect:
+                    type: string
+                title:
+                    type: string
+                icon:
+                    type: string
+                permsCode:
+                    type: string
+                sort:
+                    type: integer
+                    format: int32
+                hidden:
+                    type: boolean
+                keepAlive:
+                    type: boolean
+                status:
+                    type: integer
+                    format: int32
+        api.iam.v1.UpdateRoleRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                parentId:
+                    type: string
+                name:
+                    type: string
+                defaultRouter:
+                    type: string
+                dataScope:
+                    type: string
+                warehouseIds:
+                    type: array
+                    items:
+                        type: string
+                sort:
+                    type: integer
+                    format: int32
+                status:
+                    type: integer
+                    format: int32
+                remark:
+                    type: string
+        api.iam.v1.UpdateUserRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                nickname:
+                    type: string
+                avatar:
+                    type: string
+                phone:
+                    type: string
+                email:
+                    type: string
+                remark:
                     type: string
         api.iam.v1.UserInfo:
             type: object
@@ -307,10 +1140,40 @@ components:
                     type: string
                 username:
                     type: string
+                nickname:
+                    type: string
+                avatar:
+                    type: string
+                phone:
+                    type: string
+                email:
+                    type: string
                 status:
                     type: integer
                     format: int32
+                defaultRoleId:
+                    type: string
+                remark:
+                    type: string
                 roles:
+                    type: array
+                    items:
+                        type: string
+                roleIds:
+                    type: array
+                    items:
+                        type: string
+                createdAt:
+                    type: string
+            description: === 核心领域视图对象 ===
+        api.iam.v1.UserMenuTreeReply:
+            type: object
+            properties:
+                menus:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.iam.v1.MenuInfo'
+                permsCodes:
                     type: array
                     items:
                         type: string

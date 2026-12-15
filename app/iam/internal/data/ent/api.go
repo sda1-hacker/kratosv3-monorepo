@@ -4,7 +4,7 @@ package ent
 
 import (
 	"fmt"
-	"kratosv3-monorepo/app/iam/internal/data/ent/permission"
+	"kratosv3-monorepo/app/iam/internal/data/ent/api"
 	"strings"
 	"time"
 
@@ -12,8 +12,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
-// Permission is the model entity for the Permission schema.
-type Permission struct {
+// Api is the model entity for the Api schema.
+type Api struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID int64 `json:"id,omitempty"`
@@ -21,20 +21,24 @@ type Permission struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
-	// 权限码，如 rbac:role:create
-	Code string `json:"code,omitempty"`
-	// 权限名称
-	Name string `json:"name,omitempty"`
-	// 对应 Kratos Operation
+	// 接口分组，如 用户管理 / 角色管理
+	Group string `json:"group,omitempty"`
+	// Kratos Operation 唯一标识
 	Operation string `json:"operation,omitempty"`
+	// HTTP 方法，仅作后台展示
+	Method string `json:"method,omitempty"`
+	// HTTP 路径，仅作后台展示
+	Path string `json:"path,omitempty"`
+	// 接口中文说明
+	Description string `json:"description,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
-	// The values are being populated by the PermissionQuery when eager-loading is set.
-	Edges        PermissionEdges `json:"edges"`
+	// The values are being populated by the ApiQuery when eager-loading is set.
+	Edges        ApiEdges `json:"edges"`
 	selectValues sql.SelectValues
 }
 
-// PermissionEdges holds the relations/edges for other nodes in the graph.
-type PermissionEdges struct {
+// ApiEdges holds the relations/edges for other nodes in the graph.
+type ApiEdges struct {
 	// Roles holds the value of the roles edge.
 	Roles []*Role `json:"roles,omitempty"`
 	// loadedTypes holds the information for reporting if a
@@ -44,7 +48,7 @@ type PermissionEdges struct {
 
 // RolesOrErr returns the Roles value or an error if the edge
 // was not loaded in eager-loading.
-func (e PermissionEdges) RolesOrErr() ([]*Role, error) {
+func (e ApiEdges) RolesOrErr() ([]*Role, error) {
 	if e.loadedTypes[0] {
 		return e.Roles, nil
 	}
@@ -52,15 +56,15 @@ func (e PermissionEdges) RolesOrErr() ([]*Role, error) {
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
-func (*Permission) scanValues(columns []string) ([]any, error) {
+func (*Api) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case permission.FieldID:
+		case api.FieldID:
 			values[i] = new(sql.NullInt64)
-		case permission.FieldCode, permission.FieldName, permission.FieldOperation:
+		case api.FieldGroup, api.FieldOperation, api.FieldMethod, api.FieldPath, api.FieldDescription:
 			values[i] = new(sql.NullString)
-		case permission.FieldCreatedAt, permission.FieldUpdatedAt:
+		case api.FieldCreatedAt, api.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -70,48 +74,60 @@ func (*Permission) scanValues(columns []string) ([]any, error) {
 }
 
 // assignValues assigns the values that were returned from sql.Rows (after scanning)
-// to the Permission fields.
-func (_m *Permission) assignValues(columns []string, values []any) error {
+// to the Api fields.
+func (_m *Api) assignValues(columns []string, values []any) error {
 	if m, n := len(values), len(columns); m < n {
 		return fmt.Errorf("mismatch number of scan values: %d != %d", m, n)
 	}
 	for i := range columns {
 		switch columns[i] {
-		case permission.FieldID:
+		case api.FieldID:
 			value, ok := values[i].(*sql.NullInt64)
 			if !ok {
 				return fmt.Errorf("unexpected type %T for field id", value)
 			}
 			_m.ID = int64(value.Int64)
-		case permission.FieldCreatedAt:
+		case api.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
 			} else if value.Valid {
 				_m.CreatedAt = value.Time
 			}
-		case permission.FieldUpdatedAt:
+		case api.FieldUpdatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
-		case permission.FieldCode:
+		case api.FieldGroup:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field code", values[i])
+				return fmt.Errorf("unexpected type %T for field group", values[i])
 			} else if value.Valid {
-				_m.Code = value.String
+				_m.Group = value.String
 			}
-		case permission.FieldName:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field name", values[i])
-			} else if value.Valid {
-				_m.Name = value.String
-			}
-		case permission.FieldOperation:
+		case api.FieldOperation:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field operation", values[i])
 			} else if value.Valid {
 				_m.Operation = value.String
+			}
+		case api.FieldMethod:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field method", values[i])
+			} else if value.Valid {
+				_m.Method = value.String
+			}
+		case api.FieldPath:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field path", values[i])
+			} else if value.Valid {
+				_m.Path = value.String
+			}
+		case api.FieldDescription:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field description", values[i])
+			} else if value.Valid {
+				_m.Description = value.String
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -120,39 +136,39 @@ func (_m *Permission) assignValues(columns []string, values []any) error {
 	return nil
 }
 
-// Value returns the ent.Value that was dynamically selected and assigned to the Permission.
+// Value returns the ent.Value that was dynamically selected and assigned to the Api.
 // This includes values selected through modifiers, order, etc.
-func (_m *Permission) Value(name string) (ent.Value, error) {
+func (_m *Api) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryRoles queries the "roles" edge of the Permission entity.
-func (_m *Permission) QueryRoles() *RoleQuery {
-	return NewPermissionClient(_m.config).QueryRoles(_m)
+// QueryRoles queries the "roles" edge of the Api entity.
+func (_m *Api) QueryRoles() *RoleQuery {
+	return NewAPIClient(_m.config).QueryRoles(_m)
 }
 
-// Update returns a builder for updating this Permission.
-// Note that you need to call Permission.Unwrap() before calling this method if this Permission
+// Update returns a builder for updating this Api.
+// Note that you need to call Api.Unwrap() before calling this method if this Api
 // was returned from a transaction, and the transaction was committed or rolled back.
-func (_m *Permission) Update() *PermissionUpdateOne {
-	return NewPermissionClient(_m.config).UpdateOne(_m)
+func (_m *Api) Update() *APIUpdateOne {
+	return NewAPIClient(_m.config).UpdateOne(_m)
 }
 
-// Unwrap unwraps the Permission entity that was returned from a transaction after it was closed,
+// Unwrap unwraps the Api entity that was returned from a transaction after it was closed,
 // so that all future queries will be executed through the driver which created the transaction.
-func (_m *Permission) Unwrap() *Permission {
+func (_m *Api) Unwrap() *Api {
 	_tx, ok := _m.config.driver.(*txDriver)
 	if !ok {
-		panic("ent: Permission is not a transactional entity")
+		panic("ent: Api is not a transactional entity")
 	}
 	_m.config.driver = _tx.drv
 	return _m
 }
 
 // String implements the fmt.Stringer.
-func (_m *Permission) String() string {
+func (_m *Api) String() string {
 	var builder strings.Builder
-	builder.WriteString("Permission(")
+	builder.WriteString("Api(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
@@ -160,17 +176,23 @@ func (_m *Permission) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
-	builder.WriteString("code=")
-	builder.WriteString(_m.Code)
-	builder.WriteString(", ")
-	builder.WriteString("name=")
-	builder.WriteString(_m.Name)
+	builder.WriteString("group=")
+	builder.WriteString(_m.Group)
 	builder.WriteString(", ")
 	builder.WriteString("operation=")
 	builder.WriteString(_m.Operation)
+	builder.WriteString(", ")
+	builder.WriteString("method=")
+	builder.WriteString(_m.Method)
+	builder.WriteString(", ")
+	builder.WriteString("path=")
+	builder.WriteString(_m.Path)
+	builder.WriteString(", ")
+	builder.WriteString("description=")
+	builder.WriteString(_m.Description)
 	builder.WriteByte(')')
 	return builder.String()
 }
 
-// Permissions is a parsable slice of Permission.
-type Permissions []*Permission
+// Apis is a parsable slice of Api.
+type Apis []*Api

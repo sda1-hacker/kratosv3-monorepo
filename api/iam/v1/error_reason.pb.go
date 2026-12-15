@@ -24,43 +24,52 @@ const (
 type ErrorReason int32
 
 const (
-	ErrorReason_IAM_UNSPECIFIED           ErrorReason = 0
-	ErrorReason_USER_NOT_FOUND            ErrorReason = 1
-	ErrorReason_USER_ALREADY_EXISTS       ErrorReason = 2
-	ErrorReason_INVALID_PASSWORD          ErrorReason = 3
-	ErrorReason_USER_DISABLED             ErrorReason = 4
-	ErrorReason_INVALID_TOKEN             ErrorReason = 5
-	ErrorReason_PERMISSION_DENIED         ErrorReason = 6
-	ErrorReason_ROLE_NOT_FOUND            ErrorReason = 7
-	ErrorReason_ROLE_ALREADY_EXISTS       ErrorReason = 8
-	ErrorReason_PERMISSION_ALREADY_EXISTS ErrorReason = 9
+	ErrorReason_IAM_UNSPECIFIED     ErrorReason = 0
+	ErrorReason_USER_NOT_FOUND      ErrorReason = 1
+	ErrorReason_USER_ALREADY_EXISTS ErrorReason = 2
+	ErrorReason_INVALID_PASSWORD    ErrorReason = 3
+	ErrorReason_USER_DISABLED       ErrorReason = 4
+	ErrorReason_INVALID_TOKEN       ErrorReason = 5
+	ErrorReason_PERMISSION_DENIED   ErrorReason = 6
+	ErrorReason_ROLE_NOT_FOUND      ErrorReason = 7
+	ErrorReason_ROLE_ALREADY_EXISTS ErrorReason = 8
+	ErrorReason_MENU_NOT_FOUND      ErrorReason = 9
+	ErrorReason_API_NOT_FOUND       ErrorReason = 10
+	ErrorReason_API_ALREADY_EXISTS  ErrorReason = 11
+	ErrorReason_INVALID_ARGUMENT    ErrorReason = 12
 )
 
 // Enum value maps for ErrorReason.
 var (
 	ErrorReason_name = map[int32]string{
-		0: "IAM_UNSPECIFIED",
-		1: "USER_NOT_FOUND",
-		2: "USER_ALREADY_EXISTS",
-		3: "INVALID_PASSWORD",
-		4: "USER_DISABLED",
-		5: "INVALID_TOKEN",
-		6: "PERMISSION_DENIED",
-		7: "ROLE_NOT_FOUND",
-		8: "ROLE_ALREADY_EXISTS",
-		9: "PERMISSION_ALREADY_EXISTS",
+		0:  "IAM_UNSPECIFIED",
+		1:  "USER_NOT_FOUND",
+		2:  "USER_ALREADY_EXISTS",
+		3:  "INVALID_PASSWORD",
+		4:  "USER_DISABLED",
+		5:  "INVALID_TOKEN",
+		6:  "PERMISSION_DENIED",
+		7:  "ROLE_NOT_FOUND",
+		8:  "ROLE_ALREADY_EXISTS",
+		9:  "MENU_NOT_FOUND",
+		10: "API_NOT_FOUND",
+		11: "API_ALREADY_EXISTS",
+		12: "INVALID_ARGUMENT",
 	}
 	ErrorReason_value = map[string]int32{
-		"IAM_UNSPECIFIED":           0,
-		"USER_NOT_FOUND":            1,
-		"USER_ALREADY_EXISTS":       2,
-		"INVALID_PASSWORD":          3,
-		"USER_DISABLED":             4,
-		"INVALID_TOKEN":             5,
-		"PERMISSION_DENIED":         6,
-		"ROLE_NOT_FOUND":            7,
-		"ROLE_ALREADY_EXISTS":       8,
-		"PERMISSION_ALREADY_EXISTS": 9,
+		"IAM_UNSPECIFIED":     0,
+		"USER_NOT_FOUND":      1,
+		"USER_ALREADY_EXISTS": 2,
+		"INVALID_PASSWORD":    3,
+		"USER_DISABLED":       4,
+		"INVALID_TOKEN":       5,
+		"PERMISSION_DENIED":   6,
+		"ROLE_NOT_FOUND":      7,
+		"ROLE_ALREADY_EXISTS": 8,
+		"MENU_NOT_FOUND":      9,
+		"API_NOT_FOUND":       10,
+		"API_ALREADY_EXISTS":  11,
+		"INVALID_ARGUMENT":    12,
 	}
 )
 
@@ -96,7 +105,7 @@ var File_iam_v1_error_reason_proto protoreflect.FileDescriptor
 const file_iam_v1_error_reason_proto_rawDesc = "" +
 	"\n" +
 	"\x19iam/v1/error_reason.proto\x12\n" +
-	"api.iam.v1*\xee\x01\n" +
+	"api.iam.v1*\xa4\x02\n" +
 	"\vErrorReason\x12\x13\n" +
 	"\x0fIAM_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eUSER_NOT_FOUND\x10\x01\x12\x17\n" +
@@ -106,8 +115,12 @@ const file_iam_v1_error_reason_proto_rawDesc = "" +
 	"\rINVALID_TOKEN\x10\x05\x12\x15\n" +
 	"\x11PERMISSION_DENIED\x10\x06\x12\x12\n" +
 	"\x0eROLE_NOT_FOUND\x10\a\x12\x17\n" +
-	"\x13ROLE_ALREADY_EXISTS\x10\b\x12\x1d\n" +
-	"\x19PERMISSION_ALREADY_EXISTS\x10\tB!Z\x1fkratosv3-monorepo/api/iam/v1;v1b\x06proto3"
+	"\x13ROLE_ALREADY_EXISTS\x10\b\x12\x12\n" +
+	"\x0eMENU_NOT_FOUND\x10\t\x12\x11\n" +
+	"\rAPI_NOT_FOUND\x10\n" +
+	"\x12\x16\n" +
+	"\x12API_ALREADY_EXISTS\x10\v\x12\x14\n" +
+	"\x10INVALID_ARGUMENT\x10\fB!Z\x1fkratosv3-monorepo/api/iam/v1;v1b\x06proto3"
 
 var (
 	file_iam_v1_error_reason_proto_rawDescOnce sync.Once

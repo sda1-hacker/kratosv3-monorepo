@@ -8,7 +8,7 @@ import "iam/v1/iam.proto";
 option go_package = "kratosv3-monorepo/api/bff/v1;v1";
 
 service AuthService {
-  // 注册（白名单）
+  // === 1. 认证与个人中心 ===
   rpc Register (api.iam.v1.RegisterRequest) returns (api.iam.v1.RegisterReply) {
     option (google.api.http) = {
       post: "/v1/auth/register"
@@ -16,7 +16,6 @@ service AuthService {
     };
   }
 
-  // 登录（白名单）
   rpc Login (api.iam.v1.LoginRequest) returns (api.iam.v1.LoginReply) {
     option (google.api.http) = {
       post: "/v1/auth/login"
@@ -24,7 +23,6 @@ service AuthService {
     };
   }
 
-  // 刷新双 Token（白名单：靠 refresh_token 校验）
   rpc RefreshToken (api.iam.v1.RefreshTokenRequest) returns (api.iam.v1.RefreshTokenReply) {
     option (google.api.http) = {
       post: "/v1/auth/refresh"
@@ -32,7 +30,6 @@ service AuthService {
     };
   }
 
-  // 退出登录（需要登录态，立刻递增 Redis token_version 秒踢！）
   rpc Logout (LogoutRequest) returns (api.iam.v1.LogoutReply) {
     option (google.api.http) = {
       post: "/v1/auth/logout"
@@ -40,42 +37,204 @@ service AuthService {
     };
   }
 
-  // 获取当前登录人信息与权限列表（需要登录态）
-  rpc GetMe (GetMeRequest) returns (api.iam.v1.GetUserReply) {
+  rpc GetMe (GetMeRequest) returns (api.iam.v1.GetProfileReply) {
     option (google.api.http) = {
       get: "/v1/users/me"
     };
   }
 
-  // === 动态 RBAC 管理接口（需要对应权限点或 super_admin）===
-  rpc CreateRole (api.iam.v1.CreateRoleRequest) returns (api.iam.v1.CreateRoleReply) {
+  rpc ChangeMyPassword (ChangeMyPasswordRequest) returns (api.iam.v1.EmptyReply) {
     option (google.api.http) = {
-      post: "/v1/rbac/roles"
+      put: "/v1/users/me/password"
       body: "*"
     };
   }
 
-  rpc CreatePermission (api.iam.v1.CreatePermissionRequest) returns (api.iam.v1.CreatePermissionReply) {
+  rpc SwitchMyRole (SwitchMyRoleRequest) returns (api.iam.v1.UserInfo) {
     option (google.api.http) = {
-      post: "/v1/rbac/permissions"
+      put: "/v1/users/me/role"
       body: "*"
     };
   }
 
-  rpc AssignRolePermissions (api.iam.v1.AssignRolePermissionsRequest) returns (api.iam.v1.AssignRolePermissionsReply) {
+  rpc GetMyMenus (GetMyMenusRequest) returns (api.iam.v1.UserMenuTreeReply) {
     option (google.api.http) = {
-      post: "/v1/rbac/roles/{role_id}/permissions"
+      get: "/v1/menus/my"
+    };
+  }
+
+  // === 2. 系统管理 - 用户管理 ===
+  rpc ListUsers (api.iam.v1.ListUsersRequest) returns (api.iam.v1.ListUsersReply) {
+    option (google.api.http) = {
+      get: "/v1/system/users"
+    };
+  }
+
+  rpc CreateUser (api.iam.v1.CreateUserRequest) returns (api.iam.v1.UserInfo) {
+    option (google.api.http) = {
+      post: "/v1/system/users"
       body: "*"
     };
   }
 
-  rpc AssignUserRoles (api.iam.v1.AssignUserRolesRequest) returns (api.iam.v1.AssignUserRolesReply) {
+  rpc UpdateUser (api.iam.v1.UpdateUserRequest) returns (api.iam.v1.UserInfo) {
     option (google.api.http) = {
-      post: "/v1/rbac/users/{user_id}/roles"
+      put: "/v1/system/users/{id}"
       body: "*"
+    };
+  }
+
+  rpc DeleteUser (api.iam.v1.IDRequest) returns (api.iam.v1.EmptyReply) {
+    option (google.api.http) = {
+      delete: "/v1/system/users/{id}"
+    };
+  }
+
+  rpc SetUserStatus (api.iam.v1.SetUserStatusRequest) returns (api.iam.v1.EmptyReply) {
+    option (google.api.http) = {
+      patch: "/v1/system/users/{id}/status"
+      body: "*"
+    };
+  }
+
+  rpc ResetPassword (api.iam.v1.ResetPasswordRequest) returns (api.iam.v1.EmptyReply) {
+    option (google.api.http) = {
+      post: "/v1/system/users/{id}/reset-password"
+      body: "*"
+    };
+  }
+
+  rpc AssignUserRoles (api.iam.v1.AssignUserRolesRequest) returns (api.iam.v1.EmptyReply) {
+    option (google.api.http) = {
+      post: "/v1/system/users/{user_id}/roles"
+      body: "*"
+    };
+  }
+
+  // === 3. 系统管理 - 角色管理 ===
+  rpc ListRoles (api.iam.v1.ListRolesRequest) returns (api.iam.v1.ListRolesReply) {
+    option (google.api.http) = {
+      get: "/v1/system/roles"
+    };
+  }
+
+  rpc CreateRole (api.iam.v1.CreateRoleRequest) returns (api.iam.v1.RoleInfo) {
+    option (google.api.http) = {
+      post: "/v1/system/roles"
+      body: "*"
+    };
+  }
+
+  rpc UpdateRole (api.iam.v1.UpdateRoleRequest) returns (api.iam.v1.RoleInfo) {
+    option (google.api.http) = {
+      put: "/v1/system/roles/{id}"
+      body: "*"
+    };
+  }
+
+  rpc DeleteRole (api.iam.v1.IDRequest) returns (api.iam.v1.EmptyReply) {
+    option (google.api.http) = {
+      delete: "/v1/system/roles/{id}"
+    };
+  }
+
+  rpc GetRoleMenuIDs (api.iam.v1.RoleIDRequest) returns (api.iam.v1.IDListReply) {
+    option (google.api.http) = {
+      get: "/v1/system/roles/{role_id}/menus"
+    };
+  }
+
+  rpc AssignRoleMenus (api.iam.v1.AssignRoleMenusRequest) returns (api.iam.v1.EmptyReply) {
+    option (google.api.http) = {
+      post: "/v1/system/roles/{role_id}/menus"
+      body: "*"
+    };
+  }
+
+  rpc GetRoleApiIDs (api.iam.v1.RoleIDRequest) returns (api.iam.v1.IDListReply) {
+    option (google.api.http) = {
+      get: "/v1/system/roles/{role_id}/apis"
+    };
+  }
+
+  rpc AssignRoleApis (api.iam.v1.AssignRoleApisRequest) returns (api.iam.v1.EmptyReply) {
+    option (google.api.http) = {
+      post: "/v1/system/roles/{role_id}/apis"
+      body: "*"
+    };
+  }
+
+  // === 4. 系统管理 - 动态菜单管理 ===
+  rpc GetMenuTree (api.iam.v1.EmptyRequest) returns (api.iam.v1.MenuTreeReply) {
+    option (google.api.http) = {
+      get: "/v1/system/menus/tree"
+    };
+  }
+
+  rpc CreateMenu (api.iam.v1.CreateMenuRequest) returns (api.iam.v1.MenuInfo) {
+    option (google.api.http) = {
+      post: "/v1/system/menus"
+      body: "*"
+    };
+  }
+
+  rpc UpdateMenu (api.iam.v1.UpdateMenuRequest) returns (api.iam.v1.MenuInfo) {
+    option (google.api.http) = {
+      put: "/v1/system/menus/{id}"
+      body: "*"
+    };
+  }
+
+  rpc DeleteMenu (api.iam.v1.IDRequest) returns (api.iam.v1.EmptyReply) {
+    option (google.api.http) = {
+      delete: "/v1/system/menus/{id}"
+    };
+  }
+
+  // === 5. 系统管理 - 后端 API 资源管理 ===
+  rpc ListApis (api.iam.v1.ListApisRequest) returns (api.iam.v1.ListApisReply) {
+    option (google.api.http) = {
+      get: "/v1/system/apis"
+    };
+  }
+
+  rpc CreateApi (api.iam.v1.CreateApiRequest) returns (api.iam.v1.ApiInfo) {
+    option (google.api.http) = {
+      post: "/v1/system/apis"
+      body: "*"
+    };
+  }
+
+  rpc UpdateApi (api.iam.v1.UpdateApiRequest) returns (api.iam.v1.ApiInfo) {
+    option (google.api.http) = {
+      put: "/v1/system/apis/{id}"
+      body: "*"
+    };
+  }
+
+  rpc DeleteApi (api.iam.v1.IDRequest) returns (api.iam.v1.EmptyReply) {
+    option (google.api.http) = {
+      delete: "/v1/system/apis/{id}"
+    };
+  }
+
+  // === 6. 系统管理 - 操作审计日志 ===
+  rpc ListOperationLogs (api.iam.v1.ListOperationLogsRequest) returns (api.iam.v1.ListOperationLogsReply) {
+    option (google.api.http) = {
+      get: "/v1/system/operation-logs"
     };
   }
 }
 
 message LogoutRequest {}
 message GetMeRequest {}
+message GetMyMenusRequest {}
+
+message ChangeMyPasswordRequest {
+  string old_password = 1;
+  string new_password = 2;
+}
+
+message SwitchMyRoleRequest {
+  int64 role_id = 1;
+}

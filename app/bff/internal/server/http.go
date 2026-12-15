@@ -2,26 +2,34 @@ package server
 
 import (
 	"context"
-	"github.com/go-kratos/kratos/contrib/otel/v3/tracing"
-	"github.com/go-kratos/kratos/v3/middleware/ratelimit"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
-	middleware2 "kratosv3-monorepo/pkg/middleware"
-	"kratosv3-monorepo/pkg/otelx"
+	"encoding/json"
+	"log/slog"
+	"net"
+	stdhttp "net/http"
+	"strconv"
+	"strings"
+	"time"
 
 	bffv1 "kratosv3-monorepo/api/bff/v1"
 	iamv1 "kratosv3-monorepo/api/iam/v1"
 	"kratosv3-monorepo/app/bff/internal/conf"
+	"kratosv3-monorepo/app/bff/internal/data"
 	"kratosv3-monorepo/app/bff/internal/service"
 	"kratosv3-monorepo/pkg/auth"
+	pkgmw "kratosv3-monorepo/pkg/middleware"
+	"kratosv3-monorepo/pkg/otelx"
 
 	kjwt "github.com/go-kratos/kratos/contrib/middleware/jwt/v3"
+	"github.com/go-kratos/kratos/contrib/otel/v3/tracing"
 	kerrors "github.com/go-kratos/kratos/v3/errors"
 	"github.com/go-kratos/kratos/v3/middleware"
+	"github.com/go-kratos/kratos/v3/middleware/ratelimit"
 	"github.com/go-kratos/kratos/v3/middleware/recovery"
 	"github.com/go-kratos/kratos/v3/middleware/selector"
 	"github.com/go-kratos/kratos/v3/transport"
-	"github.com/go-kratos/kratos/v3/transport/http"
+	khttp "github.com/go-kratos/kratos/v3/transport/http"
 	golangjwt "github.com/golang-jwt/jwt/v5"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 // newWhiteListMatcher 白名单：注册、登录、刷新 Token 跳过 JWT 与 RBAC（返回 false 放行）
@@ -68,8 +76,8 @@ func dynamicSwitchMiddleware(dyn *conf.DynamicHolder) middleware.Middleware {
 
 // dynamicAuthMiddleware 在 JWT 验签通过后执行：
 // 1. 确认必须是 access token（拒绝拿 refresh token 直接调业务接口）
-// 2. gRPC 调用 app/iam CheckAuth（走 Redis 核对 token_version 秒踢 + 动态 RBAC 权限）
-// 3. 通过后调用 auth.WithOperator，把操作员身份写入 ctx 与 Kratos Global Metadata 透传给下游！
+// 2. gRPC 调用 app/iam CheckAuth（走 Redis 核对 token_version 秒踢 + 动态 API RBAC + WMS 数据权限）
+// 3. 通过后调用 auth.WithOperator，把操作员身份与仓库数据权限写入 ctx 与 Kratos Global Metadata 透传给下游
 func dynamicAuthMiddleware(iamClient iamv1.IamServiceClient) middleware.Middleware {
 	return func(handler middleware.Handler) middleware.Handler {
 		return func(ctx context.Context, req any) (any, error) {
@@ -83,7 +91,6 @@ func dynamicAuthMiddleware(iamClient iamv1.IamServiceClient) middleware.Middlewa
 				return nil, kerrors.Unauthorized("UNAUTHORIZED", "无法获取请求上下文")
 			}
 
-			// 远程调用 iam 微服务做秒踢检查 + 动态权限检查
 			reply, err := iamClient.CheckAuth(ctx, &iamv1.CheckAuthRequest{
 				UserId:       claims.UserID,
 				TokenVersion: claims.TokenVersion,
@@ -99,24 +106,151 @@ func dynamicAuthMiddleware(iamClient iamv1.IamServiceClient) middleware.Middlewa
 				return nil, kerrors.Forbidden("PERMISSION_DENIED", "权限不足，无法访问该接口")
 			}
 
-			// 鉴权通过！注入操作员身份（自动通过 x-md-global-* 透传给后续所有 gRPC 微服务）
 			ctx = auth.WithOperator(ctx, &auth.Operator{
-				UserID:   claims.UserID,
-				Username: claims.Username,
-				Roles:    reply.GetRoles(),
+				UserID:       claims.UserID,
+				Username:     claims.Username,
+				Roles:        reply.GetRoles(),
+				DataScope:    reply.GetDataScope(),
+				WarehouseIDs: reply.GetWarehouseIds(),
 			})
 			return handler(ctx, req)
 		}
 	}
 }
 
+// auditLogMiddleware 异步操作审计中间件（对标 gin-vue-admin OperationRecord）：
+// 自动记录所有写操作（POST/PUT/PATCH/DELETE）的操作人、接口、状态码、耗时与 OTel TraceID，
+// 通过有界信号量 + 独立超时上下文异步上报给 IAM 服务，绝不阻塞主业务链路。
+func auditLogMiddleware(iamClient iamv1.IamServiceClient, trustProxy bool, logger *slog.Logger) middleware.Middleware {
+	sem := make(chan struct{}, 128) // 并发上限保护，防止异常洪峰导致 goroutine 膨胀
+	return func(handler middleware.Handler) middleware.Handler {
+		return func(ctx context.Context, req any) (any, error) {
+			start := time.Now()
+			reply, err := handler(ctx, req)
+
+			tr, ok := transport.FromServerContext(ctx)
+			if !ok {
+				return reply, err
+			}
+			htr, ok := tr.(khttp.Transporter)
+			if !ok || htr.Request() == nil {
+				return reply, err
+			}
+			httpReq := htr.Request()
+			// 只审计写操作，避免高频 GET 查询写爆日志表
+			if httpReq.Method == stdhttp.MethodGet || httpReq.Method == stdhttp.MethodHead || httpReq.Method == stdhttp.MethodOptions {
+				return reply, err
+			}
+
+			var (
+				operatorID int64
+				username   string
+			)
+			if op, ok := auth.OperatorFromContext(ctx); ok {
+				operatorID = op.UserID
+				username = op.Username
+			} else if loginReq, ok := req.(*iamv1.LoginRequest); ok {
+				username = loginReq.GetUsername()
+			} else if regReq, ok := req.(*iamv1.RegisterRequest); ok {
+				username = regReq.GetUsername()
+			}
+
+			var (
+				statusCode int32 = stdhttp.StatusOK
+				errMsg     string
+			)
+			if err != nil {
+				se := kerrors.FromError(err)
+				statusCode = se.Code
+				errMsg = se.Message
+			}
+
+			record := &iamv1.CreateOperationLogRequest{
+				OperatorId:   operatorID,
+				Username:     username,
+				Operation:    tr.Operation(),
+				Method:       httpReq.Method,
+				Path:         httpReq.URL.Path,
+				ClientIp:     extractClientIP(httpReq, trustProxy),
+				StatusCode:   statusCode,
+				LatencyMs:    time.Since(start).Milliseconds(),
+				ErrorMessage: errMsg,
+				TraceId:      tracing.TraceID(ctx),
+			}
+
+			select {
+			case sem <- struct{}{}:
+				go func() {
+					defer func() { <-sem }()
+					auditCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+					defer cancel()
+					if _, writeErr := iamClient.CreateOperationLog(auditCtx, record); writeErr != nil {
+						logger.Warn("async write operation audit log failed", slog.Any("err", writeErr), slog.String("operation", record.Operation))
+					}
+				}()
+			default:
+				logger.Warn("operation audit log buffer full, dropping record", slog.String("operation", record.Operation))
+			}
+
+			return reply, err
+		}
+	}
+}
+
+func makeClientIPExtractor(trustProxy bool) func(context.Context) string {
+	return func(ctx context.Context) string {
+		tr, ok := transport.FromServerContext(ctx)
+		if !ok {
+			return ""
+		}
+		htr, ok := tr.(khttp.Transporter)
+		if !ok || htr.Request() == nil {
+			return ""
+		}
+		return extractClientIP(htr.Request(), trustProxy)
+	}
+}
+
+func extractUserIDFromContext(ctx context.Context) (string, bool) {
+	op, ok := auth.OperatorFromContext(ctx)
+	if !ok || op.UserID <= 0 {
+		return "", false
+	}
+	return strconv.FormatInt(op.UserID, 10), true
+}
+
+// extractClientIP 按 server.http.trust_proxy 配置安全提取客户端 IP：
+// - trustProxy == false（默认）：直接取 TCP RemoteAddr，彻底防止恶意客户端伪造 X-Forwarded-For 绕过按 IP 限流
+// - trustProxy == true（前置 Nginx/Ingress 且会覆写代理头时）：依次信任 X-Forwarded-For / X-Real-IP
+func extractClientIP(r *stdhttp.Request, trustProxy bool) string {
+	if trustProxy {
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			if first, _, ok := strings.Cut(xff, ","); ok {
+				return strings.TrimSpace(first)
+			}
+			return strings.TrimSpace(xff)
+		}
+		if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
+			return xri
+		}
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
 func NewHTTPServer(
 	c *conf.Server,
 	authConf *conf.Auth,
 	dyn *conf.DynamicHolder,
+	rateLimiter *pkgmw.RateLimitManager,
 	iamClient iamv1.IamServiceClient,
+	readyCheck data.ReadyChecker,
 	authSvc *service.AuthService,
-) *http.Server {
+	logger *slog.Logger,
+) *khttp.Server {
 	jwtMiddleware := kjwt.Server(
 		func(token *golangjwt.Token) (any, error) {
 			return []byte(authConf.GetJwtSecret()), nil
@@ -127,44 +261,74 @@ func NewHTTPServer(
 		}),
 	)
 
-	var opts = []http.ServerOption{
-		http.Middleware(
+	trustProxy := c.GetHttp().GetTrustProxy()
+	corsCfg := c.GetCors()
+	opts := []khttp.ServerOption{
+		khttp.Filter(pkgmw.CORSFilter(pkgmw.CORSOptions{
+			Enabled:      corsCfg.GetEnabled(),
+			AllowOrigins: corsCfg.GetAllowOrigins(),
+			AllowMethods: corsCfg.GetAllowMethods(),
+			AllowHeaders: corsCfg.GetAllowHeaders(),
+		})),
+		khttp.Middleware(
 			recovery.Recovery(),
 			tracing.Server(),                         // 入口生成/接收 TraceID
-			otelx.ServerMetricsMiddleware("wms.bff"), //  统计 HTTP QPS / 状态码 / 延迟直方图
+			pkgmw.TraceIDHeaderMiddleware(),          // 将 TraceID 写入响应头 X-Trace-Id（成功与错误响应均携带）
+			otelx.ServerMetricsMiddleware("wms.bff"), // 统计 HTTP QPS / 状态码 / 延迟直方图
+			pkgmw.AccessLogMiddleware(logger),        // 密码安全的结构化 HTTP 访问日志（随 Nacos log_level 热切换）
 			// 1. 全站 BBR 自适应过载保护（防整机 CPU 打满崩溃）
 			ratelimit.Server(),
-			// 2. 登录 & 注册敏感接口精确限流：每秒 2 次、突发最多 3 次（防暴力破解 + 方便本地实测 429！）
-			// 后期可以对其他的接口进行精准限流，这里仅做测试
-			selector.Server(
-				ratelimit.Server(ratelimit.WithLimiter(middleware2.NewTokenBucketLimiter(2, 3))),
-			).Path(
-				bffv1.OperationAuthServiceLogin,
-				bffv1.OperationAuthServiceRegister,
-			).Build(),
-
-			// nacos 动态配置
+			// 2. 鉴权前动态路由限流：执行 Nacos 中所有 scope="global" 与 scope="ip" 规则（支持 local/redis 双模式热切换）
+			rateLimiter.PreAuthMiddleware(makeClientIPExtractor(trustProxy)),
+			// 3. Nacos 动态业务开关（维护模式 / 注册开关）
 			dynamicSwitchMiddleware(dyn),
-
-			// jwt，鉴权
+			// 4. JWT 验签 + IAM 远程秒踢/动态 RBAC 鉴权 + 元数据透传
 			selector.Server(
 				jwtMiddleware,
 				dynamicAuthMiddleware(iamClient),
 			).Match(newWhiteListMatcher()).Build(),
+			// 5. 鉴权后动态路由限流：执行 Nacos 中所有 scope="user" 规则（按操作员 user_id 隔离配额）
+			rateLimiter.PostAuthMiddleware(extractUserIDFromContext),
+			// 6. 写操作异步审计日志（记录操作人、耗时、错误与 TraceID）
+			auditLogMiddleware(iamClient, trustProxy, logger),
 		),
 	}
+
 	if c.Http.Network != "" {
-		opts = append(opts, http.Network(c.Http.Network))
+		opts = append(opts, khttp.Network(c.Http.Network))
 	}
 	if c.Http.Addr != "" {
-		opts = append(opts, http.Address(c.Http.Addr))
+		opts = append(opts, khttp.Address(c.Http.Addr))
 	}
 	if c.Http.Timeout != nil {
-		opts = append(opts, http.Timeout(c.Http.Timeout.AsDuration()))
+		opts = append(opts, khttp.Timeout(c.Http.Timeout.AsDuration()))
 	}
 
-	srv := http.NewServer(opts...)
+	srv := khttp.NewServer(opts...)
 	bffv1.RegisterAuthServiceHTTPServer(srv, authSvc)
-	srv.Handle("/metrics", promhttp.Handler()) // 暴露 Prometheus /metrics 端点
+	srv.Handle("/metrics", promhttp.Handler())
+	// K8s 存活探针（Liveness）：仅确认进程存活
+	srv.HandleFunc("/healthz", func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":"ok","service":"wms.bff"}`))
+	})
+	// K8s 就绪探针（Readiness）：真实探测 Nacos 中上游 IAM 实例及可选 Redis 连通性
+	srv.HandleFunc("/readyz", func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		if readyCheck != nil {
+			if err := readyCheck(ctx); err != nil {
+				w.WriteHeader(stdhttp.StatusServiceUnavailable)
+				_ = json.NewEncoder(w).Encode(map[string]string{
+					"status":  "not_ready",
+					"service": "wms.bff",
+					"error":   err.Error(),
+				})
+				return
+			}
+		}
+		_, _ = w.Write([]byte(`{"status":"ready","service":"wms.bff"}`))
+	})
 	return srv
 }

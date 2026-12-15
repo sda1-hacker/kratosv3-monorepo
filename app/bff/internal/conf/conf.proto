@@ -7,8 +7,12 @@ import "google/protobuf/duration.proto";
 
 message Bootstrap {
   Server server = 1;
-  Registry registry = 2;
-  Auth auth = 3;
+  Data data = 2;
+  Registry registry = 3;
+  Clients clients = 4;
+  Auth auth = 5;
+  Observability observability = 6;
+  Log log = 7;
 }
 
 message Server {
@@ -16,21 +20,65 @@ message Server {
     string network = 1;
     string addr = 2;
     google.protobuf.Duration timeout = 3;
+    bool trust_proxy = 4; // 是否信任反代透传的 X-Forwarded-For / X-Real-IP（公网直连务必保持 false 防伪造 IP 绕过限流）
+  }
+  message CORS {
+    bool enabled = 1;
+    repeated string allow_origins = 2;
+    repeated string allow_methods = 3;
+    repeated string allow_headers = 4;
   }
   HTTP http = 1;
+  CORS cors = 2;
 }
 
-// 注册中心 使用nacos
+message Data {
+  message Redis {
+    bool enabled = 1; // 是否启用 Redis（开启后支持 mode: "redis" 集群分布式限流；关闭或断连自动降级为 local 单机限流）
+    string addr = 2;
+    string password = 3;
+    int32 db = 4;
+    google.protobuf.Duration read_timeout = 5;
+    google.protobuf.Duration write_timeout = 6;
+  }
+  Redis redis = 1;
+}
+
 message Registry {
   message Nacos {
     string addr = 1;
     uint64 port = 2;
     string namespace_id = 3;
     string group = 4;
+    string dynamic_data_id = 5;
+    uint64 timeout_ms = 6;
+    string log_dir = 7;
+    string cache_dir = 8;
+    string log_level = 9;
   }
   Nacos nacos = 1;
 }
 
+message Clients {
+  message ServiceClient {
+    string service_name = 1;
+    google.protobuf.Duration timeout = 2;
+  }
+  ServiceClient iam = 1;
+}
+
 message Auth {
   string jwt_secret = 1;
+}
+
+message Observability {
+  bool enabled = 1;
+  string otlp_endpoint = 2;
+  double sample_ratio = 3;
+}
+
+message Log {
+  string level = 1;
+  string format = 2;
+  bool add_source = 3;
 }

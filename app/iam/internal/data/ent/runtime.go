@@ -3,7 +3,9 @@
 package ent
 
 import (
-	"kratosv3-monorepo/app/iam/internal/data/ent/permission"
+	"kratosv3-monorepo/app/iam/internal/data/ent/api"
+	"kratosv3-monorepo/app/iam/internal/data/ent/menu"
+	"kratosv3-monorepo/app/iam/internal/data/ent/operationlog"
 	"kratosv3-monorepo/app/iam/internal/data/ent/role"
 	"kratosv3-monorepo/app/iam/internal/data/ent/schema"
 	"kratosv3-monorepo/app/iam/internal/data/ent/user"
@@ -14,62 +16,44 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
-	permissionMixin := schema.Permission{}.Mixin()
-	permissionMixinFields0 := permissionMixin[0].Fields()
-	_ = permissionMixinFields0
-	permissionFields := schema.Permission{}.Fields()
-	_ = permissionFields
-	// permissionDescCreatedAt is the schema descriptor for created_at field.
-	permissionDescCreatedAt := permissionMixinFields0[0].Descriptor()
-	// permission.DefaultCreatedAt holds the default value on creation for the created_at field.
-	permission.DefaultCreatedAt = permissionDescCreatedAt.Default.(func() time.Time)
-	// permissionDescUpdatedAt is the schema descriptor for updated_at field.
-	permissionDescUpdatedAt := permissionMixinFields0[1].Descriptor()
-	// permission.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	permission.DefaultUpdatedAt = permissionDescUpdatedAt.Default.(func() time.Time)
-	// permission.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	permission.UpdateDefaultUpdatedAt = permissionDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// permissionDescCode is the schema descriptor for code field.
-	permissionDescCode := permissionFields[1].Descriptor()
-	// permission.CodeValidator is a validator for the "code" field. It is called by the builders before save.
-	permission.CodeValidator = func() func(string) error {
-		validators := permissionDescCode.Validators
+	apiMixin := schema.Api{}.Mixin()
+	apiMixinFields0 := apiMixin[0].Fields()
+	_ = apiMixinFields0
+	apiFields := schema.Api{}.Fields()
+	_ = apiFields
+	// apiDescCreatedAt is the schema descriptor for created_at field.
+	apiDescCreatedAt := apiMixinFields0[0].Descriptor()
+	// api.DefaultCreatedAt holds the default value on creation for the created_at field.
+	api.DefaultCreatedAt = apiDescCreatedAt.Default.(func() time.Time)
+	// apiDescUpdatedAt is the schema descriptor for updated_at field.
+	apiDescUpdatedAt := apiMixinFields0[1].Descriptor()
+	// api.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	api.DefaultUpdatedAt = apiDescUpdatedAt.Default.(func() time.Time)
+	// api.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	api.UpdateDefaultUpdatedAt = apiDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// apiDescGroup is the schema descriptor for group field.
+	apiDescGroup := apiFields[1].Descriptor()
+	// api.GroupValidator is a validator for the "group" field. It is called by the builders before save.
+	api.GroupValidator = func() func(string) error {
+		validators := apiDescGroup.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),
 		}
-		return func(code string) error {
+		return func(group string) error {
 			for _, fn := range fns {
-				if err := fn(code); err != nil {
+				if err := fn(group); err != nil {
 					return err
 				}
 			}
 			return nil
 		}
 	}()
-	// permissionDescName is the schema descriptor for name field.
-	permissionDescName := permissionFields[2].Descriptor()
-	// permission.NameValidator is a validator for the "name" field. It is called by the builders before save.
-	permission.NameValidator = func() func(string) error {
-		validators := permissionDescName.Validators
-		fns := [...]func(string) error{
-			validators[0].(func(string) error),
-			validators[1].(func(string) error),
-		}
-		return func(name string) error {
-			for _, fn := range fns {
-				if err := fn(name); err != nil {
-					return err
-				}
-			}
-			return nil
-		}
-	}()
-	// permissionDescOperation is the schema descriptor for operation field.
-	permissionDescOperation := permissionFields[3].Descriptor()
-	// permission.OperationValidator is a validator for the "operation" field. It is called by the builders before save.
-	permission.OperationValidator = func() func(string) error {
-		validators := permissionDescOperation.Validators
+	// apiDescOperation is the schema descriptor for operation field.
+	apiDescOperation := apiFields[2].Descriptor()
+	// api.OperationValidator is a validator for the "operation" field. It is called by the builders before save.
+	api.OperationValidator = func() func(string) error {
+		validators := apiDescOperation.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),
@@ -83,6 +67,198 @@ func init() {
 			return nil
 		}
 	}()
+	// apiDescMethod is the schema descriptor for method field.
+	apiDescMethod := apiFields[3].Descriptor()
+	// api.DefaultMethod holds the default value on creation for the method field.
+	api.DefaultMethod = apiDescMethod.Default.(string)
+	// api.MethodValidator is a validator for the "method" field. It is called by the builders before save.
+	api.MethodValidator = apiDescMethod.Validators[0].(func(string) error)
+	// apiDescPath is the schema descriptor for path field.
+	apiDescPath := apiFields[4].Descriptor()
+	// api.DefaultPath holds the default value on creation for the path field.
+	api.DefaultPath = apiDescPath.Default.(string)
+	// api.PathValidator is a validator for the "path" field. It is called by the builders before save.
+	api.PathValidator = apiDescPath.Validators[0].(func(string) error)
+	// apiDescDescription is the schema descriptor for description field.
+	apiDescDescription := apiFields[5].Descriptor()
+	// api.DefaultDescription holds the default value on creation for the description field.
+	api.DefaultDescription = apiDescDescription.Default.(string)
+	// api.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
+	api.DescriptionValidator = apiDescDescription.Validators[0].(func(string) error)
+	menuMixin := schema.Menu{}.Mixin()
+	menuMixinFields0 := menuMixin[0].Fields()
+	_ = menuMixinFields0
+	menuFields := schema.Menu{}.Fields()
+	_ = menuFields
+	// menuDescCreatedAt is the schema descriptor for created_at field.
+	menuDescCreatedAt := menuMixinFields0[0].Descriptor()
+	// menu.DefaultCreatedAt holds the default value on creation for the created_at field.
+	menu.DefaultCreatedAt = menuDescCreatedAt.Default.(func() time.Time)
+	// menuDescUpdatedAt is the schema descriptor for updated_at field.
+	menuDescUpdatedAt := menuMixinFields0[1].Descriptor()
+	// menu.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	menu.DefaultUpdatedAt = menuDescUpdatedAt.Default.(func() time.Time)
+	// menu.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	menu.UpdateDefaultUpdatedAt = menuDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// menuDescParentID is the schema descriptor for parent_id field.
+	menuDescParentID := menuFields[1].Descriptor()
+	// menu.DefaultParentID holds the default value on creation for the parent_id field.
+	menu.DefaultParentID = menuDescParentID.Default.(int64)
+	// menuDescType is the schema descriptor for type field.
+	menuDescType := menuFields[2].Descriptor()
+	// menu.DefaultType holds the default value on creation for the type field.
+	menu.DefaultType = menuDescType.Default.(int8)
+	// menuDescName is the schema descriptor for name field.
+	menuDescName := menuFields[3].Descriptor()
+	// menu.DefaultName holds the default value on creation for the name field.
+	menu.DefaultName = menuDescName.Default.(string)
+	// menu.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	menu.NameValidator = menuDescName.Validators[0].(func(string) error)
+	// menuDescPath is the schema descriptor for path field.
+	menuDescPath := menuFields[4].Descriptor()
+	// menu.DefaultPath holds the default value on creation for the path field.
+	menu.DefaultPath = menuDescPath.Default.(string)
+	// menu.PathValidator is a validator for the "path" field. It is called by the builders before save.
+	menu.PathValidator = menuDescPath.Validators[0].(func(string) error)
+	// menuDescComponent is the schema descriptor for component field.
+	menuDescComponent := menuFields[5].Descriptor()
+	// menu.DefaultComponent holds the default value on creation for the component field.
+	menu.DefaultComponent = menuDescComponent.Default.(string)
+	// menu.ComponentValidator is a validator for the "component" field. It is called by the builders before save.
+	menu.ComponentValidator = menuDescComponent.Validators[0].(func(string) error)
+	// menuDescRedirect is the schema descriptor for redirect field.
+	menuDescRedirect := menuFields[6].Descriptor()
+	// menu.DefaultRedirect holds the default value on creation for the redirect field.
+	menu.DefaultRedirect = menuDescRedirect.Default.(string)
+	// menu.RedirectValidator is a validator for the "redirect" field. It is called by the builders before save.
+	menu.RedirectValidator = menuDescRedirect.Validators[0].(func(string) error)
+	// menuDescTitle is the schema descriptor for title field.
+	menuDescTitle := menuFields[7].Descriptor()
+	// menu.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	menu.TitleValidator = func() func(string) error {
+		validators := menuDescTitle.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(title string) error {
+			for _, fn := range fns {
+				if err := fn(title); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// menuDescIcon is the schema descriptor for icon field.
+	menuDescIcon := menuFields[8].Descriptor()
+	// menu.DefaultIcon holds the default value on creation for the icon field.
+	menu.DefaultIcon = menuDescIcon.Default.(string)
+	// menu.IconValidator is a validator for the "icon" field. It is called by the builders before save.
+	menu.IconValidator = menuDescIcon.Validators[0].(func(string) error)
+	// menuDescPermsCode is the schema descriptor for perms_code field.
+	menuDescPermsCode := menuFields[9].Descriptor()
+	// menu.DefaultPermsCode holds the default value on creation for the perms_code field.
+	menu.DefaultPermsCode = menuDescPermsCode.Default.(string)
+	// menu.PermsCodeValidator is a validator for the "perms_code" field. It is called by the builders before save.
+	menu.PermsCodeValidator = menuDescPermsCode.Validators[0].(func(string) error)
+	// menuDescSort is the schema descriptor for sort field.
+	menuDescSort := menuFields[10].Descriptor()
+	// menu.DefaultSort holds the default value on creation for the sort field.
+	menu.DefaultSort = menuDescSort.Default.(int32)
+	// menuDescHidden is the schema descriptor for hidden field.
+	menuDescHidden := menuFields[11].Descriptor()
+	// menu.DefaultHidden holds the default value on creation for the hidden field.
+	menu.DefaultHidden = menuDescHidden.Default.(bool)
+	// menuDescKeepAlive is the schema descriptor for keep_alive field.
+	menuDescKeepAlive := menuFields[12].Descriptor()
+	// menu.DefaultKeepAlive holds the default value on creation for the keep_alive field.
+	menu.DefaultKeepAlive = menuDescKeepAlive.Default.(bool)
+	// menuDescStatus is the schema descriptor for status field.
+	menuDescStatus := menuFields[13].Descriptor()
+	// menu.DefaultStatus holds the default value on creation for the status field.
+	menu.DefaultStatus = menuDescStatus.Default.(int8)
+	operationlogMixin := schema.OperationLog{}.Mixin()
+	operationlogMixinFields0 := operationlogMixin[0].Fields()
+	_ = operationlogMixinFields0
+	operationlogFields := schema.OperationLog{}.Fields()
+	_ = operationlogFields
+	// operationlogDescCreatedAt is the schema descriptor for created_at field.
+	operationlogDescCreatedAt := operationlogMixinFields0[0].Descriptor()
+	// operationlog.DefaultCreatedAt holds the default value on creation for the created_at field.
+	operationlog.DefaultCreatedAt = operationlogDescCreatedAt.Default.(func() time.Time)
+	// operationlogDescUpdatedAt is the schema descriptor for updated_at field.
+	operationlogDescUpdatedAt := operationlogMixinFields0[1].Descriptor()
+	// operationlog.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	operationlog.DefaultUpdatedAt = operationlogDescUpdatedAt.Default.(func() time.Time)
+	// operationlog.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	operationlog.UpdateDefaultUpdatedAt = operationlogDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// operationlogDescOperatorID is the schema descriptor for operator_id field.
+	operationlogDescOperatorID := operationlogFields[1].Descriptor()
+	// operationlog.DefaultOperatorID holds the default value on creation for the operator_id field.
+	operationlog.DefaultOperatorID = operationlogDescOperatorID.Default.(int64)
+	// operationlogDescUsername is the schema descriptor for username field.
+	operationlogDescUsername := operationlogFields[2].Descriptor()
+	// operationlog.DefaultUsername holds the default value on creation for the username field.
+	operationlog.DefaultUsername = operationlogDescUsername.Default.(string)
+	// operationlog.UsernameValidator is a validator for the "username" field. It is called by the builders before save.
+	operationlog.UsernameValidator = operationlogDescUsername.Validators[0].(func(string) error)
+	// operationlogDescOperation is the schema descriptor for operation field.
+	operationlogDescOperation := operationlogFields[3].Descriptor()
+	// operationlog.OperationValidator is a validator for the "operation" field. It is called by the builders before save.
+	operationlog.OperationValidator = func() func(string) error {
+		validators := operationlogDescOperation.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(operation string) error {
+			for _, fn := range fns {
+				if err := fn(operation); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// operationlogDescMethod is the schema descriptor for method field.
+	operationlogDescMethod := operationlogFields[4].Descriptor()
+	// operationlog.DefaultMethod holds the default value on creation for the method field.
+	operationlog.DefaultMethod = operationlogDescMethod.Default.(string)
+	// operationlog.MethodValidator is a validator for the "method" field. It is called by the builders before save.
+	operationlog.MethodValidator = operationlogDescMethod.Validators[0].(func(string) error)
+	// operationlogDescPath is the schema descriptor for path field.
+	operationlogDescPath := operationlogFields[5].Descriptor()
+	// operationlog.DefaultPath holds the default value on creation for the path field.
+	operationlog.DefaultPath = operationlogDescPath.Default.(string)
+	// operationlog.PathValidator is a validator for the "path" field. It is called by the builders before save.
+	operationlog.PathValidator = operationlogDescPath.Validators[0].(func(string) error)
+	// operationlogDescClientIP is the schema descriptor for client_ip field.
+	operationlogDescClientIP := operationlogFields[6].Descriptor()
+	// operationlog.DefaultClientIP holds the default value on creation for the client_ip field.
+	operationlog.DefaultClientIP = operationlogDescClientIP.Default.(string)
+	// operationlog.ClientIPValidator is a validator for the "client_ip" field. It is called by the builders before save.
+	operationlog.ClientIPValidator = operationlogDescClientIP.Validators[0].(func(string) error)
+	// operationlogDescStatusCode is the schema descriptor for status_code field.
+	operationlogDescStatusCode := operationlogFields[7].Descriptor()
+	// operationlog.DefaultStatusCode holds the default value on creation for the status_code field.
+	operationlog.DefaultStatusCode = operationlogDescStatusCode.Default.(int32)
+	// operationlogDescLatencyMs is the schema descriptor for latency_ms field.
+	operationlogDescLatencyMs := operationlogFields[8].Descriptor()
+	// operationlog.DefaultLatencyMs holds the default value on creation for the latency_ms field.
+	operationlog.DefaultLatencyMs = operationlogDescLatencyMs.Default.(int64)
+	// operationlogDescErrorMessage is the schema descriptor for error_message field.
+	operationlogDescErrorMessage := operationlogFields[9].Descriptor()
+	// operationlog.DefaultErrorMessage holds the default value on creation for the error_message field.
+	operationlog.DefaultErrorMessage = operationlogDescErrorMessage.Default.(string)
+	// operationlog.ErrorMessageValidator is a validator for the "error_message" field. It is called by the builders before save.
+	operationlog.ErrorMessageValidator = operationlogDescErrorMessage.Validators[0].(func(string) error)
+	// operationlogDescTraceID is the schema descriptor for trace_id field.
+	operationlogDescTraceID := operationlogFields[10].Descriptor()
+	// operationlog.DefaultTraceID holds the default value on creation for the trace_id field.
+	operationlog.DefaultTraceID = operationlogDescTraceID.Default.(string)
+	// operationlog.TraceIDValidator is a validator for the "trace_id" field. It is called by the builders before save.
+	operationlog.TraceIDValidator = operationlogDescTraceID.Validators[0].(func(string) error)
 	roleMixin := schema.Role{}.Mixin()
 	roleMixinFields0 := roleMixin[0].Fields()
 	_ = roleMixinFields0
@@ -98,8 +274,12 @@ func init() {
 	role.DefaultUpdatedAt = roleDescUpdatedAt.Default.(func() time.Time)
 	// role.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	role.UpdateDefaultUpdatedAt = roleDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// roleDescParentID is the schema descriptor for parent_id field.
+	roleDescParentID := roleFields[1].Descriptor()
+	// role.DefaultParentID holds the default value on creation for the parent_id field.
+	role.DefaultParentID = roleDescParentID.Default.(int64)
 	// roleDescCode is the schema descriptor for code field.
-	roleDescCode := roleFields[1].Descriptor()
+	roleDescCode := roleFields[2].Descriptor()
 	// role.CodeValidator is a validator for the "code" field. It is called by the builders before save.
 	role.CodeValidator = func() func(string) error {
 		validators := roleDescCode.Validators
@@ -117,7 +297,7 @@ func init() {
 		}
 	}()
 	// roleDescName is the schema descriptor for name field.
-	roleDescName := roleFields[2].Descriptor()
+	roleDescName := roleFields[3].Descriptor()
 	// role.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	role.NameValidator = func() func(string) error {
 		validators := roleDescName.Validators
@@ -134,6 +314,32 @@ func init() {
 			return nil
 		}
 	}()
+	// roleDescDefaultRouter is the schema descriptor for default_router field.
+	roleDescDefaultRouter := roleFields[4].Descriptor()
+	// role.DefaultDefaultRouter holds the default value on creation for the default_router field.
+	role.DefaultDefaultRouter = roleDescDefaultRouter.Default.(string)
+	// role.DefaultRouterValidator is a validator for the "default_router" field. It is called by the builders before save.
+	role.DefaultRouterValidator = roleDescDefaultRouter.Validators[0].(func(string) error)
+	// roleDescDataScope is the schema descriptor for data_scope field.
+	roleDescDataScope := roleFields[5].Descriptor()
+	// role.DefaultDataScope holds the default value on creation for the data_scope field.
+	role.DefaultDataScope = roleDescDataScope.Default.(string)
+	// role.DataScopeValidator is a validator for the "data_scope" field. It is called by the builders before save.
+	role.DataScopeValidator = roleDescDataScope.Validators[0].(func(string) error)
+	// roleDescSort is the schema descriptor for sort field.
+	roleDescSort := roleFields[7].Descriptor()
+	// role.DefaultSort holds the default value on creation for the sort field.
+	role.DefaultSort = roleDescSort.Default.(int32)
+	// roleDescStatus is the schema descriptor for status field.
+	roleDescStatus := roleFields[8].Descriptor()
+	// role.DefaultStatus holds the default value on creation for the status field.
+	role.DefaultStatus = roleDescStatus.Default.(int8)
+	// roleDescRemark is the schema descriptor for remark field.
+	roleDescRemark := roleFields[9].Descriptor()
+	// role.DefaultRemark holds the default value on creation for the remark field.
+	role.DefaultRemark = roleDescRemark.Default.(string)
+	// role.RemarkValidator is a validator for the "remark" field. It is called by the builders before save.
+	role.RemarkValidator = roleDescRemark.Validators[0].(func(string) error)
 	userMixin := schema.User{}.Mixin()
 	userMixinFields0 := userMixin[0].Fields()
 	_ = userMixinFields0
@@ -171,12 +377,46 @@ func init() {
 	userDescPasswordHash := userFields[2].Descriptor()
 	// user.PasswordHashValidator is a validator for the "password_hash" field. It is called by the builders before save.
 	user.PasswordHashValidator = userDescPasswordHash.Validators[0].(func(string) error)
+	// userDescNickname is the schema descriptor for nickname field.
+	userDescNickname := userFields[3].Descriptor()
+	// user.DefaultNickname holds the default value on creation for the nickname field.
+	user.DefaultNickname = userDescNickname.Default.(string)
+	// user.NicknameValidator is a validator for the "nickname" field. It is called by the builders before save.
+	user.NicknameValidator = userDescNickname.Validators[0].(func(string) error)
+	// userDescAvatar is the schema descriptor for avatar field.
+	userDescAvatar := userFields[4].Descriptor()
+	// user.DefaultAvatar holds the default value on creation for the avatar field.
+	user.DefaultAvatar = userDescAvatar.Default.(string)
+	// user.AvatarValidator is a validator for the "avatar" field. It is called by the builders before save.
+	user.AvatarValidator = userDescAvatar.Validators[0].(func(string) error)
+	// userDescPhone is the schema descriptor for phone field.
+	userDescPhone := userFields[5].Descriptor()
+	// user.DefaultPhone holds the default value on creation for the phone field.
+	user.DefaultPhone = userDescPhone.Default.(string)
+	// user.PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
+	user.PhoneValidator = userDescPhone.Validators[0].(func(string) error)
+	// userDescEmail is the schema descriptor for email field.
+	userDescEmail := userFields[6].Descriptor()
+	// user.DefaultEmail holds the default value on creation for the email field.
+	user.DefaultEmail = userDescEmail.Default.(string)
+	// user.EmailValidator is a validator for the "email" field. It is called by the builders before save.
+	user.EmailValidator = userDescEmail.Validators[0].(func(string) error)
 	// userDescStatus is the schema descriptor for status field.
-	userDescStatus := userFields[3].Descriptor()
+	userDescStatus := userFields[7].Descriptor()
 	// user.DefaultStatus holds the default value on creation for the status field.
 	user.DefaultStatus = userDescStatus.Default.(int8)
 	// userDescTokenVersion is the schema descriptor for token_version field.
-	userDescTokenVersion := userFields[4].Descriptor()
+	userDescTokenVersion := userFields[8].Descriptor()
 	// user.DefaultTokenVersion holds the default value on creation for the token_version field.
 	user.DefaultTokenVersion = userDescTokenVersion.Default.(int64)
+	// userDescDefaultRoleID is the schema descriptor for default_role_id field.
+	userDescDefaultRoleID := userFields[9].Descriptor()
+	// user.DefaultDefaultRoleID holds the default value on creation for the default_role_id field.
+	user.DefaultDefaultRoleID = userDescDefaultRoleID.Default.(int64)
+	// userDescRemark is the schema descriptor for remark field.
+	userDescRemark := userFields[10].Descriptor()
+	// user.DefaultRemark holds the default value on creation for the remark field.
+	user.DefaultRemark = userDescRemark.Default.(string)
+	// user.RemarkValidator is a validator for the "remark" field. It is called by the builders before save.
+	user.RemarkValidator = userDescRemark.Validators[0].(func(string) error)
 }

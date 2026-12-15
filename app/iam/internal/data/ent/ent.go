@@ -6,7 +6,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"kratosv3-monorepo/app/iam/internal/data/ent/permission"
+	"kratosv3-monorepo/app/iam/internal/data/ent/api"
+	"kratosv3-monorepo/app/iam/internal/data/ent/menu"
+	"kratosv3-monorepo/app/iam/internal/data/ent/operationlog"
 	"kratosv3-monorepo/app/iam/internal/data/ent/role"
 	"kratosv3-monorepo/app/iam/internal/data/ent/user"
 	"reflect"
@@ -75,9 +77,11 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			permission.Table: permission.ValidColumn,
-			role.Table:       role.ValidColumn,
-			user.Table:       user.ValidColumn,
+			api.Table:          api.ValidColumn,
+			menu.Table:         menu.ValidColumn,
+			operationlog.Table: operationlog.ValidColumn,
+			role.Table:         role.ValidColumn,
+			user.Table:         user.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

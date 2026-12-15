@@ -8,10 +8,12 @@ package main
 
 import (
 	"github.com/go-kratos/kratos/v3"
+	"github.com/redis/go-redis/v9"
 	"kratosv3-monorepo/app/bff/internal/conf"
 	"kratosv3-monorepo/app/bff/internal/data"
 	"kratosv3-monorepo/app/bff/internal/server"
 	"kratosv3-monorepo/app/bff/internal/service"
+	"kratosv3-monorepo/pkg/middleware"
 	"log/slog"
 )
 
@@ -21,18 +23,19 @@ import (
 
 // Injectors from wire.go:
 
-func wireApp(confServer *conf.Server, registry *conf.Registry, auth *conf.Auth, arg *conf.DynamicHolder, logger *slog.Logger) (*kratos.App, func(), error) {
+func wireApp(confServer *conf.Server, registry *conf.Registry, clients *conf.Clients, auth *conf.Auth, arg *conf.DynamicHolder, rateLimitManager *middleware.RateLimitManager, client *redis.Client, logger *slog.Logger) (*kratos.App, func(), error) {
 	discovery, cleanup, err := data.NewDiscovery(registry, logger)
 	if err != nil {
 		return nil, nil, err
 	}
-	iamServiceClient, cleanup2, err := data.NewIamClient(discovery, logger)
+	iamServiceClient, cleanup2, err := data.NewIamClient(clients, discovery, logger)
 	if err != nil {
 		cleanup()
 		return nil, nil, err
 	}
+	readyChecker := data.NewReadyChecker(clients, discovery, client)
 	authService := service.NewAuthService(iamServiceClient)
-	httpServer := server.NewHTTPServer(confServer, auth, arg, iamServiceClient, authService)
+	httpServer := server.NewHTTPServer(confServer, auth, arg, rateLimitManager, iamServiceClient, readyChecker, authService, logger)
 	app := newApp(logger, httpServer)
 	return app, func() {
 		cleanup2()

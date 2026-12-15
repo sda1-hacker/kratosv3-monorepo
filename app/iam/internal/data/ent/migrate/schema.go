@@ -8,25 +8,123 @@ import (
 )
 
 var (
-	// PermissionsColumns holds the columns for the "permissions" table.
-	PermissionsColumns = []*schema.Column{
+	// ApisColumns holds the columns for the "apis" table.
+	ApisColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "code", Type: field.TypeString, Unique: true, Size: 64},
-		{Name: "name", Type: field.TypeString, Size: 64},
+		{Name: "group", Type: field.TypeString, Size: 64},
 		{Name: "operation", Type: field.TypeString, Unique: true, Size: 128},
+		{Name: "method", Type: field.TypeString, Size: 16, Default: "POST"},
+		{Name: "path", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "description", Type: field.TypeString, Size: 255, Default: ""},
 	}
-	// PermissionsTable holds the schema information for the "permissions" table.
-	PermissionsTable = &schema.Table{
-		Name:       "permissions",
-		Columns:    PermissionsColumns,
-		PrimaryKey: []*schema.Column{PermissionsColumns[0]},
+	// ApisTable holds the schema information for the "apis" table.
+	ApisTable = &schema.Table{
+		Name:       "apis",
+		Columns:    ApisColumns,
+		PrimaryKey: []*schema.Column{ApisColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "permission_updated_at",
+				Name:    "api_updated_at",
 				Unique:  false,
-				Columns: []*schema.Column{PermissionsColumns[2]},
+				Columns: []*schema.Column{ApisColumns[2]},
+			},
+			{
+				Name:    "api_group",
+				Unique:  false,
+				Columns: []*schema.Column{ApisColumns[3]},
+			},
+		},
+	}
+	// MenusColumns holds the columns for the "menus" table.
+	MenusColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "parent_id", Type: field.TypeInt64, Default: 0},
+		{Name: "type", Type: field.TypeInt8, Default: 2},
+		{Name: "name", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "path", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "component", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "redirect", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "title", Type: field.TypeString, Size: 64},
+		{Name: "icon", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "perms_code", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "sort", Type: field.TypeInt32, Default: 0},
+		{Name: "hidden", Type: field.TypeBool, Default: false},
+		{Name: "keep_alive", Type: field.TypeBool, Default: true},
+		{Name: "status", Type: field.TypeInt8, Default: 1},
+	}
+	// MenusTable holds the schema information for the "menus" table.
+	MenusTable = &schema.Table{
+		Name:       "menus",
+		Columns:    MenusColumns,
+		PrimaryKey: []*schema.Column{MenusColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "menu_updated_at",
+				Unique:  false,
+				Columns: []*schema.Column{MenusColumns[2]},
+			},
+			{
+				Name:    "menu_parent_id_sort",
+				Unique:  false,
+				Columns: []*schema.Column{MenusColumns[3], MenusColumns[12]},
+			},
+			{
+				Name:    "menu_type",
+				Unique:  false,
+				Columns: []*schema.Column{MenusColumns[4]},
+			},
+		},
+	}
+	// OperationLogsColumns holds the columns for the "operation_logs" table.
+	OperationLogsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "operator_id", Type: field.TypeInt64, Default: 0},
+		{Name: "username", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "operation", Type: field.TypeString, Size: 128},
+		{Name: "method", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "path", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "client_ip", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "status_code", Type: field.TypeInt32, Default: 200},
+		{Name: "latency_ms", Type: field.TypeInt64, Default: 0},
+		{Name: "error_message", Type: field.TypeString, Size: 512, Default: ""},
+		{Name: "trace_id", Type: field.TypeString, Size: 64, Default: ""},
+	}
+	// OperationLogsTable holds the schema information for the "operation_logs" table.
+	OperationLogsTable = &schema.Table{
+		Name:       "operation_logs",
+		Columns:    OperationLogsColumns,
+		PrimaryKey: []*schema.Column{OperationLogsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "operationlog_updated_at",
+				Unique:  false,
+				Columns: []*schema.Column{OperationLogsColumns[2]},
+			},
+			{
+				Name:    "operationlog_operator_id",
+				Unique:  false,
+				Columns: []*schema.Column{OperationLogsColumns[3]},
+			},
+			{
+				Name:    "operationlog_operation",
+				Unique:  false,
+				Columns: []*schema.Column{OperationLogsColumns[5]},
+			},
+			{
+				Name:    "operationlog_trace_id",
+				Unique:  false,
+				Columns: []*schema.Column{OperationLogsColumns[12]},
+			},
+			{
+				Name:    "operationlog_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{OperationLogsColumns[1]},
 			},
 		},
 	}
@@ -35,8 +133,15 @@ var (
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "parent_id", Type: field.TypeInt64, Default: 0},
 		{Name: "code", Type: field.TypeString, Unique: true, Size: 64},
 		{Name: "name", Type: field.TypeString, Size: 64},
+		{Name: "default_router", Type: field.TypeString, Size: 128, Default: "/dashboard"},
+		{Name: "data_scope", Type: field.TypeString, Size: 32, Default: "ALL"},
+		{Name: "warehouse_ids", Type: field.TypeJSON, Nullable: true},
+		{Name: "sort", Type: field.TypeInt32, Default: 0},
+		{Name: "status", Type: field.TypeInt8, Default: 1},
+		{Name: "remark", Type: field.TypeString, Size: 255, Default: ""},
 	}
 	// RolesTable holds the schema information for the "roles" table.
 	RolesTable = &schema.Table{
@@ -49,6 +154,16 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{RolesColumns[2]},
 			},
+			{
+				Name:    "role_parent_id",
+				Unique:  false,
+				Columns: []*schema.Column{RolesColumns[3]},
+			},
+			{
+				Name:    "role_status",
+				Unique:  false,
+				Columns: []*schema.Column{RolesColumns[10]},
+			},
 		},
 	}
 	// UsersColumns holds the columns for the "users" table.
@@ -58,8 +173,15 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "username", Type: field.TypeString, Unique: true, Size: 64},
 		{Name: "password_hash", Type: field.TypeString},
+		{Name: "nickname", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "avatar", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "phone", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "email", Type: field.TypeString, Size: 128, Default: ""},
 		{Name: "status", Type: field.TypeInt8, Default: 1},
 		{Name: "token_version", Type: field.TypeInt64, Default: 1},
+		{Name: "default_role_id", Type: field.TypeInt64, Default: 0},
+		{Name: "remark", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 	}
 	// UsersTable holds the schema information for the "users" table.
 	UsersTable = &schema.Table{
@@ -72,29 +194,64 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{UsersColumns[2]},
 			},
+			{
+				Name:    "user_deleted_at",
+				Unique:  false,
+				Columns: []*schema.Column{UsersColumns[13]},
+			},
+			{
+				Name:    "user_status",
+				Unique:  false,
+				Columns: []*schema.Column{UsersColumns[9]},
+			},
 		},
 	}
-	// RolePermissionsColumns holds the columns for the "role_permissions" table.
-	RolePermissionsColumns = []*schema.Column{
+	// RoleMenusColumns holds the columns for the "role_menus" table.
+	RoleMenusColumns = []*schema.Column{
 		{Name: "role_id", Type: field.TypeInt64},
-		{Name: "permission_id", Type: field.TypeInt64},
+		{Name: "menu_id", Type: field.TypeInt64},
 	}
-	// RolePermissionsTable holds the schema information for the "role_permissions" table.
-	RolePermissionsTable = &schema.Table{
-		Name:       "role_permissions",
-		Columns:    RolePermissionsColumns,
-		PrimaryKey: []*schema.Column{RolePermissionsColumns[0], RolePermissionsColumns[1]},
+	// RoleMenusTable holds the schema information for the "role_menus" table.
+	RoleMenusTable = &schema.Table{
+		Name:       "role_menus",
+		Columns:    RoleMenusColumns,
+		PrimaryKey: []*schema.Column{RoleMenusColumns[0], RoleMenusColumns[1]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "role_permissions_role_id",
-				Columns:    []*schema.Column{RolePermissionsColumns[0]},
+				Symbol:     "role_menus_role_id",
+				Columns:    []*schema.Column{RoleMenusColumns[0]},
 				RefColumns: []*schema.Column{RolesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
-				Symbol:     "role_permissions_permission_id",
-				Columns:    []*schema.Column{RolePermissionsColumns[1]},
-				RefColumns: []*schema.Column{PermissionsColumns[0]},
+				Symbol:     "role_menus_menu_id",
+				Columns:    []*schema.Column{RoleMenusColumns[1]},
+				RefColumns: []*schema.Column{MenusColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
+	// RoleApisColumns holds the columns for the "role_apis" table.
+	RoleApisColumns = []*schema.Column{
+		{Name: "role_id", Type: field.TypeInt64},
+		{Name: "api_id", Type: field.TypeInt64},
+	}
+	// RoleApisTable holds the schema information for the "role_apis" table.
+	RoleApisTable = &schema.Table{
+		Name:       "role_apis",
+		Columns:    RoleApisColumns,
+		PrimaryKey: []*schema.Column{RoleApisColumns[0], RoleApisColumns[1]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "role_apis_role_id",
+				Columns:    []*schema.Column{RoleApisColumns[0]},
+				RefColumns: []*schema.Column{RolesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "role_apis_api_id",
+				Columns:    []*schema.Column{RoleApisColumns[1]},
+				RefColumns: []*schema.Column{ApisColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
@@ -126,17 +283,22 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
-		PermissionsTable,
+		ApisTable,
+		MenusTable,
+		OperationLogsTable,
 		RolesTable,
 		UsersTable,
-		RolePermissionsTable,
+		RoleMenusTable,
+		RoleApisTable,
 		UserRolesTable,
 	}
 )
 
 func init() {
-	RolePermissionsTable.ForeignKeys[0].RefTable = RolesTable
-	RolePermissionsTable.ForeignKeys[1].RefTable = PermissionsTable
+	RoleMenusTable.ForeignKeys[0].RefTable = RolesTable
+	RoleMenusTable.ForeignKeys[1].RefTable = MenusTable
+	RoleApisTable.ForeignKeys[0].RefTable = RolesTable
+	RoleApisTable.ForeignKeys[1].RefTable = ApisTable
 	UserRolesTable.ForeignKeys[0].RefTable = UsersTable
 	UserRolesTable.ForeignKeys[1].RefTable = RolesTable
 }

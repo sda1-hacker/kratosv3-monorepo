@@ -65,6 +65,11 @@ func UpdatedAt(v time.Time) predicate.Role {
 	return predicate.Role(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// ParentID applies equality check predicate on the "parent_id" field. It's identical to ParentIDEQ.
+func ParentID(v int64) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldParentID, v))
+}
+
 // Code applies equality check predicate on the "code" field. It's identical to CodeEQ.
 func Code(v string) predicate.Role {
 	return predicate.Role(sql.FieldEQ(FieldCode, v))
@@ -73,6 +78,31 @@ func Code(v string) predicate.Role {
 // Name applies equality check predicate on the "name" field. It's identical to NameEQ.
 func Name(v string) predicate.Role {
 	return predicate.Role(sql.FieldEQ(FieldName, v))
+}
+
+// DefaultRouter applies equality check predicate on the "default_router" field. It's identical to DefaultRouterEQ.
+func DefaultRouter(v string) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldDefaultRouter, v))
+}
+
+// DataScope applies equality check predicate on the "data_scope" field. It's identical to DataScopeEQ.
+func DataScope(v string) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldDataScope, v))
+}
+
+// Sort applies equality check predicate on the "sort" field. It's identical to SortEQ.
+func Sort(v int32) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldSort, v))
+}
+
+// Status applies equality check predicate on the "status" field. It's identical to StatusEQ.
+func Status(v int8) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldStatus, v))
+}
+
+// Remark applies equality check predicate on the "remark" field. It's identical to RemarkEQ.
+func Remark(v string) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldRemark, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -153,6 +183,46 @@ func UpdatedAtLT(v time.Time) predicate.Role {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.Role {
 	return predicate.Role(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// ParentIDEQ applies the EQ predicate on the "parent_id" field.
+func ParentIDEQ(v int64) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldParentID, v))
+}
+
+// ParentIDNEQ applies the NEQ predicate on the "parent_id" field.
+func ParentIDNEQ(v int64) predicate.Role {
+	return predicate.Role(sql.FieldNEQ(FieldParentID, v))
+}
+
+// ParentIDIn applies the In predicate on the "parent_id" field.
+func ParentIDIn(vs ...int64) predicate.Role {
+	return predicate.Role(sql.FieldIn(FieldParentID, vs...))
+}
+
+// ParentIDNotIn applies the NotIn predicate on the "parent_id" field.
+func ParentIDNotIn(vs ...int64) predicate.Role {
+	return predicate.Role(sql.FieldNotIn(FieldParentID, vs...))
+}
+
+// ParentIDGT applies the GT predicate on the "parent_id" field.
+func ParentIDGT(v int64) predicate.Role {
+	return predicate.Role(sql.FieldGT(FieldParentID, v))
+}
+
+// ParentIDGTE applies the GTE predicate on the "parent_id" field.
+func ParentIDGTE(v int64) predicate.Role {
+	return predicate.Role(sql.FieldGTE(FieldParentID, v))
+}
+
+// ParentIDLT applies the LT predicate on the "parent_id" field.
+func ParentIDLT(v int64) predicate.Role {
+	return predicate.Role(sql.FieldLT(FieldParentID, v))
+}
+
+// ParentIDLTE applies the LTE predicate on the "parent_id" field.
+func ParentIDLTE(v int64) predicate.Role {
+	return predicate.Role(sql.FieldLTE(FieldParentID, v))
 }
 
 // CodeEQ applies the EQ predicate on the "code" field.
@@ -285,6 +355,291 @@ func NameContainsFold(v string) predicate.Role {
 	return predicate.Role(sql.FieldContainsFold(FieldName, v))
 }
 
+// DefaultRouterEQ applies the EQ predicate on the "default_router" field.
+func DefaultRouterEQ(v string) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldDefaultRouter, v))
+}
+
+// DefaultRouterNEQ applies the NEQ predicate on the "default_router" field.
+func DefaultRouterNEQ(v string) predicate.Role {
+	return predicate.Role(sql.FieldNEQ(FieldDefaultRouter, v))
+}
+
+// DefaultRouterIn applies the In predicate on the "default_router" field.
+func DefaultRouterIn(vs ...string) predicate.Role {
+	return predicate.Role(sql.FieldIn(FieldDefaultRouter, vs...))
+}
+
+// DefaultRouterNotIn applies the NotIn predicate on the "default_router" field.
+func DefaultRouterNotIn(vs ...string) predicate.Role {
+	return predicate.Role(sql.FieldNotIn(FieldDefaultRouter, vs...))
+}
+
+// DefaultRouterGT applies the GT predicate on the "default_router" field.
+func DefaultRouterGT(v string) predicate.Role {
+	return predicate.Role(sql.FieldGT(FieldDefaultRouter, v))
+}
+
+// DefaultRouterGTE applies the GTE predicate on the "default_router" field.
+func DefaultRouterGTE(v string) predicate.Role {
+	return predicate.Role(sql.FieldGTE(FieldDefaultRouter, v))
+}
+
+// DefaultRouterLT applies the LT predicate on the "default_router" field.
+func DefaultRouterLT(v string) predicate.Role {
+	return predicate.Role(sql.FieldLT(FieldDefaultRouter, v))
+}
+
+// DefaultRouterLTE applies the LTE predicate on the "default_router" field.
+func DefaultRouterLTE(v string) predicate.Role {
+	return predicate.Role(sql.FieldLTE(FieldDefaultRouter, v))
+}
+
+// DefaultRouterContains applies the Contains predicate on the "default_router" field.
+func DefaultRouterContains(v string) predicate.Role {
+	return predicate.Role(sql.FieldContains(FieldDefaultRouter, v))
+}
+
+// DefaultRouterHasPrefix applies the HasPrefix predicate on the "default_router" field.
+func DefaultRouterHasPrefix(v string) predicate.Role {
+	return predicate.Role(sql.FieldHasPrefix(FieldDefaultRouter, v))
+}
+
+// DefaultRouterHasSuffix applies the HasSuffix predicate on the "default_router" field.
+func DefaultRouterHasSuffix(v string) predicate.Role {
+	return predicate.Role(sql.FieldHasSuffix(FieldDefaultRouter, v))
+}
+
+// DefaultRouterEqualFold applies the EqualFold predicate on the "default_router" field.
+func DefaultRouterEqualFold(v string) predicate.Role {
+	return predicate.Role(sql.FieldEqualFold(FieldDefaultRouter, v))
+}
+
+// DefaultRouterContainsFold applies the ContainsFold predicate on the "default_router" field.
+func DefaultRouterContainsFold(v string) predicate.Role {
+	return predicate.Role(sql.FieldContainsFold(FieldDefaultRouter, v))
+}
+
+// DataScopeEQ applies the EQ predicate on the "data_scope" field.
+func DataScopeEQ(v string) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldDataScope, v))
+}
+
+// DataScopeNEQ applies the NEQ predicate on the "data_scope" field.
+func DataScopeNEQ(v string) predicate.Role {
+	return predicate.Role(sql.FieldNEQ(FieldDataScope, v))
+}
+
+// DataScopeIn applies the In predicate on the "data_scope" field.
+func DataScopeIn(vs ...string) predicate.Role {
+	return predicate.Role(sql.FieldIn(FieldDataScope, vs...))
+}
+
+// DataScopeNotIn applies the NotIn predicate on the "data_scope" field.
+func DataScopeNotIn(vs ...string) predicate.Role {
+	return predicate.Role(sql.FieldNotIn(FieldDataScope, vs...))
+}
+
+// DataScopeGT applies the GT predicate on the "data_scope" field.
+func DataScopeGT(v string) predicate.Role {
+	return predicate.Role(sql.FieldGT(FieldDataScope, v))
+}
+
+// DataScopeGTE applies the GTE predicate on the "data_scope" field.
+func DataScopeGTE(v string) predicate.Role {
+	return predicate.Role(sql.FieldGTE(FieldDataScope, v))
+}
+
+// DataScopeLT applies the LT predicate on the "data_scope" field.
+func DataScopeLT(v string) predicate.Role {
+	return predicate.Role(sql.FieldLT(FieldDataScope, v))
+}
+
+// DataScopeLTE applies the LTE predicate on the "data_scope" field.
+func DataScopeLTE(v string) predicate.Role {
+	return predicate.Role(sql.FieldLTE(FieldDataScope, v))
+}
+
+// DataScopeContains applies the Contains predicate on the "data_scope" field.
+func DataScopeContains(v string) predicate.Role {
+	return predicate.Role(sql.FieldContains(FieldDataScope, v))
+}
+
+// DataScopeHasPrefix applies the HasPrefix predicate on the "data_scope" field.
+func DataScopeHasPrefix(v string) predicate.Role {
+	return predicate.Role(sql.FieldHasPrefix(FieldDataScope, v))
+}
+
+// DataScopeHasSuffix applies the HasSuffix predicate on the "data_scope" field.
+func DataScopeHasSuffix(v string) predicate.Role {
+	return predicate.Role(sql.FieldHasSuffix(FieldDataScope, v))
+}
+
+// DataScopeEqualFold applies the EqualFold predicate on the "data_scope" field.
+func DataScopeEqualFold(v string) predicate.Role {
+	return predicate.Role(sql.FieldEqualFold(FieldDataScope, v))
+}
+
+// DataScopeContainsFold applies the ContainsFold predicate on the "data_scope" field.
+func DataScopeContainsFold(v string) predicate.Role {
+	return predicate.Role(sql.FieldContainsFold(FieldDataScope, v))
+}
+
+// WarehouseIdsIsNil applies the IsNil predicate on the "warehouse_ids" field.
+func WarehouseIdsIsNil() predicate.Role {
+	return predicate.Role(sql.FieldIsNull(FieldWarehouseIds))
+}
+
+// WarehouseIdsNotNil applies the NotNil predicate on the "warehouse_ids" field.
+func WarehouseIdsNotNil() predicate.Role {
+	return predicate.Role(sql.FieldNotNull(FieldWarehouseIds))
+}
+
+// SortEQ applies the EQ predicate on the "sort" field.
+func SortEQ(v int32) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldSort, v))
+}
+
+// SortNEQ applies the NEQ predicate on the "sort" field.
+func SortNEQ(v int32) predicate.Role {
+	return predicate.Role(sql.FieldNEQ(FieldSort, v))
+}
+
+// SortIn applies the In predicate on the "sort" field.
+func SortIn(vs ...int32) predicate.Role {
+	return predicate.Role(sql.FieldIn(FieldSort, vs...))
+}
+
+// SortNotIn applies the NotIn predicate on the "sort" field.
+func SortNotIn(vs ...int32) predicate.Role {
+	return predicate.Role(sql.FieldNotIn(FieldSort, vs...))
+}
+
+// SortGT applies the GT predicate on the "sort" field.
+func SortGT(v int32) predicate.Role {
+	return predicate.Role(sql.FieldGT(FieldSort, v))
+}
+
+// SortGTE applies the GTE predicate on the "sort" field.
+func SortGTE(v int32) predicate.Role {
+	return predicate.Role(sql.FieldGTE(FieldSort, v))
+}
+
+// SortLT applies the LT predicate on the "sort" field.
+func SortLT(v int32) predicate.Role {
+	return predicate.Role(sql.FieldLT(FieldSort, v))
+}
+
+// SortLTE applies the LTE predicate on the "sort" field.
+func SortLTE(v int32) predicate.Role {
+	return predicate.Role(sql.FieldLTE(FieldSort, v))
+}
+
+// StatusEQ applies the EQ predicate on the "status" field.
+func StatusEQ(v int8) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldStatus, v))
+}
+
+// StatusNEQ applies the NEQ predicate on the "status" field.
+func StatusNEQ(v int8) predicate.Role {
+	return predicate.Role(sql.FieldNEQ(FieldStatus, v))
+}
+
+// StatusIn applies the In predicate on the "status" field.
+func StatusIn(vs ...int8) predicate.Role {
+	return predicate.Role(sql.FieldIn(FieldStatus, vs...))
+}
+
+// StatusNotIn applies the NotIn predicate on the "status" field.
+func StatusNotIn(vs ...int8) predicate.Role {
+	return predicate.Role(sql.FieldNotIn(FieldStatus, vs...))
+}
+
+// StatusGT applies the GT predicate on the "status" field.
+func StatusGT(v int8) predicate.Role {
+	return predicate.Role(sql.FieldGT(FieldStatus, v))
+}
+
+// StatusGTE applies the GTE predicate on the "status" field.
+func StatusGTE(v int8) predicate.Role {
+	return predicate.Role(sql.FieldGTE(FieldStatus, v))
+}
+
+// StatusLT applies the LT predicate on the "status" field.
+func StatusLT(v int8) predicate.Role {
+	return predicate.Role(sql.FieldLT(FieldStatus, v))
+}
+
+// StatusLTE applies the LTE predicate on the "status" field.
+func StatusLTE(v int8) predicate.Role {
+	return predicate.Role(sql.FieldLTE(FieldStatus, v))
+}
+
+// RemarkEQ applies the EQ predicate on the "remark" field.
+func RemarkEQ(v string) predicate.Role {
+	return predicate.Role(sql.FieldEQ(FieldRemark, v))
+}
+
+// RemarkNEQ applies the NEQ predicate on the "remark" field.
+func RemarkNEQ(v string) predicate.Role {
+	return predicate.Role(sql.FieldNEQ(FieldRemark, v))
+}
+
+// RemarkIn applies the In predicate on the "remark" field.
+func RemarkIn(vs ...string) predicate.Role {
+	return predicate.Role(sql.FieldIn(FieldRemark, vs...))
+}
+
+// RemarkNotIn applies the NotIn predicate on the "remark" field.
+func RemarkNotIn(vs ...string) predicate.Role {
+	return predicate.Role(sql.FieldNotIn(FieldRemark, vs...))
+}
+
+// RemarkGT applies the GT predicate on the "remark" field.
+func RemarkGT(v string) predicate.Role {
+	return predicate.Role(sql.FieldGT(FieldRemark, v))
+}
+
+// RemarkGTE applies the GTE predicate on the "remark" field.
+func RemarkGTE(v string) predicate.Role {
+	return predicate.Role(sql.FieldGTE(FieldRemark, v))
+}
+
+// RemarkLT applies the LT predicate on the "remark" field.
+func RemarkLT(v string) predicate.Role {
+	return predicate.Role(sql.FieldLT(FieldRemark, v))
+}
+
+// RemarkLTE applies the LTE predicate on the "remark" field.
+func RemarkLTE(v string) predicate.Role {
+	return predicate.Role(sql.FieldLTE(FieldRemark, v))
+}
+
+// RemarkContains applies the Contains predicate on the "remark" field.
+func RemarkContains(v string) predicate.Role {
+	return predicate.Role(sql.FieldContains(FieldRemark, v))
+}
+
+// RemarkHasPrefix applies the HasPrefix predicate on the "remark" field.
+func RemarkHasPrefix(v string) predicate.Role {
+	return predicate.Role(sql.FieldHasPrefix(FieldRemark, v))
+}
+
+// RemarkHasSuffix applies the HasSuffix predicate on the "remark" field.
+func RemarkHasSuffix(v string) predicate.Role {
+	return predicate.Role(sql.FieldHasSuffix(FieldRemark, v))
+}
+
+// RemarkEqualFold applies the EqualFold predicate on the "remark" field.
+func RemarkEqualFold(v string) predicate.Role {
+	return predicate.Role(sql.FieldEqualFold(FieldRemark, v))
+}
+
+// RemarkContainsFold applies the ContainsFold predicate on the "remark" field.
+func RemarkContainsFold(v string) predicate.Role {
+	return predicate.Role(sql.FieldContainsFold(FieldRemark, v))
+}
+
 // HasUsers applies the HasEdge predicate on the "users" edge.
 func HasUsers() predicate.Role {
 	return predicate.Role(func(s *sql.Selector) {
@@ -308,21 +663,44 @@ func HasUsersWith(preds ...predicate.User) predicate.Role {
 	})
 }
 
-// HasPermissions applies the HasEdge predicate on the "permissions" edge.
-func HasPermissions() predicate.Role {
+// HasMenus applies the HasEdge predicate on the "menus" edge.
+func HasMenus() predicate.Role {
 	return predicate.Role(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2M, false, PermissionsTable, PermissionsPrimaryKey...),
+			sqlgraph.Edge(sqlgraph.M2M, false, MenusTable, MenusPrimaryKey...),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasPermissionsWith applies the HasEdge predicate on the "permissions" edge with a given conditions (other predicates).
-func HasPermissionsWith(preds ...predicate.Permission) predicate.Role {
+// HasMenusWith applies the HasEdge predicate on the "menus" edge with a given conditions (other predicates).
+func HasMenusWith(preds ...predicate.Menu) predicate.Role {
 	return predicate.Role(func(s *sql.Selector) {
-		step := newPermissionsStep()
+		step := newMenusStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasApis applies the HasEdge predicate on the "apis" edge.
+func HasApis() predicate.Role {
+	return predicate.Role(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, false, ApisTable, ApisPrimaryKey...),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasApisWith applies the HasEdge predicate on the "apis" edge with a given conditions (other predicates).
+func HasApisWith(preds ...predicate.Api) predicate.Role {
+	return predicate.Role(func(s *sql.Selector) {
+		step := newApisStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

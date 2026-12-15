@@ -1,0 +1,53 @@
+# ============================================================================
+# Nacos 动态配置模板（供新建 Nacos 环境时直接导入/粘贴）
+#   - Namespace : kratos
+#   - Group     : DEFAULT_GROUP
+#   - Data ID   : bff-dynamic.yaml
+#   - Format    : YAML
+# ============================================================================
+dynamic:
+  # 1. 全站维护开关：设为 true 后，BFF 将直接拦截全部请求并返回 503
+  maintenance_mode: false
+  maintenance_message: "WMS 系统例行升级维护中，请 5 分钟后再试"
+
+  # 2. 注册开关：设为 false 后，精准拦截 /v1/auth/register 并返回 403
+  allow_register: true
+
+  # 3. 运行期热更新日志级别：debug / info / warn / error（零重启实时生效）
+  log_level: "info"
+
+  # 4. 规则驱动的多维度、双模式动态路由限流
+  #    - 可针对任意 Kratos Operation 新增/删除规则，无需改 Go 代码或重启 BFF
+  #    - mode 可选 "local"（单机内存令牌桶，防 OOM）或 "redis"（Redis+Lua 分布式集群限流，断连自动降级为 local）
+  #    - scope 可选 "global"（全接口总配额）、"ip"（按客户端 IP 隔离）、"user"（按登录用户 ID 隔离）
+  rate_limit:
+    enabled: true
+    default_mode: "local"
+    key_prefix: "wms:rl"
+    rules:
+      # 登录接口：按客户端 IP 隔离，开启 Redis 集群分布式限流（多 BFF 实例共享同一 IP 计数）
+      - operation: "/api.bff.v1.AuthService/Login"
+        scope: "ip"
+        mode: "redis"
+        qps: 5
+        burst: 10
+
+      # 注册接口：按客户端 IP 隔离，单机内存令牌桶
+      - operation: "/api.bff.v1.AuthService/Register"
+        scope: "ip"
+        mode: "local"
+        qps: 2
+        burst: 5
+
+      # 管理员创建用户接口：按已登录操作员 user_id 隔离（鉴权后生效）
+      - operation: "/api.bff.v1.AuthService/CreateUser"
+        scope: "user"
+        mode: "local"
+        qps: 5
+        burst: 10
+
+      # 兜底通配符规则：其余未显式配置的接口统一按单 IP 限制 100 QPS
+      - operation: "*"
+        scope: "ip"
+        qps: 100
+        burst: 200

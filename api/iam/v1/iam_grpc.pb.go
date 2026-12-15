@@ -19,35 +19,87 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	IamService_Register_FullMethodName              = "/api.iam.v1.IamService/Register"
-	IamService_Login_FullMethodName                 = "/api.iam.v1.IamService/Login"
-	IamService_RefreshToken_FullMethodName          = "/api.iam.v1.IamService/RefreshToken"
-	IamService_Logout_FullMethodName                = "/api.iam.v1.IamService/Logout"
-	IamService_GetUser_FullMethodName               = "/api.iam.v1.IamService/GetUser"
-	IamService_CheckAuth_FullMethodName             = "/api.iam.v1.IamService/CheckAuth"
-	IamService_CreateRole_FullMethodName            = "/api.iam.v1.IamService/CreateRole"
-	IamService_CreatePermission_FullMethodName      = "/api.iam.v1.IamService/CreatePermission"
-	IamService_AssignRolePermissions_FullMethodName = "/api.iam.v1.IamService/AssignRolePermissions"
-	IamService_AssignUserRoles_FullMethodName       = "/api.iam.v1.IamService/AssignUserRoles"
+	IamService_Register_FullMethodName           = "/api.iam.v1.IamService/Register"
+	IamService_Login_FullMethodName              = "/api.iam.v1.IamService/Login"
+	IamService_RefreshToken_FullMethodName       = "/api.iam.v1.IamService/RefreshToken"
+	IamService_Logout_FullMethodName             = "/api.iam.v1.IamService/Logout"
+	IamService_GetProfile_FullMethodName         = "/api.iam.v1.IamService/GetProfile"
+	IamService_ChangePassword_FullMethodName     = "/api.iam.v1.IamService/ChangePassword"
+	IamService_SwitchRole_FullMethodName         = "/api.iam.v1.IamService/SwitchRole"
+	IamService_CheckAuth_FullMethodName          = "/api.iam.v1.IamService/CheckAuth"
+	IamService_ListUsers_FullMethodName          = "/api.iam.v1.IamService/ListUsers"
+	IamService_CreateUser_FullMethodName         = "/api.iam.v1.IamService/CreateUser"
+	IamService_UpdateUser_FullMethodName         = "/api.iam.v1.IamService/UpdateUser"
+	IamService_DeleteUser_FullMethodName         = "/api.iam.v1.IamService/DeleteUser"
+	IamService_SetUserStatus_FullMethodName      = "/api.iam.v1.IamService/SetUserStatus"
+	IamService_ResetPassword_FullMethodName      = "/api.iam.v1.IamService/ResetPassword"
+	IamService_AssignUserRoles_FullMethodName    = "/api.iam.v1.IamService/AssignUserRoles"
+	IamService_ListRoles_FullMethodName          = "/api.iam.v1.IamService/ListRoles"
+	IamService_CreateRole_FullMethodName         = "/api.iam.v1.IamService/CreateRole"
+	IamService_UpdateRole_FullMethodName         = "/api.iam.v1.IamService/UpdateRole"
+	IamService_DeleteRole_FullMethodName         = "/api.iam.v1.IamService/DeleteRole"
+	IamService_GetRoleMenuIDs_FullMethodName     = "/api.iam.v1.IamService/GetRoleMenuIDs"
+	IamService_AssignRoleMenus_FullMethodName    = "/api.iam.v1.IamService/AssignRoleMenus"
+	IamService_GetRoleApiIDs_FullMethodName      = "/api.iam.v1.IamService/GetRoleApiIDs"
+	IamService_AssignRoleApis_FullMethodName     = "/api.iam.v1.IamService/AssignRoleApis"
+	IamService_GetMenuTree_FullMethodName        = "/api.iam.v1.IamService/GetMenuTree"
+	IamService_GetUserMenuTree_FullMethodName    = "/api.iam.v1.IamService/GetUserMenuTree"
+	IamService_CreateMenu_FullMethodName         = "/api.iam.v1.IamService/CreateMenu"
+	IamService_UpdateMenu_FullMethodName         = "/api.iam.v1.IamService/UpdateMenu"
+	IamService_DeleteMenu_FullMethodName         = "/api.iam.v1.IamService/DeleteMenu"
+	IamService_ListApis_FullMethodName           = "/api.iam.v1.IamService/ListApis"
+	IamService_CreateApi_FullMethodName          = "/api.iam.v1.IamService/CreateApi"
+	IamService_UpdateApi_FullMethodName          = "/api.iam.v1.IamService/UpdateApi"
+	IamService_DeleteApi_FullMethodName          = "/api.iam.v1.IamService/DeleteApi"
+	IamService_CreateOperationLog_FullMethodName = "/api.iam.v1.IamService/CreateOperationLog"
+	IamService_ListOperationLogs_FullMethodName  = "/api.iam.v1.IamService/ListOperationLogs"
 )
 
 // IamServiceClient is the client API for IamService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type IamServiceClient interface {
-	// === 认证 ===
+	// === 1. 认证与个人中心 ===
 	Register(ctx context.Context, in *RegisterRequest, opts ...grpc.CallOption) (*RegisterReply, error)
 	Login(ctx context.Context, in *LoginRequest, opts ...grpc.CallOption) (*LoginReply, error)
 	RefreshToken(ctx context.Context, in *RefreshTokenRequest, opts ...grpc.CallOption) (*RefreshTokenReply, error)
 	Logout(ctx context.Context, in *LogoutRequest, opts ...grpc.CallOption) (*LogoutReply, error)
-	GetUser(ctx context.Context, in *GetUserRequest, opts ...grpc.CallOption) (*GetUserReply, error)
-	// === 核心鉴权：一次 gRPC 同时完成 TokenVersion 秒踢检查 + 动态 RBAC 权限检查（走 Redis）===
+	GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*GetProfileReply, error)
+	ChangePassword(ctx context.Context, in *ChangePasswordRequest, opts ...grpc.CallOption) (*EmptyReply, error)
+	SwitchRole(ctx context.Context, in *SwitchRoleRequest, opts ...grpc.CallOption) (*UserInfo, error)
+	// === 2. 网关核心鉴权（Redis 秒踢校验 + 动态 API 权限 + WMS 数据权限返回）===
 	CheckAuth(ctx context.Context, in *CheckAuthRequest, opts ...grpc.CallOption) (*CheckAuthReply, error)
-	// === 动态 RBAC 管理 ===
-	CreateRole(ctx context.Context, in *CreateRoleRequest, opts ...grpc.CallOption) (*CreateRoleReply, error)
-	CreatePermission(ctx context.Context, in *CreatePermissionRequest, opts ...grpc.CallOption) (*CreatePermissionReply, error)
-	AssignRolePermissions(ctx context.Context, in *AssignRolePermissionsRequest, opts ...grpc.CallOption) (*AssignRolePermissionsReply, error)
-	AssignUserRoles(ctx context.Context, in *AssignUserRolesRequest, opts ...grpc.CallOption) (*AssignUserRolesReply, error)
+	// === 3. 用户管理 ===
+	ListUsers(ctx context.Context, in *ListUsersRequest, opts ...grpc.CallOption) (*ListUsersReply, error)
+	CreateUser(ctx context.Context, in *CreateUserRequest, opts ...grpc.CallOption) (*UserInfo, error)
+	UpdateUser(ctx context.Context, in *UpdateUserRequest, opts ...grpc.CallOption) (*UserInfo, error)
+	DeleteUser(ctx context.Context, in *IDRequest, opts ...grpc.CallOption) (*EmptyReply, error)
+	SetUserStatus(ctx context.Context, in *SetUserStatusRequest, opts ...grpc.CallOption) (*EmptyReply, error)
+	ResetPassword(ctx context.Context, in *ResetPasswordRequest, opts ...grpc.CallOption) (*EmptyReply, error)
+	AssignUserRoles(ctx context.Context, in *AssignUserRolesRequest, opts ...grpc.CallOption) (*EmptyReply, error)
+	// === 4. 角色管理（对标 GVA Authority）===
+	ListRoles(ctx context.Context, in *ListRolesRequest, opts ...grpc.CallOption) (*ListRolesReply, error)
+	CreateRole(ctx context.Context, in *CreateRoleRequest, opts ...grpc.CallOption) (*RoleInfo, error)
+	UpdateRole(ctx context.Context, in *UpdateRoleRequest, opts ...grpc.CallOption) (*RoleInfo, error)
+	DeleteRole(ctx context.Context, in *IDRequest, opts ...grpc.CallOption) (*EmptyReply, error)
+	GetRoleMenuIDs(ctx context.Context, in *RoleIDRequest, opts ...grpc.CallOption) (*IDListReply, error)
+	AssignRoleMenus(ctx context.Context, in *AssignRoleMenusRequest, opts ...grpc.CallOption) (*EmptyReply, error)
+	GetRoleApiIDs(ctx context.Context, in *RoleIDRequest, opts ...grpc.CallOption) (*IDListReply, error)
+	AssignRoleApis(ctx context.Context, in *AssignRoleApisRequest, opts ...grpc.CallOption) (*EmptyReply, error)
+	// === 5. 动态菜单 & 按钮管理（对标 GVA Menu）===
+	GetMenuTree(ctx context.Context, in *EmptyRequest, opts ...grpc.CallOption) (*MenuTreeReply, error)
+	GetUserMenuTree(ctx context.Context, in *UserIDRequest, opts ...grpc.CallOption) (*UserMenuTreeReply, error)
+	CreateMenu(ctx context.Context, in *CreateMenuRequest, opts ...grpc.CallOption) (*MenuInfo, error)
+	UpdateMenu(ctx context.Context, in *UpdateMenuRequest, opts ...grpc.CallOption) (*MenuInfo, error)
+	DeleteMenu(ctx context.Context, in *IDRequest, opts ...grpc.CallOption) (*EmptyReply, error)
+	// === 6. 后端 API 资源管理（对标 GVA SysApi）===
+	ListApis(ctx context.Context, in *ListApisRequest, opts ...grpc.CallOption) (*ListApisReply, error)
+	CreateApi(ctx context.Context, in *CreateApiRequest, opts ...grpc.CallOption) (*ApiInfo, error)
+	UpdateApi(ctx context.Context, in *UpdateApiRequest, opts ...grpc.CallOption) (*ApiInfo, error)
+	DeleteApi(ctx context.Context, in *IDRequest, opts ...grpc.CallOption) (*EmptyReply, error)
+	// === 7. 操作审计日志 ===
+	CreateOperationLog(ctx context.Context, in *CreateOperationLogRequest, opts ...grpc.CallOption) (*EmptyReply, error)
+	ListOperationLogs(ctx context.Context, in *ListOperationLogsRequest, opts ...grpc.CallOption) (*ListOperationLogsReply, error)
 }
 
 type iamServiceClient struct {
@@ -98,10 +150,30 @@ func (c *iamServiceClient) Logout(ctx context.Context, in *LogoutRequest, opts .
 	return out, nil
 }
 
-func (c *iamServiceClient) GetUser(ctx context.Context, in *GetUserRequest, opts ...grpc.CallOption) (*GetUserReply, error) {
+func (c *iamServiceClient) GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*GetProfileReply, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetUserReply)
-	err := c.cc.Invoke(ctx, IamService_GetUser_FullMethodName, in, out, cOpts...)
+	out := new(GetProfileReply)
+	err := c.cc.Invoke(ctx, IamService_GetProfile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) ChangePassword(ctx context.Context, in *ChangePasswordRequest, opts ...grpc.CallOption) (*EmptyReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyReply)
+	err := c.cc.Invoke(ctx, IamService_ChangePassword_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) SwitchRole(ctx context.Context, in *SwitchRoleRequest, opts ...grpc.CallOption) (*UserInfo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UserInfo)
+	err := c.cc.Invoke(ctx, IamService_SwitchRole_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -118,9 +190,89 @@ func (c *iamServiceClient) CheckAuth(ctx context.Context, in *CheckAuthRequest, 
 	return out, nil
 }
 
-func (c *iamServiceClient) CreateRole(ctx context.Context, in *CreateRoleRequest, opts ...grpc.CallOption) (*CreateRoleReply, error) {
+func (c *iamServiceClient) ListUsers(ctx context.Context, in *ListUsersRequest, opts ...grpc.CallOption) (*ListUsersReply, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(CreateRoleReply)
+	out := new(ListUsersReply)
+	err := c.cc.Invoke(ctx, IamService_ListUsers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) CreateUser(ctx context.Context, in *CreateUserRequest, opts ...grpc.CallOption) (*UserInfo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UserInfo)
+	err := c.cc.Invoke(ctx, IamService_CreateUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) UpdateUser(ctx context.Context, in *UpdateUserRequest, opts ...grpc.CallOption) (*UserInfo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UserInfo)
+	err := c.cc.Invoke(ctx, IamService_UpdateUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) DeleteUser(ctx context.Context, in *IDRequest, opts ...grpc.CallOption) (*EmptyReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyReply)
+	err := c.cc.Invoke(ctx, IamService_DeleteUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) SetUserStatus(ctx context.Context, in *SetUserStatusRequest, opts ...grpc.CallOption) (*EmptyReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyReply)
+	err := c.cc.Invoke(ctx, IamService_SetUserStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) ResetPassword(ctx context.Context, in *ResetPasswordRequest, opts ...grpc.CallOption) (*EmptyReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyReply)
+	err := c.cc.Invoke(ctx, IamService_ResetPassword_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) AssignUserRoles(ctx context.Context, in *AssignUserRolesRequest, opts ...grpc.CallOption) (*EmptyReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyReply)
+	err := c.cc.Invoke(ctx, IamService_AssignUserRoles_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) ListRoles(ctx context.Context, in *ListRolesRequest, opts ...grpc.CallOption) (*ListRolesReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListRolesReply)
+	err := c.cc.Invoke(ctx, IamService_ListRoles_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) CreateRole(ctx context.Context, in *CreateRoleRequest, opts ...grpc.CallOption) (*RoleInfo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RoleInfo)
 	err := c.cc.Invoke(ctx, IamService_CreateRole_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -128,30 +280,170 @@ func (c *iamServiceClient) CreateRole(ctx context.Context, in *CreateRoleRequest
 	return out, nil
 }
 
-func (c *iamServiceClient) CreatePermission(ctx context.Context, in *CreatePermissionRequest, opts ...grpc.CallOption) (*CreatePermissionReply, error) {
+func (c *iamServiceClient) UpdateRole(ctx context.Context, in *UpdateRoleRequest, opts ...grpc.CallOption) (*RoleInfo, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(CreatePermissionReply)
-	err := c.cc.Invoke(ctx, IamService_CreatePermission_FullMethodName, in, out, cOpts...)
+	out := new(RoleInfo)
+	err := c.cc.Invoke(ctx, IamService_UpdateRole_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *iamServiceClient) AssignRolePermissions(ctx context.Context, in *AssignRolePermissionsRequest, opts ...grpc.CallOption) (*AssignRolePermissionsReply, error) {
+func (c *iamServiceClient) DeleteRole(ctx context.Context, in *IDRequest, opts ...grpc.CallOption) (*EmptyReply, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(AssignRolePermissionsReply)
-	err := c.cc.Invoke(ctx, IamService_AssignRolePermissions_FullMethodName, in, out, cOpts...)
+	out := new(EmptyReply)
+	err := c.cc.Invoke(ctx, IamService_DeleteRole_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *iamServiceClient) AssignUserRoles(ctx context.Context, in *AssignUserRolesRequest, opts ...grpc.CallOption) (*AssignUserRolesReply, error) {
+func (c *iamServiceClient) GetRoleMenuIDs(ctx context.Context, in *RoleIDRequest, opts ...grpc.CallOption) (*IDListReply, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(AssignUserRolesReply)
-	err := c.cc.Invoke(ctx, IamService_AssignUserRoles_FullMethodName, in, out, cOpts...)
+	out := new(IDListReply)
+	err := c.cc.Invoke(ctx, IamService_GetRoleMenuIDs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) AssignRoleMenus(ctx context.Context, in *AssignRoleMenusRequest, opts ...grpc.CallOption) (*EmptyReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyReply)
+	err := c.cc.Invoke(ctx, IamService_AssignRoleMenus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) GetRoleApiIDs(ctx context.Context, in *RoleIDRequest, opts ...grpc.CallOption) (*IDListReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(IDListReply)
+	err := c.cc.Invoke(ctx, IamService_GetRoleApiIDs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) AssignRoleApis(ctx context.Context, in *AssignRoleApisRequest, opts ...grpc.CallOption) (*EmptyReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyReply)
+	err := c.cc.Invoke(ctx, IamService_AssignRoleApis_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) GetMenuTree(ctx context.Context, in *EmptyRequest, opts ...grpc.CallOption) (*MenuTreeReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MenuTreeReply)
+	err := c.cc.Invoke(ctx, IamService_GetMenuTree_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) GetUserMenuTree(ctx context.Context, in *UserIDRequest, opts ...grpc.CallOption) (*UserMenuTreeReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UserMenuTreeReply)
+	err := c.cc.Invoke(ctx, IamService_GetUserMenuTree_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) CreateMenu(ctx context.Context, in *CreateMenuRequest, opts ...grpc.CallOption) (*MenuInfo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MenuInfo)
+	err := c.cc.Invoke(ctx, IamService_CreateMenu_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) UpdateMenu(ctx context.Context, in *UpdateMenuRequest, opts ...grpc.CallOption) (*MenuInfo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MenuInfo)
+	err := c.cc.Invoke(ctx, IamService_UpdateMenu_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) DeleteMenu(ctx context.Context, in *IDRequest, opts ...grpc.CallOption) (*EmptyReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyReply)
+	err := c.cc.Invoke(ctx, IamService_DeleteMenu_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) ListApis(ctx context.Context, in *ListApisRequest, opts ...grpc.CallOption) (*ListApisReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListApisReply)
+	err := c.cc.Invoke(ctx, IamService_ListApis_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) CreateApi(ctx context.Context, in *CreateApiRequest, opts ...grpc.CallOption) (*ApiInfo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ApiInfo)
+	err := c.cc.Invoke(ctx, IamService_CreateApi_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) UpdateApi(ctx context.Context, in *UpdateApiRequest, opts ...grpc.CallOption) (*ApiInfo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ApiInfo)
+	err := c.cc.Invoke(ctx, IamService_UpdateApi_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) DeleteApi(ctx context.Context, in *IDRequest, opts ...grpc.CallOption) (*EmptyReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyReply)
+	err := c.cc.Invoke(ctx, IamService_DeleteApi_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) CreateOperationLog(ctx context.Context, in *CreateOperationLogRequest, opts ...grpc.CallOption) (*EmptyReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyReply)
+	err := c.cc.Invoke(ctx, IamService_CreateOperationLog_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) ListOperationLogs(ctx context.Context, in *ListOperationLogsRequest, opts ...grpc.CallOption) (*ListOperationLogsReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListOperationLogsReply)
+	err := c.cc.Invoke(ctx, IamService_ListOperationLogs_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -162,19 +454,47 @@ func (c *iamServiceClient) AssignUserRoles(ctx context.Context, in *AssignUserRo
 // All implementations must embed UnimplementedIamServiceServer
 // for forward compatibility.
 type IamServiceServer interface {
-	// === 认证 ===
+	// === 1. 认证与个人中心 ===
 	Register(context.Context, *RegisterRequest) (*RegisterReply, error)
 	Login(context.Context, *LoginRequest) (*LoginReply, error)
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenReply, error)
 	Logout(context.Context, *LogoutRequest) (*LogoutReply, error)
-	GetUser(context.Context, *GetUserRequest) (*GetUserReply, error)
-	// === 核心鉴权：一次 gRPC 同时完成 TokenVersion 秒踢检查 + 动态 RBAC 权限检查（走 Redis）===
+	GetProfile(context.Context, *GetProfileRequest) (*GetProfileReply, error)
+	ChangePassword(context.Context, *ChangePasswordRequest) (*EmptyReply, error)
+	SwitchRole(context.Context, *SwitchRoleRequest) (*UserInfo, error)
+	// === 2. 网关核心鉴权（Redis 秒踢校验 + 动态 API 权限 + WMS 数据权限返回）===
 	CheckAuth(context.Context, *CheckAuthRequest) (*CheckAuthReply, error)
-	// === 动态 RBAC 管理 ===
-	CreateRole(context.Context, *CreateRoleRequest) (*CreateRoleReply, error)
-	CreatePermission(context.Context, *CreatePermissionRequest) (*CreatePermissionReply, error)
-	AssignRolePermissions(context.Context, *AssignRolePermissionsRequest) (*AssignRolePermissionsReply, error)
-	AssignUserRoles(context.Context, *AssignUserRolesRequest) (*AssignUserRolesReply, error)
+	// === 3. 用户管理 ===
+	ListUsers(context.Context, *ListUsersRequest) (*ListUsersReply, error)
+	CreateUser(context.Context, *CreateUserRequest) (*UserInfo, error)
+	UpdateUser(context.Context, *UpdateUserRequest) (*UserInfo, error)
+	DeleteUser(context.Context, *IDRequest) (*EmptyReply, error)
+	SetUserStatus(context.Context, *SetUserStatusRequest) (*EmptyReply, error)
+	ResetPassword(context.Context, *ResetPasswordRequest) (*EmptyReply, error)
+	AssignUserRoles(context.Context, *AssignUserRolesRequest) (*EmptyReply, error)
+	// === 4. 角色管理（对标 GVA Authority）===
+	ListRoles(context.Context, *ListRolesRequest) (*ListRolesReply, error)
+	CreateRole(context.Context, *CreateRoleRequest) (*RoleInfo, error)
+	UpdateRole(context.Context, *UpdateRoleRequest) (*RoleInfo, error)
+	DeleteRole(context.Context, *IDRequest) (*EmptyReply, error)
+	GetRoleMenuIDs(context.Context, *RoleIDRequest) (*IDListReply, error)
+	AssignRoleMenus(context.Context, *AssignRoleMenusRequest) (*EmptyReply, error)
+	GetRoleApiIDs(context.Context, *RoleIDRequest) (*IDListReply, error)
+	AssignRoleApis(context.Context, *AssignRoleApisRequest) (*EmptyReply, error)
+	// === 5. 动态菜单 & 按钮管理（对标 GVA Menu）===
+	GetMenuTree(context.Context, *EmptyRequest) (*MenuTreeReply, error)
+	GetUserMenuTree(context.Context, *UserIDRequest) (*UserMenuTreeReply, error)
+	CreateMenu(context.Context, *CreateMenuRequest) (*MenuInfo, error)
+	UpdateMenu(context.Context, *UpdateMenuRequest) (*MenuInfo, error)
+	DeleteMenu(context.Context, *IDRequest) (*EmptyReply, error)
+	// === 6. 后端 API 资源管理（对标 GVA SysApi）===
+	ListApis(context.Context, *ListApisRequest) (*ListApisReply, error)
+	CreateApi(context.Context, *CreateApiRequest) (*ApiInfo, error)
+	UpdateApi(context.Context, *UpdateApiRequest) (*ApiInfo, error)
+	DeleteApi(context.Context, *IDRequest) (*EmptyReply, error)
+	// === 7. 操作审计日志 ===
+	CreateOperationLog(context.Context, *CreateOperationLogRequest) (*EmptyReply, error)
+	ListOperationLogs(context.Context, *ListOperationLogsRequest) (*ListOperationLogsReply, error)
 	mustEmbedUnimplementedIamServiceServer()
 }
 
@@ -197,23 +517,95 @@ func (UnimplementedIamServiceServer) RefreshToken(context.Context, *RefreshToken
 func (UnimplementedIamServiceServer) Logout(context.Context, *LogoutRequest) (*LogoutReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method Logout not implemented")
 }
-func (UnimplementedIamServiceServer) GetUser(context.Context, *GetUserRequest) (*GetUserReply, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetUser not implemented")
+func (UnimplementedIamServiceServer) GetProfile(context.Context, *GetProfileRequest) (*GetProfileReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetProfile not implemented")
+}
+func (UnimplementedIamServiceServer) ChangePassword(context.Context, *ChangePasswordRequest) (*EmptyReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChangePassword not implemented")
+}
+func (UnimplementedIamServiceServer) SwitchRole(context.Context, *SwitchRoleRequest) (*UserInfo, error) {
+	return nil, status.Error(codes.Unimplemented, "method SwitchRole not implemented")
 }
 func (UnimplementedIamServiceServer) CheckAuth(context.Context, *CheckAuthRequest) (*CheckAuthReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method CheckAuth not implemented")
 }
-func (UnimplementedIamServiceServer) CreateRole(context.Context, *CreateRoleRequest) (*CreateRoleReply, error) {
+func (UnimplementedIamServiceServer) ListUsers(context.Context, *ListUsersRequest) (*ListUsersReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListUsers not implemented")
+}
+func (UnimplementedIamServiceServer) CreateUser(context.Context, *CreateUserRequest) (*UserInfo, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateUser not implemented")
+}
+func (UnimplementedIamServiceServer) UpdateUser(context.Context, *UpdateUserRequest) (*UserInfo, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateUser not implemented")
+}
+func (UnimplementedIamServiceServer) DeleteUser(context.Context, *IDRequest) (*EmptyReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteUser not implemented")
+}
+func (UnimplementedIamServiceServer) SetUserStatus(context.Context, *SetUserStatusRequest) (*EmptyReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetUserStatus not implemented")
+}
+func (UnimplementedIamServiceServer) ResetPassword(context.Context, *ResetPasswordRequest) (*EmptyReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResetPassword not implemented")
+}
+func (UnimplementedIamServiceServer) AssignUserRoles(context.Context, *AssignUserRolesRequest) (*EmptyReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method AssignUserRoles not implemented")
+}
+func (UnimplementedIamServiceServer) ListRoles(context.Context, *ListRolesRequest) (*ListRolesReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListRoles not implemented")
+}
+func (UnimplementedIamServiceServer) CreateRole(context.Context, *CreateRoleRequest) (*RoleInfo, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateRole not implemented")
 }
-func (UnimplementedIamServiceServer) CreatePermission(context.Context, *CreatePermissionRequest) (*CreatePermissionReply, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreatePermission not implemented")
+func (UnimplementedIamServiceServer) UpdateRole(context.Context, *UpdateRoleRequest) (*RoleInfo, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateRole not implemented")
 }
-func (UnimplementedIamServiceServer) AssignRolePermissions(context.Context, *AssignRolePermissionsRequest) (*AssignRolePermissionsReply, error) {
-	return nil, status.Error(codes.Unimplemented, "method AssignRolePermissions not implemented")
+func (UnimplementedIamServiceServer) DeleteRole(context.Context, *IDRequest) (*EmptyReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteRole not implemented")
 }
-func (UnimplementedIamServiceServer) AssignUserRoles(context.Context, *AssignUserRolesRequest) (*AssignUserRolesReply, error) {
-	return nil, status.Error(codes.Unimplemented, "method AssignUserRoles not implemented")
+func (UnimplementedIamServiceServer) GetRoleMenuIDs(context.Context, *RoleIDRequest) (*IDListReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetRoleMenuIDs not implemented")
+}
+func (UnimplementedIamServiceServer) AssignRoleMenus(context.Context, *AssignRoleMenusRequest) (*EmptyReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method AssignRoleMenus not implemented")
+}
+func (UnimplementedIamServiceServer) GetRoleApiIDs(context.Context, *RoleIDRequest) (*IDListReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetRoleApiIDs not implemented")
+}
+func (UnimplementedIamServiceServer) AssignRoleApis(context.Context, *AssignRoleApisRequest) (*EmptyReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method AssignRoleApis not implemented")
+}
+func (UnimplementedIamServiceServer) GetMenuTree(context.Context, *EmptyRequest) (*MenuTreeReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMenuTree not implemented")
+}
+func (UnimplementedIamServiceServer) GetUserMenuTree(context.Context, *UserIDRequest) (*UserMenuTreeReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetUserMenuTree not implemented")
+}
+func (UnimplementedIamServiceServer) CreateMenu(context.Context, *CreateMenuRequest) (*MenuInfo, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateMenu not implemented")
+}
+func (UnimplementedIamServiceServer) UpdateMenu(context.Context, *UpdateMenuRequest) (*MenuInfo, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateMenu not implemented")
+}
+func (UnimplementedIamServiceServer) DeleteMenu(context.Context, *IDRequest) (*EmptyReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteMenu not implemented")
+}
+func (UnimplementedIamServiceServer) ListApis(context.Context, *ListApisRequest) (*ListApisReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListApis not implemented")
+}
+func (UnimplementedIamServiceServer) CreateApi(context.Context, *CreateApiRequest) (*ApiInfo, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateApi not implemented")
+}
+func (UnimplementedIamServiceServer) UpdateApi(context.Context, *UpdateApiRequest) (*ApiInfo, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateApi not implemented")
+}
+func (UnimplementedIamServiceServer) DeleteApi(context.Context, *IDRequest) (*EmptyReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteApi not implemented")
+}
+func (UnimplementedIamServiceServer) CreateOperationLog(context.Context, *CreateOperationLogRequest) (*EmptyReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateOperationLog not implemented")
+}
+func (UnimplementedIamServiceServer) ListOperationLogs(context.Context, *ListOperationLogsRequest) (*ListOperationLogsReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListOperationLogs not implemented")
 }
 func (UnimplementedIamServiceServer) mustEmbedUnimplementedIamServiceServer() {}
 func (UnimplementedIamServiceServer) testEmbeddedByValue()                    {}
@@ -308,20 +700,56 @@ func _IamService_Logout_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
-func _IamService_GetUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetUserRequest)
+func _IamService_GetProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProfileRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(IamServiceServer).GetUser(ctx, in)
+		return srv.(IamServiceServer).GetProfile(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: IamService_GetUser_FullMethodName,
+		FullMethod: IamService_GetProfile_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(IamServiceServer).GetUser(ctx, req.(*GetUserRequest))
+		return srv.(IamServiceServer).GetProfile(ctx, req.(*GetProfileRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_ChangePassword_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ChangePasswordRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).ChangePassword(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_ChangePassword_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).ChangePassword(ctx, req.(*ChangePasswordRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_SwitchRole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SwitchRoleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).SwitchRole(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_SwitchRole_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).SwitchRole(ctx, req.(*SwitchRoleRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -344,56 +772,110 @@ func _IamService_CheckAuth_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
-func _IamService_CreateRole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateRoleRequest)
+func _IamService_ListUsers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListUsersRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(IamServiceServer).CreateRole(ctx, in)
+		return srv.(IamServiceServer).ListUsers(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: IamService_CreateRole_FullMethodName,
+		FullMethod: IamService_ListUsers_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(IamServiceServer).CreateRole(ctx, req.(*CreateRoleRequest))
+		return srv.(IamServiceServer).ListUsers(ctx, req.(*ListUsersRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _IamService_CreatePermission_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreatePermissionRequest)
+func _IamService_CreateUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateUserRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(IamServiceServer).CreatePermission(ctx, in)
+		return srv.(IamServiceServer).CreateUser(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: IamService_CreatePermission_FullMethodName,
+		FullMethod: IamService_CreateUser_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(IamServiceServer).CreatePermission(ctx, req.(*CreatePermissionRequest))
+		return srv.(IamServiceServer).CreateUser(ctx, req.(*CreateUserRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _IamService_AssignRolePermissions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(AssignRolePermissionsRequest)
+func _IamService_UpdateUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateUserRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(IamServiceServer).AssignRolePermissions(ctx, in)
+		return srv.(IamServiceServer).UpdateUser(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: IamService_AssignRolePermissions_FullMethodName,
+		FullMethod: IamService_UpdateUser_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(IamServiceServer).AssignRolePermissions(ctx, req.(*AssignRolePermissionsRequest))
+		return srv.(IamServiceServer).UpdateUser(ctx, req.(*UpdateUserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_DeleteUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).DeleteUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_DeleteUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).DeleteUser(ctx, req.(*IDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_SetUserStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetUserStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).SetUserStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_SetUserStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).SetUserStatus(ctx, req.(*SetUserStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_ResetPassword_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResetPasswordRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).ResetPassword(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_ResetPassword_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).ResetPassword(ctx, req.(*ResetPasswordRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -412,6 +894,348 @@ func _IamService_AssignUserRoles_Handler(srv interface{}, ctx context.Context, d
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(IamServiceServer).AssignUserRoles(ctx, req.(*AssignUserRolesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_ListRoles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListRolesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).ListRoles(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_ListRoles_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).ListRoles(ctx, req.(*ListRolesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_CreateRole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateRoleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).CreateRole(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_CreateRole_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).CreateRole(ctx, req.(*CreateRoleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_UpdateRole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateRoleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).UpdateRole(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_UpdateRole_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).UpdateRole(ctx, req.(*UpdateRoleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_DeleteRole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).DeleteRole(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_DeleteRole_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).DeleteRole(ctx, req.(*IDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_GetRoleMenuIDs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RoleIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).GetRoleMenuIDs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_GetRoleMenuIDs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).GetRoleMenuIDs(ctx, req.(*RoleIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_AssignRoleMenus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AssignRoleMenusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).AssignRoleMenus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_AssignRoleMenus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).AssignRoleMenus(ctx, req.(*AssignRoleMenusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_GetRoleApiIDs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RoleIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).GetRoleApiIDs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_GetRoleApiIDs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).GetRoleApiIDs(ctx, req.(*RoleIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_AssignRoleApis_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AssignRoleApisRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).AssignRoleApis(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_AssignRoleApis_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).AssignRoleApis(ctx, req.(*AssignRoleApisRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_GetMenuTree_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EmptyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).GetMenuTree(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_GetMenuTree_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).GetMenuTree(ctx, req.(*EmptyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_GetUserMenuTree_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UserIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).GetUserMenuTree(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_GetUserMenuTree_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).GetUserMenuTree(ctx, req.(*UserIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_CreateMenu_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateMenuRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).CreateMenu(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_CreateMenu_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).CreateMenu(ctx, req.(*CreateMenuRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_UpdateMenu_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateMenuRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).UpdateMenu(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_UpdateMenu_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).UpdateMenu(ctx, req.(*UpdateMenuRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_DeleteMenu_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).DeleteMenu(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_DeleteMenu_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).DeleteMenu(ctx, req.(*IDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_ListApis_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListApisRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).ListApis(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_ListApis_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).ListApis(ctx, req.(*ListApisRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_CreateApi_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateApiRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).CreateApi(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_CreateApi_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).CreateApi(ctx, req.(*CreateApiRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_UpdateApi_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateApiRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).UpdateApi(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_UpdateApi_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).UpdateApi(ctx, req.(*UpdateApiRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_DeleteApi_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).DeleteApi(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_DeleteApi_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).DeleteApi(ctx, req.(*IDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_CreateOperationLog_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateOperationLogRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).CreateOperationLog(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_CreateOperationLog_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).CreateOperationLog(ctx, req.(*CreateOperationLogRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_ListOperationLogs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListOperationLogsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).ListOperationLogs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_ListOperationLogs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).ListOperationLogs(ctx, req.(*ListOperationLogsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -440,28 +1264,124 @@ var IamService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _IamService_Logout_Handler,
 		},
 		{
-			MethodName: "GetUser",
-			Handler:    _IamService_GetUser_Handler,
+			MethodName: "GetProfile",
+			Handler:    _IamService_GetProfile_Handler,
+		},
+		{
+			MethodName: "ChangePassword",
+			Handler:    _IamService_ChangePassword_Handler,
+		},
+		{
+			MethodName: "SwitchRole",
+			Handler:    _IamService_SwitchRole_Handler,
 		},
 		{
 			MethodName: "CheckAuth",
 			Handler:    _IamService_CheckAuth_Handler,
 		},
 		{
-			MethodName: "CreateRole",
-			Handler:    _IamService_CreateRole_Handler,
+			MethodName: "ListUsers",
+			Handler:    _IamService_ListUsers_Handler,
 		},
 		{
-			MethodName: "CreatePermission",
-			Handler:    _IamService_CreatePermission_Handler,
+			MethodName: "CreateUser",
+			Handler:    _IamService_CreateUser_Handler,
 		},
 		{
-			MethodName: "AssignRolePermissions",
-			Handler:    _IamService_AssignRolePermissions_Handler,
+			MethodName: "UpdateUser",
+			Handler:    _IamService_UpdateUser_Handler,
+		},
+		{
+			MethodName: "DeleteUser",
+			Handler:    _IamService_DeleteUser_Handler,
+		},
+		{
+			MethodName: "SetUserStatus",
+			Handler:    _IamService_SetUserStatus_Handler,
+		},
+		{
+			MethodName: "ResetPassword",
+			Handler:    _IamService_ResetPassword_Handler,
 		},
 		{
 			MethodName: "AssignUserRoles",
 			Handler:    _IamService_AssignUserRoles_Handler,
+		},
+		{
+			MethodName: "ListRoles",
+			Handler:    _IamService_ListRoles_Handler,
+		},
+		{
+			MethodName: "CreateRole",
+			Handler:    _IamService_CreateRole_Handler,
+		},
+		{
+			MethodName: "UpdateRole",
+			Handler:    _IamService_UpdateRole_Handler,
+		},
+		{
+			MethodName: "DeleteRole",
+			Handler:    _IamService_DeleteRole_Handler,
+		},
+		{
+			MethodName: "GetRoleMenuIDs",
+			Handler:    _IamService_GetRoleMenuIDs_Handler,
+		},
+		{
+			MethodName: "AssignRoleMenus",
+			Handler:    _IamService_AssignRoleMenus_Handler,
+		},
+		{
+			MethodName: "GetRoleApiIDs",
+			Handler:    _IamService_GetRoleApiIDs_Handler,
+		},
+		{
+			MethodName: "AssignRoleApis",
+			Handler:    _IamService_AssignRoleApis_Handler,
+		},
+		{
+			MethodName: "GetMenuTree",
+			Handler:    _IamService_GetMenuTree_Handler,
+		},
+		{
+			MethodName: "GetUserMenuTree",
+			Handler:    _IamService_GetUserMenuTree_Handler,
+		},
+		{
+			MethodName: "CreateMenu",
+			Handler:    _IamService_CreateMenu_Handler,
+		},
+		{
+			MethodName: "UpdateMenu",
+			Handler:    _IamService_UpdateMenu_Handler,
+		},
+		{
+			MethodName: "DeleteMenu",
+			Handler:    _IamService_DeleteMenu_Handler,
+		},
+		{
+			MethodName: "ListApis",
+			Handler:    _IamService_ListApis_Handler,
+		},
+		{
+			MethodName: "CreateApi",
+			Handler:    _IamService_CreateApi_Handler,
+		},
+		{
+			MethodName: "UpdateApi",
+			Handler:    _IamService_UpdateApi_Handler,
+		},
+		{
+			MethodName: "DeleteApi",
+			Handler:    _IamService_DeleteApi_Handler,
+		},
+		{
+			MethodName: "CreateOperationLog",
+			Handler:    _IamService_CreateOperationLog_Handler,
+		},
+		{
+			MethodName: "ListOperationLogs",
+			Handler:    _IamService_ListOperationLogs_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

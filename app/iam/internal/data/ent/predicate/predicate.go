@@ -6,8 +6,14 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
-// Permission is the predicate function for permission builders.
-type Permission func(*sql.Selector)
+// Api is the predicate function for api builders.
+type Api func(*sql.Selector)
+
+// Menu is the predicate function for menu builders.
+type Menu func(*sql.Selector)
+
+// OperationLog is the predicate function for operationlog builders.
+type OperationLog func(*sql.Selector)
 
 // Role is the predicate function for role builders.
 type Role func(*sql.Selector)

@@ -1,29 +1,52 @@
 server:
-  http:
-    addr: 0.0.0.0:8000
-    timeout: 1s
   grpc:
     addr: 0.0.0.0:9000
-    timeout: 1s
+    timeout: 2s
+
 data:
   database:
+    # 生产规范：建表与基础种子数据统一通过 deploy/sql/001_iam_schema.sql & 002_iam_seed.sql 管理
+    # 服务启动期不执行任何 DDL，支持使用最小 DML 权限的数据库账号并安全多副本部署
     driver: mysql
-    source: root:123456@tcp(127.0.0.1:3306)/kratos_wms?charset=utf8mb4&parseTime=True&loc=Local
-    # Development conveniences. Keep both false in production and apply schema
-    # changes as a separate reviewed step.
-    debug: true
-    auto_migrate: true
+    source: ${DATABASE_SOURCE:root:123456@tcp(127.0.0.1:3306)/kratos_wms?charset=utf8mb4&parseTime=True&loc=Local}
+    debug: false
+    max_idle_conns: 10
+    max_open_conns: 50
+    conn_max_lifetime: 3600s
   redis:
-    addr: 127.0.0.1:6379
+    addr: ${REDIS_ADDR:127.0.0.1:6379}
+    password: ${REDIS_PASSWORD:}
+    db: 0
     read_timeout: 0.2s
     write_timeout: 0.2s
+    cache_ttl: 1800s
+
 registry:
   nacos:
-    addr: 127.0.0.1
+    addr: ${NACOS_ADDR:127.0.0.1}
     port: 8848
-    namespace_id: "kratos"       # 如果使用默认 public 命名空间，留空 ""
+    namespace_id: "kratos"
     group: "DEFAULT_GROUP"
+    timeout_ms: 5000
+    log_dir: "/tmp/nacos/log"
+    cache_dir: "/tmp/nacos/cache"
+    log_level: "warn"
+
 auth:
-  jwt_secret: "wms-dev-jwt-secret-change-in-prod"
-  access_ttl: 7200s      # Access Token 2小时
-  refresh_ttl: 604800s   # Refresh Token 7天
+  jwt_secret: ${JWT_SECRET:wms-dev-jwt-secret-change-in-prod}
+  access_ttl: 7200s
+  refresh_ttl: 604800s
+  # 账号防分布式爆破保护：连续输错 5 次密码锁定 15 分钟（设为 0 可关闭）
+  login_max_failures: 5
+  login_lock_duration: 900s
+
+observability:
+  enabled: true
+  otlp_endpoint: ${OTLP_ENDPOINT:127.0.0.1:4317}
+  sample_ratio: 1.0
+  metrics_addr: ":9100"
+
+log:
+  level: "info"
+  format: "text"
+  add_source: true

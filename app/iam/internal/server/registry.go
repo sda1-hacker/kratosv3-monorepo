@@ -15,5 +15,10 @@ func NewRegistrar(c *conf.Registry, logger *slog.Logger) (kregistry.Registrar, f
 		Addr:        nc.GetAddr(),
 		Port:        nc.GetPort(),
 		NamespaceID: nc.GetNamespaceId(),
+		Group:       nc.GetGroup(),
+		TimeoutMs:   nc.GetTimeoutMs(),
+		LogDir:      nc.GetLogDir(),
+		CacheDir:    nc.GetCacheDir(),
+		LogLevel:    nc.GetLogLevel(),
 	}, logger)
 }

@@ -10,59 +10,71 @@ message Bootstrap {
   Data data = 2;
   Registry registry = 3;
   Auth auth = 4;
+  Observability observability = 5;
+  Log log = 6;
 }
 
 message Server {
-  message HTTP {
-    string network = 1;
-    string addr = 2;
-    google.protobuf.Duration timeout = 3;
-  }
   message GRPC {
     string network = 1;
     string addr = 2;
     google.protobuf.Duration timeout = 3;
   }
-  HTTP http = 1;
-  GRPC grpc = 2;
+  GRPC grpc = 1;
 }
 
 message Data {
   message Database {
-    // Driver name registered with database/sql, e.g. "mysql".
     string driver = 1;
-    // Driver-specific DSN. Keep credentials out of version control.
     string source = 2;
-    // Log every generated statement. Development only.
     bool debug = 3;
-    // Create or update tables from the ent schema on startup. Leave false in
-    // production and apply migrations as a separate, reviewed step.
-    bool auto_migrate = 4;
+    int32 max_idle_conns = 4;
+    int32 max_open_conns = 5;
+    google.protobuf.Duration conn_max_lifetime = 6;
   }
   message Redis {
-    string network = 1;
-    string addr = 2;
-    google.protobuf.Duration read_timeout = 3;
-    google.protobuf.Duration write_timeout = 4;
+    string addr = 1;
+    string password = 2;
+    int32 db = 3;
+    google.protobuf.Duration read_timeout = 4;
+    google.protobuf.Duration write_timeout = 5;
+    google.protobuf.Duration cache_ttl = 6;
   }
   Database database = 1;
   Redis redis = 2;
 }
 
-// 注册中心，使用 nacos
 message Registry {
   message Nacos {
     string addr = 1;
     uint64 port = 2;
     string namespace_id = 3;
     string group = 4;
+    uint64 timeout_ms = 5;
+    string log_dir = 6;
+    string cache_dir = 7;
+    string log_level = 8;
   }
   Nacos nacos = 1;
 }
 
-// 权限验证使用jwt
 message Auth {
   string jwt_secret = 1;
   google.protobuf.Duration access_ttl = 2;
   google.protobuf.Duration refresh_ttl = 3;
+  int32 login_max_failures = 4;                     // 单账号连续登录失败锁定阈值（<=0 表示不启用）
+  google.protobuf.Duration login_lock_duration = 5; // 触发防爆破后的账号锁定时长（默认 15 分钟）
+}
+
+message Observability {
+  bool enabled = 1;
+  string otlp_endpoint = 2;
+  double sample_ratio = 3;
+  string metrics_addr = 4;
+}
+
+message Log {
+  string level = 1;
+  string format = 2;
+  bool add_source = 3;
 }

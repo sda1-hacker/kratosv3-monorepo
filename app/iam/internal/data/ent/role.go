@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"kratosv3-monorepo/app/iam/internal/data/ent/role"
 	"strings"
@@ -21,10 +22,24 @@ type Role struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
-	// 角色编码，如 super_admin / warehouse_manager
+	// 父角色 ID（0 表示顶级角色）
+	ParentID int64 `json:"parent_id,omitempty"`
+	// 角色唯一编码，如 super_admin / warehouse_manager
 	Code string `json:"code,omitempty"`
-	// 角色中文名
+	// 角色名称
 	Name string `json:"name,omitempty"`
+	// 登录后默认首页路由
+	DefaultRouter string `json:"default_router,omitempty"`
+	// 数据权限: ALL-全部仓库 / CUSTOM-指定仓库 / SELF-仅本人
+	DataScope string `json:"data_scope,omitempty"`
+	// 当 data_scope=CUSTOM 时授权的仓库 ID 列表
+	WarehouseIds []int64 `json:"warehouse_ids,omitempty"`
+	// 排序值
+	Sort int32 `json:"sort,omitempty"`
+	// 状态: 1-启用 0-禁用
+	Status int8 `json:"status,omitempty"`
+	// 备注
+	Remark string `json:"remark,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the RoleQuery when eager-loading is set.
 	Edges        RoleEdges `json:"edges"`
@@ -35,11 +50,13 @@ type Role struct {
 type RoleEdges struct {
 	// Users holds the value of the users edge.
 	Users []*User `json:"users,omitempty"`
-	// Permissions holds the value of the permissions edge.
-	Permissions []*Permission `json:"permissions,omitempty"`
+	// Menus holds the value of the menus edge.
+	Menus []*Menu `json:"menus,omitempty"`
+	// Apis holds the value of the apis edge.
+	Apis []*Api `json:"apis,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // UsersOrErr returns the Users value or an error if the edge
@@ -51,13 +68,22 @@ func (e RoleEdges) UsersOrErr() ([]*User, error) {
 	return nil, &NotLoadedError{edge: "users"}
 }
 
-// PermissionsOrErr returns the Permissions value or an error if the edge
+// MenusOrErr returns the Menus value or an error if the edge
 // was not loaded in eager-loading.
-func (e RoleEdges) PermissionsOrErr() ([]*Permission, error) {
+func (e RoleEdges) MenusOrErr() ([]*Menu, error) {
 	if e.loadedTypes[1] {
-		return e.Permissions, nil
+		return e.Menus, nil
 	}
-	return nil, &NotLoadedError{edge: "permissions"}
+	return nil, &NotLoadedError{edge: "menus"}
+}
+
+// ApisOrErr returns the Apis value or an error if the edge
+// was not loaded in eager-loading.
+func (e RoleEdges) ApisOrErr() ([]*Api, error) {
+	if e.loadedTypes[2] {
+		return e.Apis, nil
+	}
+	return nil, &NotLoadedError{edge: "apis"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -65,9 +91,11 @@ func (*Role) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case role.FieldID:
+		case role.FieldWarehouseIds:
+			values[i] = new([]byte)
+		case role.FieldID, role.FieldParentID, role.FieldSort, role.FieldStatus:
 			values[i] = new(sql.NullInt64)
-		case role.FieldCode, role.FieldName:
+		case role.FieldCode, role.FieldName, role.FieldDefaultRouter, role.FieldDataScope, role.FieldRemark:
 			values[i] = new(sql.NullString)
 		case role.FieldCreatedAt, role.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -104,6 +132,12 @@ func (_m *Role) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case role.FieldParentID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field parent_id", values[i])
+			} else if value.Valid {
+				_m.ParentID = value.Int64
+			}
 		case role.FieldCode:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field code", values[i])
@@ -115,6 +149,44 @@ func (_m *Role) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
+			}
+		case role.FieldDefaultRouter:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field default_router", values[i])
+			} else if value.Valid {
+				_m.DefaultRouter = value.String
+			}
+		case role.FieldDataScope:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field data_scope", values[i])
+			} else if value.Valid {
+				_m.DataScope = value.String
+			}
+		case role.FieldWarehouseIds:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field warehouse_ids", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.WarehouseIds); err != nil {
+					return fmt.Errorf("unmarshal field warehouse_ids: %w", err)
+				}
+			}
+		case role.FieldSort:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field sort", values[i])
+			} else if value.Valid {
+				_m.Sort = int32(value.Int64)
+			}
+		case role.FieldStatus:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field status", values[i])
+			} else if value.Valid {
+				_m.Status = int8(value.Int64)
+			}
+		case role.FieldRemark:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field remark", values[i])
+			} else if value.Valid {
+				_m.Remark = value.String
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -134,9 +206,14 @@ func (_m *Role) QueryUsers() *UserQuery {
 	return NewRoleClient(_m.config).QueryUsers(_m)
 }
 
-// QueryPermissions queries the "permissions" edge of the Role entity.
-func (_m *Role) QueryPermissions() *PermissionQuery {
-	return NewRoleClient(_m.config).QueryPermissions(_m)
+// QueryMenus queries the "menus" edge of the Role entity.
+func (_m *Role) QueryMenus() *MenuQuery {
+	return NewRoleClient(_m.config).QueryMenus(_m)
+}
+
+// QueryApis queries the "apis" edge of the Role entity.
+func (_m *Role) QueryApis() *APIQuery {
+	return NewRoleClient(_m.config).QueryApis(_m)
 }
 
 // Update returns a builder for updating this Role.
@@ -168,11 +245,32 @@ func (_m *Role) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	builder.WriteString("parent_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ParentID))
+	builder.WriteString(", ")
 	builder.WriteString("code=")
 	builder.WriteString(_m.Code)
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
+	builder.WriteString(", ")
+	builder.WriteString("default_router=")
+	builder.WriteString(_m.DefaultRouter)
+	builder.WriteString(", ")
+	builder.WriteString("data_scope=")
+	builder.WriteString(_m.DataScope)
+	builder.WriteString(", ")
+	builder.WriteString("warehouse_ids=")
+	builder.WriteString(fmt.Sprintf("%v", _m.WarehouseIds))
+	builder.WriteString(", ")
+	builder.WriteString("sort=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Sort))
+	builder.WriteString(", ")
+	builder.WriteString("status=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	builder.WriteString("remark=")
+	builder.WriteString(_m.Remark)
 	builder.WriteByte(')')
 	return builder.String()
 }

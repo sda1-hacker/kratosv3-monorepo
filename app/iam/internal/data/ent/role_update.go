@@ -6,7 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"kratosv3-monorepo/app/iam/internal/data/ent/permission"
+	"kratosv3-monorepo/app/iam/internal/data/ent/api"
+	"kratosv3-monorepo/app/iam/internal/data/ent/menu"
 	"kratosv3-monorepo/app/iam/internal/data/ent/predicate"
 	"kratosv3-monorepo/app/iam/internal/data/ent/role"
 	"kratosv3-monorepo/app/iam/internal/data/ent/user"
@@ -14,6 +15,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 )
 
@@ -33,6 +35,27 @@ func (_u *RoleUpdate) Where(ps ...predicate.Role) *RoleUpdate {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *RoleUpdate) SetUpdatedAt(v time.Time) *RoleUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetParentID sets the "parent_id" field.
+func (_u *RoleUpdate) SetParentID(v int64) *RoleUpdate {
+	_u.mutation.ResetParentID()
+	_u.mutation.SetParentID(v)
+	return _u
+}
+
+// SetNillableParentID sets the "parent_id" field if the given value is not nil.
+func (_u *RoleUpdate) SetNillableParentID(v *int64) *RoleUpdate {
+	if v != nil {
+		_u.SetParentID(*v)
+	}
+	return _u
+}
+
+// AddParentID adds value to the "parent_id" field.
+func (_u *RoleUpdate) AddParentID(v int64) *RoleUpdate {
+	_u.mutation.AddParentID(v)
 	return _u
 }
 
@@ -64,6 +87,108 @@ func (_u *RoleUpdate) SetNillableName(v *string) *RoleUpdate {
 	return _u
 }
 
+// SetDefaultRouter sets the "default_router" field.
+func (_u *RoleUpdate) SetDefaultRouter(v string) *RoleUpdate {
+	_u.mutation.SetDefaultRouter(v)
+	return _u
+}
+
+// SetNillableDefaultRouter sets the "default_router" field if the given value is not nil.
+func (_u *RoleUpdate) SetNillableDefaultRouter(v *string) *RoleUpdate {
+	if v != nil {
+		_u.SetDefaultRouter(*v)
+	}
+	return _u
+}
+
+// SetDataScope sets the "data_scope" field.
+func (_u *RoleUpdate) SetDataScope(v string) *RoleUpdate {
+	_u.mutation.SetDataScope(v)
+	return _u
+}
+
+// SetNillableDataScope sets the "data_scope" field if the given value is not nil.
+func (_u *RoleUpdate) SetNillableDataScope(v *string) *RoleUpdate {
+	if v != nil {
+		_u.SetDataScope(*v)
+	}
+	return _u
+}
+
+// SetWarehouseIds sets the "warehouse_ids" field.
+func (_u *RoleUpdate) SetWarehouseIds(v []int64) *RoleUpdate {
+	_u.mutation.SetWarehouseIds(v)
+	return _u
+}
+
+// AppendWarehouseIds appends value to the "warehouse_ids" field.
+func (_u *RoleUpdate) AppendWarehouseIds(v []int64) *RoleUpdate {
+	_u.mutation.AppendWarehouseIds(v)
+	return _u
+}
+
+// ClearWarehouseIds clears the value of the "warehouse_ids" field.
+func (_u *RoleUpdate) ClearWarehouseIds() *RoleUpdate {
+	_u.mutation.ClearWarehouseIds()
+	return _u
+}
+
+// SetSort sets the "sort" field.
+func (_u *RoleUpdate) SetSort(v int32) *RoleUpdate {
+	_u.mutation.ResetSort()
+	_u.mutation.SetSort(v)
+	return _u
+}
+
+// SetNillableSort sets the "sort" field if the given value is not nil.
+func (_u *RoleUpdate) SetNillableSort(v *int32) *RoleUpdate {
+	if v != nil {
+		_u.SetSort(*v)
+	}
+	return _u
+}
+
+// AddSort adds value to the "sort" field.
+func (_u *RoleUpdate) AddSort(v int32) *RoleUpdate {
+	_u.mutation.AddSort(v)
+	return _u
+}
+
+// SetStatus sets the "status" field.
+func (_u *RoleUpdate) SetStatus(v int8) *RoleUpdate {
+	_u.mutation.ResetStatus()
+	_u.mutation.SetStatus(v)
+	return _u
+}
+
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (_u *RoleUpdate) SetNillableStatus(v *int8) *RoleUpdate {
+	if v != nil {
+		_u.SetStatus(*v)
+	}
+	return _u
+}
+
+// AddStatus adds value to the "status" field.
+func (_u *RoleUpdate) AddStatus(v int8) *RoleUpdate {
+	_u.mutation.AddStatus(v)
+	return _u
+}
+
+// SetRemark sets the "remark" field.
+func (_u *RoleUpdate) SetRemark(v string) *RoleUpdate {
+	_u.mutation.SetRemark(v)
+	return _u
+}
+
+// SetNillableRemark sets the "remark" field if the given value is not nil.
+func (_u *RoleUpdate) SetNillableRemark(v *string) *RoleUpdate {
+	if v != nil {
+		_u.SetRemark(*v)
+	}
+	return _u
+}
+
 // AddUserIDs adds the "users" edge to the User entity by IDs.
 func (_u *RoleUpdate) AddUserIDs(ids ...int64) *RoleUpdate {
 	_u.mutation.AddUserIDs(ids...)
@@ -79,19 +204,34 @@ func (_u *RoleUpdate) AddUsers(v ...*User) *RoleUpdate {
 	return _u.AddUserIDs(ids...)
 }
 
-// AddPermissionIDs adds the "permissions" edge to the Permission entity by IDs.
-func (_u *RoleUpdate) AddPermissionIDs(ids ...int64) *RoleUpdate {
-	_u.mutation.AddPermissionIDs(ids...)
+// AddMenuIDs adds the "menus" edge to the Menu entity by IDs.
+func (_u *RoleUpdate) AddMenuIDs(ids ...int64) *RoleUpdate {
+	_u.mutation.AddMenuIDs(ids...)
 	return _u
 }
 
-// AddPermissions adds the "permissions" edges to the Permission entity.
-func (_u *RoleUpdate) AddPermissions(v ...*Permission) *RoleUpdate {
+// AddMenus adds the "menus" edges to the Menu entity.
+func (_u *RoleUpdate) AddMenus(v ...*Menu) *RoleUpdate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddPermissionIDs(ids...)
+	return _u.AddMenuIDs(ids...)
+}
+
+// AddAPIIDs adds the "apis" edge to the Api entity by IDs.
+func (_u *RoleUpdate) AddAPIIDs(ids ...int64) *RoleUpdate {
+	_u.mutation.AddAPIIDs(ids...)
+	return _u
+}
+
+// AddApis adds the "apis" edges to the Api entity.
+func (_u *RoleUpdate) AddApis(v ...*Api) *RoleUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddAPIIDs(ids...)
 }
 
 // Mutation returns the RoleMutation object of the builder.
@@ -120,25 +260,46 @@ func (_u *RoleUpdate) RemoveUsers(v ...*User) *RoleUpdate {
 	return _u.RemoveUserIDs(ids...)
 }
 
-// ClearPermissions clears all "permissions" edges to the Permission entity.
-func (_u *RoleUpdate) ClearPermissions() *RoleUpdate {
-	_u.mutation.ClearPermissions()
+// ClearMenus clears all "menus" edges to the Menu entity.
+func (_u *RoleUpdate) ClearMenus() *RoleUpdate {
+	_u.mutation.ClearMenus()
 	return _u
 }
 
-// RemovePermissionIDs removes the "permissions" edge to Permission entities by IDs.
-func (_u *RoleUpdate) RemovePermissionIDs(ids ...int64) *RoleUpdate {
-	_u.mutation.RemovePermissionIDs(ids...)
+// RemoveMenuIDs removes the "menus" edge to Menu entities by IDs.
+func (_u *RoleUpdate) RemoveMenuIDs(ids ...int64) *RoleUpdate {
+	_u.mutation.RemoveMenuIDs(ids...)
 	return _u
 }
 
-// RemovePermissions removes "permissions" edges to Permission entities.
-func (_u *RoleUpdate) RemovePermissions(v ...*Permission) *RoleUpdate {
+// RemoveMenus removes "menus" edges to Menu entities.
+func (_u *RoleUpdate) RemoveMenus(v ...*Menu) *RoleUpdate {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemovePermissionIDs(ids...)
+	return _u.RemoveMenuIDs(ids...)
+}
+
+// ClearApis clears all "apis" edges to the Api entity.
+func (_u *RoleUpdate) ClearApis() *RoleUpdate {
+	_u.mutation.ClearApis()
+	return _u
+}
+
+// RemoveAPIIDs removes the "apis" edge to Api entities by IDs.
+func (_u *RoleUpdate) RemoveAPIIDs(ids ...int64) *RoleUpdate {
+	_u.mutation.RemoveAPIIDs(ids...)
+	return _u
+}
+
+// RemoveApis removes "apis" edges to Api entities.
+func (_u *RoleUpdate) RemoveApis(v ...*Api) *RoleUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveAPIIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -189,6 +350,21 @@ func (_u *RoleUpdate) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Role.name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DefaultRouter(); ok {
+		if err := role.DefaultRouterValidator(v); err != nil {
+			return &ValidationError{Name: "default_router", err: fmt.Errorf(`ent: validator failed for field "Role.default_router": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DataScope(); ok {
+		if err := role.DataScopeValidator(v); err != nil {
+			return &ValidationError{Name: "data_scope", err: fmt.Errorf(`ent: validator failed for field "Role.data_scope": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Remark(); ok {
+		if err := role.RemarkValidator(v); err != nil {
+			return &ValidationError{Name: "remark", err: fmt.Errorf(`ent: validator failed for field "Role.remark": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -207,11 +383,49 @@ func (_u *RoleUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(role.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.ParentID(); ok {
+		_spec.SetField(role.FieldParentID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedParentID(); ok {
+		_spec.AddField(role.FieldParentID, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.Code(); ok {
 		_spec.SetField(role.FieldCode, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(role.FieldName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DefaultRouter(); ok {
+		_spec.SetField(role.FieldDefaultRouter, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DataScope(); ok {
+		_spec.SetField(role.FieldDataScope, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.WarehouseIds(); ok {
+		_spec.SetField(role.FieldWarehouseIds, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedWarehouseIds(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, role.FieldWarehouseIds, value)
+		})
+	}
+	if _u.mutation.WarehouseIdsCleared() {
+		_spec.ClearField(role.FieldWarehouseIds, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.Sort(); ok {
+		_spec.SetField(role.FieldSort, field.TypeInt32, value)
+	}
+	if value, ok := _u.mutation.AddedSort(); ok {
+		_spec.AddField(role.FieldSort, field.TypeInt32, value)
+	}
+	if value, ok := _u.mutation.Status(); ok {
+		_spec.SetField(role.FieldStatus, field.TypeInt8, value)
+	}
+	if value, ok := _u.mutation.AddedStatus(); ok {
+		_spec.AddField(role.FieldStatus, field.TypeInt8, value)
+	}
+	if value, ok := _u.mutation.Remark(); ok {
+		_spec.SetField(role.FieldRemark, field.TypeString, value)
 	}
 	if _u.mutation.UsersCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -258,28 +472,28 @@ func (_u *RoleUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.PermissionsCleared() {
+	if _u.mutation.MenusCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
 			Inverse: false,
-			Table:   role.PermissionsTable,
-			Columns: role.PermissionsPrimaryKey,
+			Table:   role.MenusTable,
+			Columns: role.MenusPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(permission.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(menu.FieldID, field.TypeInt64),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedPermissionsIDs(); len(nodes) > 0 && !_u.mutation.PermissionsCleared() {
+	if nodes := _u.mutation.RemovedMenusIDs(); len(nodes) > 0 && !_u.mutation.MenusCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
 			Inverse: false,
-			Table:   role.PermissionsTable,
-			Columns: role.PermissionsPrimaryKey,
+			Table:   role.MenusTable,
+			Columns: role.MenusPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(permission.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(menu.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -287,15 +501,60 @@ func (_u *RoleUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.PermissionsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.MenusIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
 			Inverse: false,
-			Table:   role.PermissionsTable,
-			Columns: role.PermissionsPrimaryKey,
+			Table:   role.MenusTable,
+			Columns: role.MenusPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(permission.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(menu.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ApisCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   role.ApisTable,
+			Columns: role.ApisPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(api.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedApisIDs(); len(nodes) > 0 && !_u.mutation.ApisCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   role.ApisTable,
+			Columns: role.ApisPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(api.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ApisIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   role.ApisTable,
+			Columns: role.ApisPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(api.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -329,6 +588,27 @@ func (_u *RoleUpdateOne) SetUpdatedAt(v time.Time) *RoleUpdateOne {
 	return _u
 }
 
+// SetParentID sets the "parent_id" field.
+func (_u *RoleUpdateOne) SetParentID(v int64) *RoleUpdateOne {
+	_u.mutation.ResetParentID()
+	_u.mutation.SetParentID(v)
+	return _u
+}
+
+// SetNillableParentID sets the "parent_id" field if the given value is not nil.
+func (_u *RoleUpdateOne) SetNillableParentID(v *int64) *RoleUpdateOne {
+	if v != nil {
+		_u.SetParentID(*v)
+	}
+	return _u
+}
+
+// AddParentID adds value to the "parent_id" field.
+func (_u *RoleUpdateOne) AddParentID(v int64) *RoleUpdateOne {
+	_u.mutation.AddParentID(v)
+	return _u
+}
+
 // SetCode sets the "code" field.
 func (_u *RoleUpdateOne) SetCode(v string) *RoleUpdateOne {
 	_u.mutation.SetCode(v)
@@ -357,6 +637,108 @@ func (_u *RoleUpdateOne) SetNillableName(v *string) *RoleUpdateOne {
 	return _u
 }
 
+// SetDefaultRouter sets the "default_router" field.
+func (_u *RoleUpdateOne) SetDefaultRouter(v string) *RoleUpdateOne {
+	_u.mutation.SetDefaultRouter(v)
+	return _u
+}
+
+// SetNillableDefaultRouter sets the "default_router" field if the given value is not nil.
+func (_u *RoleUpdateOne) SetNillableDefaultRouter(v *string) *RoleUpdateOne {
+	if v != nil {
+		_u.SetDefaultRouter(*v)
+	}
+	return _u
+}
+
+// SetDataScope sets the "data_scope" field.
+func (_u *RoleUpdateOne) SetDataScope(v string) *RoleUpdateOne {
+	_u.mutation.SetDataScope(v)
+	return _u
+}
+
+// SetNillableDataScope sets the "data_scope" field if the given value is not nil.
+func (_u *RoleUpdateOne) SetNillableDataScope(v *string) *RoleUpdateOne {
+	if v != nil {
+		_u.SetDataScope(*v)
+	}
+	return _u
+}
+
+// SetWarehouseIds sets the "warehouse_ids" field.
+func (_u *RoleUpdateOne) SetWarehouseIds(v []int64) *RoleUpdateOne {
+	_u.mutation.SetWarehouseIds(v)
+	return _u
+}
+
+// AppendWarehouseIds appends value to the "warehouse_ids" field.
+func (_u *RoleUpdateOne) AppendWarehouseIds(v []int64) *RoleUpdateOne {
+	_u.mutation.AppendWarehouseIds(v)
+	return _u
+}
+
+// ClearWarehouseIds clears the value of the "warehouse_ids" field.
+func (_u *RoleUpdateOne) ClearWarehouseIds() *RoleUpdateOne {
+	_u.mutation.ClearWarehouseIds()
+	return _u
+}
+
+// SetSort sets the "sort" field.
+func (_u *RoleUpdateOne) SetSort(v int32) *RoleUpdateOne {
+	_u.mutation.ResetSort()
+	_u.mutation.SetSort(v)
+	return _u
+}
+
+// SetNillableSort sets the "sort" field if the given value is not nil.
+func (_u *RoleUpdateOne) SetNillableSort(v *int32) *RoleUpdateOne {
+	if v != nil {
+		_u.SetSort(*v)
+	}
+	return _u
+}
+
+// AddSort adds value to the "sort" field.
+func (_u *RoleUpdateOne) AddSort(v int32) *RoleUpdateOne {
+	_u.mutation.AddSort(v)
+	return _u
+}
+
+// SetStatus sets the "status" field.
+func (_u *RoleUpdateOne) SetStatus(v int8) *RoleUpdateOne {
+	_u.mutation.ResetStatus()
+	_u.mutation.SetStatus(v)
+	return _u
+}
+
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (_u *RoleUpdateOne) SetNillableStatus(v *int8) *RoleUpdateOne {
+	if v != nil {
+		_u.SetStatus(*v)
+	}
+	return _u
+}
+
+// AddStatus adds value to the "status" field.
+func (_u *RoleUpdateOne) AddStatus(v int8) *RoleUpdateOne {
+	_u.mutation.AddStatus(v)
+	return _u
+}
+
+// SetRemark sets the "remark" field.
+func (_u *RoleUpdateOne) SetRemark(v string) *RoleUpdateOne {
+	_u.mutation.SetRemark(v)
+	return _u
+}
+
+// SetNillableRemark sets the "remark" field if the given value is not nil.
+func (_u *RoleUpdateOne) SetNillableRemark(v *string) *RoleUpdateOne {
+	if v != nil {
+		_u.SetRemark(*v)
+	}
+	return _u
+}
+
 // AddUserIDs adds the "users" edge to the User entity by IDs.
 func (_u *RoleUpdateOne) AddUserIDs(ids ...int64) *RoleUpdateOne {
 	_u.mutation.AddUserIDs(ids...)
@@ -372,19 +754,34 @@ func (_u *RoleUpdateOne) AddUsers(v ...*User) *RoleUpdateOne {
 	return _u.AddUserIDs(ids...)
 }
 
-// AddPermissionIDs adds the "permissions" edge to the Permission entity by IDs.
-func (_u *RoleUpdateOne) AddPermissionIDs(ids ...int64) *RoleUpdateOne {
-	_u.mutation.AddPermissionIDs(ids...)
+// AddMenuIDs adds the "menus" edge to the Menu entity by IDs.
+func (_u *RoleUpdateOne) AddMenuIDs(ids ...int64) *RoleUpdateOne {
+	_u.mutation.AddMenuIDs(ids...)
 	return _u
 }
 
-// AddPermissions adds the "permissions" edges to the Permission entity.
-func (_u *RoleUpdateOne) AddPermissions(v ...*Permission) *RoleUpdateOne {
+// AddMenus adds the "menus" edges to the Menu entity.
+func (_u *RoleUpdateOne) AddMenus(v ...*Menu) *RoleUpdateOne {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddPermissionIDs(ids...)
+	return _u.AddMenuIDs(ids...)
+}
+
+// AddAPIIDs adds the "apis" edge to the Api entity by IDs.
+func (_u *RoleUpdateOne) AddAPIIDs(ids ...int64) *RoleUpdateOne {
+	_u.mutation.AddAPIIDs(ids...)
+	return _u
+}
+
+// AddApis adds the "apis" edges to the Api entity.
+func (_u *RoleUpdateOne) AddApis(v ...*Api) *RoleUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddAPIIDs(ids...)
 }
 
 // Mutation returns the RoleMutation object of the builder.
@@ -413,25 +810,46 @@ func (_u *RoleUpdateOne) RemoveUsers(v ...*User) *RoleUpdateOne {
 	return _u.RemoveUserIDs(ids...)
 }
 
-// ClearPermissions clears all "permissions" edges to the Permission entity.
-func (_u *RoleUpdateOne) ClearPermissions() *RoleUpdateOne {
-	_u.mutation.ClearPermissions()
+// ClearMenus clears all "menus" edges to the Menu entity.
+func (_u *RoleUpdateOne) ClearMenus() *RoleUpdateOne {
+	_u.mutation.ClearMenus()
 	return _u
 }
 
-// RemovePermissionIDs removes the "permissions" edge to Permission entities by IDs.
-func (_u *RoleUpdateOne) RemovePermissionIDs(ids ...int64) *RoleUpdateOne {
-	_u.mutation.RemovePermissionIDs(ids...)
+// RemoveMenuIDs removes the "menus" edge to Menu entities by IDs.
+func (_u *RoleUpdateOne) RemoveMenuIDs(ids ...int64) *RoleUpdateOne {
+	_u.mutation.RemoveMenuIDs(ids...)
 	return _u
 }
 
-// RemovePermissions removes "permissions" edges to Permission entities.
-func (_u *RoleUpdateOne) RemovePermissions(v ...*Permission) *RoleUpdateOne {
+// RemoveMenus removes "menus" edges to Menu entities.
+func (_u *RoleUpdateOne) RemoveMenus(v ...*Menu) *RoleUpdateOne {
 	ids := make([]int64, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemovePermissionIDs(ids...)
+	return _u.RemoveMenuIDs(ids...)
+}
+
+// ClearApis clears all "apis" edges to the Api entity.
+func (_u *RoleUpdateOne) ClearApis() *RoleUpdateOne {
+	_u.mutation.ClearApis()
+	return _u
+}
+
+// RemoveAPIIDs removes the "apis" edge to Api entities by IDs.
+func (_u *RoleUpdateOne) RemoveAPIIDs(ids ...int64) *RoleUpdateOne {
+	_u.mutation.RemoveAPIIDs(ids...)
+	return _u
+}
+
+// RemoveApis removes "apis" edges to Api entities.
+func (_u *RoleUpdateOne) RemoveApis(v ...*Api) *RoleUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveAPIIDs(ids...)
 }
 
 // Where appends a list predicates to the RoleUpdate builder.
@@ -495,6 +913,21 @@ func (_u *RoleUpdateOne) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Role.name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DefaultRouter(); ok {
+		if err := role.DefaultRouterValidator(v); err != nil {
+			return &ValidationError{Name: "default_router", err: fmt.Errorf(`ent: validator failed for field "Role.default_router": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DataScope(); ok {
+		if err := role.DataScopeValidator(v); err != nil {
+			return &ValidationError{Name: "data_scope", err: fmt.Errorf(`ent: validator failed for field "Role.data_scope": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Remark(); ok {
+		if err := role.RemarkValidator(v); err != nil {
+			return &ValidationError{Name: "remark", err: fmt.Errorf(`ent: validator failed for field "Role.remark": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -530,11 +963,49 @@ func (_u *RoleUpdateOne) sqlSave(ctx context.Context) (_node *Role, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(role.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.ParentID(); ok {
+		_spec.SetField(role.FieldParentID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedParentID(); ok {
+		_spec.AddField(role.FieldParentID, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.Code(); ok {
 		_spec.SetField(role.FieldCode, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(role.FieldName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DefaultRouter(); ok {
+		_spec.SetField(role.FieldDefaultRouter, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DataScope(); ok {
+		_spec.SetField(role.FieldDataScope, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.WarehouseIds(); ok {
+		_spec.SetField(role.FieldWarehouseIds, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedWarehouseIds(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, role.FieldWarehouseIds, value)
+		})
+	}
+	if _u.mutation.WarehouseIdsCleared() {
+		_spec.ClearField(role.FieldWarehouseIds, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.Sort(); ok {
+		_spec.SetField(role.FieldSort, field.TypeInt32, value)
+	}
+	if value, ok := _u.mutation.AddedSort(); ok {
+		_spec.AddField(role.FieldSort, field.TypeInt32, value)
+	}
+	if value, ok := _u.mutation.Status(); ok {
+		_spec.SetField(role.FieldStatus, field.TypeInt8, value)
+	}
+	if value, ok := _u.mutation.AddedStatus(); ok {
+		_spec.AddField(role.FieldStatus, field.TypeInt8, value)
+	}
+	if value, ok := _u.mutation.Remark(); ok {
+		_spec.SetField(role.FieldRemark, field.TypeString, value)
 	}
 	if _u.mutation.UsersCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -581,28 +1052,28 @@ func (_u *RoleUpdateOne) sqlSave(ctx context.Context) (_node *Role, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.PermissionsCleared() {
+	if _u.mutation.MenusCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
 			Inverse: false,
-			Table:   role.PermissionsTable,
-			Columns: role.PermissionsPrimaryKey,
+			Table:   role.MenusTable,
+			Columns: role.MenusPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(permission.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(menu.FieldID, field.TypeInt64),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedPermissionsIDs(); len(nodes) > 0 && !_u.mutation.PermissionsCleared() {
+	if nodes := _u.mutation.RemovedMenusIDs(); len(nodes) > 0 && !_u.mutation.MenusCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
 			Inverse: false,
-			Table:   role.PermissionsTable,
-			Columns: role.PermissionsPrimaryKey,
+			Table:   role.MenusTable,
+			Columns: role.MenusPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(permission.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(menu.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -610,15 +1081,60 @@ func (_u *RoleUpdateOne) sqlSave(ctx context.Context) (_node *Role, err error) {
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.PermissionsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.MenusIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
 			Inverse: false,
-			Table:   role.PermissionsTable,
-			Columns: role.PermissionsPrimaryKey,
+			Table:   role.MenusTable,
+			Columns: role.MenusPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(permission.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(menu.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ApisCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   role.ApisTable,
+			Columns: role.ApisPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(api.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedApisIDs(); len(nodes) > 0 && !_u.mutation.ApisCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   role.ApisTable,
+			Columns: role.ApisPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(api.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ApisIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   role.ApisTable,
+			Columns: role.ApisPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(api.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

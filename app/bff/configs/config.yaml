@@ -2,11 +2,62 @@ server:
   http:
     addr: 0.0.0.0:8000
     timeout: 3s
+    # 仅在前端挂有可信 Nginx/Ingress/ALB 且强制覆写 X-Forwarded-For 时设为 true
+    # 默认 false 直取 TCP RemoteAddr，彻底杜绝恶意伪造请求头绕过按 IP 限流
+    trust_proxy: false
+  cors:
+    enabled: true
+    allow_origins:
+      - "*"
+    allow_methods:
+      - GET
+      - POST
+      - PUT
+      - PATCH
+      - DELETE
+      - OPTIONS
+    allow_headers:
+      - Content-Type
+      - Authorization
+      - X-Requested-With
+
+data:
+  redis:
+    # 开启后可在 Nacos 中将任意限流规则设为 mode: "redis" 启用集群级分布式限流
+    # 即使关闭或 Redis 临时不可达，限流引擎也会自动降级为 local 单机内存令牌桶
+    enabled: true
+    addr: ${REDIS_ADDR:127.0.0.1:6379}
+    password: ${REDIS_PASSWORD:}
+    db: 0
+    read_timeout: 0.2s
+    write_timeout: 0.2s
+
 registry:
   nacos:
-    addr: 127.0.0.1
+    addr: ${NACOS_ADDR:127.0.0.1}
     port: 8848
-    namespace_id: "kratos"       # 如果使用默认 public 命名空间，留空 ""
+    namespace_id: "kratos"
     group: "DEFAULT_GROUP"
+    dynamic_data_id: "bff-dynamic.yaml"
+    timeout_ms: 5000
+    log_dir: "/tmp/nacos/log"
+    cache_dir: "/tmp/nacos/cache"
+    log_level: "warn"
+
+clients:
+  iam:
+    service_name: "wms.iam"
+    timeout: 2s
+
 auth:
-  jwt_secret: "wms-dev-jwt-secret-change-in-prod"
+  jwt_secret: ${JWT_SECRET:wms-dev-jwt-secret-change-in-prod}
+
+observability:
+  enabled: true
+  otlp_endpoint: ${OTLP_ENDPOINT:127.0.0.1:4317}
+  sample_ratio: 1.0
+
+log:
+  level: "info"
+  format: "text"
+  add_source: true

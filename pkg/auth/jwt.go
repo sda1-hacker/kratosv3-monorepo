@@ -14,13 +14,13 @@ const (
 	TokenTypeRefresh = "refresh"
 )
 
-// CustomClaims JWT 载荷（同时支持双 Token 与 Redis 版本号秒踢）
+// CustomClaims JWT 载荷结构（同时承载用户基础身份、双 Token 类型与 Redis 秒踢版本号）
 type CustomClaims struct {
-	UserID       int64    `json:"user_id"`
-	Username     string   `json:"username"`
-	Roles        []string `json:"roles"`
-	TokenVersion int64    `json:"ver"`        // 与 Redis iam:user:ver:{uid} 比对，实现秒踢/退出失效
-	TokenType    string   `json:"token_type"` // "access" 或 "refresh"
+	UserID       int64    `json:"user_id"`    // 用户主键 ID
+	Username     string   `json:"username"`   // 登录用户名
+	Roles        []string `json:"roles"`      // 签发时的角色编码快照（仅作展示，真实鉴权以 IAM 实时角色为准）
+	TokenVersion int64    `json:"ver"`        // Token 版本号，与 Redis iam:user:ver:{uid} 比对实现秒踢/退出失效
+	TokenType    string   `json:"token_type"` // 令牌类型："access"（业务访问）或 "refresh"（仅换新令牌）
 	golangjwt.RegisteredClaims
 }
 
