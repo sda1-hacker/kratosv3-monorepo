@@ -1,0 +1,217 @@
+/* ============================================================================
+ * Arco Design Vue × Kami 温润书卷风深度主题定制
+ *   1. 将 Arco 主色统一映射为 Kami 墨蓝 #1B365D (rgb 27, 54, 93)
+ *   2. 将背景/填充/边框替换为暖调羊皮纸与象牙白层级，剔除冷蓝灰
+ *   3. 表格遵循 Kami 编辑排版规范：仅保留极细水平分隔线，无竖向网格与重底色表头
+ * ============================================================================ */
+
+body {
+  /* Arco Primary -> Kami 墨蓝阶梯 */
+  --primary-1: 238, 242, 247; /* #EEF2F7 */
+  --primary-2: 228, 236, 245; /* #E4ECF5 */
+  --primary-3: 185, 204, 224;
+  --primary-4: 112, 146, 184;
+  --primary-5: 45, 90, 138;   /* #2D5A8A */
+  --primary-6: 27, 54, 93;    /* #1B365D */
+  --primary-7: 19, 39, 68;    /* #132744 */
+
+  --arcoblue-1: 238, 242, 247;
+  --arcoblue-2: 228, 236, 245;
+  --arcoblue-5: 45, 90, 138;
+  --arcoblue-6: 27, 54, 93;
+  --arcoblue-7: 19, 39, 68;
+
+  /* 语义色低饱和度微调 */
+  --green-6: 47, 107, 79;
+  --orange-6: 143, 91, 30;
+  --red-6: 155, 53, 53;
+
+  /* 暖色表面与文字映射 */
+  --color-bg-1: #faf9f5;
+  --color-bg-2: #faf9f5;
+  --color-bg-3: #f5f4ed;
+  --color-bg-4: #f0eee6;
+  --color-bg-5: #faf9f5;
+  --color-bg-popup: #faf9f5;
+  --color-bg-white: #faf9f5;
+
+  --color-fill-1: #faf9f5;
+  --color-fill-2: #f0eee6;
+  --color-fill-3: #e8e6dc;
+  --color-fill-4: #dbd8cc;
+
+  --color-text-1: #141413;
+  --color-text-2: #3d3d3a;
+  --color-text-3: #504e49;
+  --color-text-4: #6b6a64;
+
+  --color-border: #e8e6dc;
+  --color-border-1: #e5e3d8;
+  --color-border-2: #e8e6dc;
+  --color-border-3: #d6d3c7;
+  --color-border-4: #bfbcb0;
+
+  --border-radius-small: 4px;
+  --border-radius-medium: 8px;
+  --border-radius-large: 10px;
+}
+
+/* 按钮圆角与温和过渡 */
+.arco-btn {
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.arco-btn-secondary {
+  background-color: var(--kami-code-bg);
+  color: var(--kami-ink-secondary);
+}
+
+.arco-btn-secondary:hover {
+  background-color: var(--kami-sand);
+  color: var(--kami-ink);
+}
+
+/* 输入框与选择器暖色底面 */
+.arco-input-wrapper,
+.arco-select-view-single,
+.arco-select-view-multiple,
+.arco-textarea-wrapper,
+.arco-input-number {
+  background-color: #ffffff;
+  border-color: var(--kami-border);
+  border-radius: 6px;
+}
+
+.arco-input-wrapper:hover,
+.arco-select-view-single:hover,
+.arco-select-view-multiple:hover {
+  background-color: #ffffff;
+  border-color: #ccc8ba;
+}
+
+.arco-input-wrapper.arco-input-focus,
+.arco-select-view-single.arco-select-view-focus,
+.arco-select-view-multiple.arco-select-view-focus {
+  background-color: #ffffff;
+  border-color: var(--kami-brand);
+}
+
+/* ============================================================================
+ * Kami 表格编辑规范：极细水平分隔线、无竖线网格、无重底色表头、充足行内呼吸感
+ * ============================================================================ */
+.arco-table-container {
+  border: none !important;
+  border-radius: 0;
+}
+
+.arco-table-th {
+  background-color: transparent !important;
+  color: var(--kami-ink-secondary) !important;
+  font-weight: 500 !important;
+  font-size: 13px;
+  border-bottom: 1.5px solid var(--kami-border) !important;
+  border-right: none !important;
+}
+
+.arco-table-td {
+  background-color: transparent !important;
+  color: var(--kami-ink);
+  border-bottom: 1px solid var(--kami-border-soft) !important;
+  border-right: none !important;
+}
+
+.arco-table-tr:hover .arco-table-td {
+  background-color: #f3f1e9 !important;
+}
+
+.arco-table-cell {
+  padding: 12px 14px !important;
+}
+
+/* 左侧菜单栏：静谧纸面 + 墨蓝选中态 */
+.arco-menu-light {
+  background-color: transparent;
+}
+
+.arco-menu-light .arco-menu-item,
+.arco-menu-light .arco-menu-inline-header {
+  background-color: transparent;
+  color: var(--kami-ink-secondary);
+  border-radius: 6px;
+  margin: 2px 0;
+  font-size: 13.5px;
+}
+
+.arco-menu-light .arco-menu-item:hover,
+.arco-menu-light .arco-menu-inline-header:hover {
+  background-color: var(--kami-code-bg);
+  color: var(--kami-ink);
+}
+
+.arco-menu-light .arco-menu-item.arco-menu-selected,
+.arco-menu-light .arco-menu-item.arco-menu-selected:hover {
+  background-color: var(--kami-tag-bg);
+  color: var(--kami-brand);
+  font-weight: 500;
+}
+
+.arco-menu-light .arco-menu-selected .arco-icon {
+  color: var(--kami-brand);
+}
+
+/* 弹窗 & 抽屉纸面感 */
+.arco-modal {
+  background-color: var(--kami-ivory);
+  border: 1px solid var(--kami-border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(20, 20, 19, 0.08);
+}
+
+.arco-modal-header,
+.arco-drawer-header {
+  border-bottom: 1px solid var(--kami-border);
+}
+
+.arco-modal-title,
+.arco-drawer-title {
+  font-family: var(--kami-serif);
+  font-weight: 500;
+  color: var(--kami-ink);
+}
+
+.arco-modal-footer,
+.arco-drawer-footer {
+  border-top: 1px solid var(--kami-border);
+}
+
+.arco-drawer {
+  background-color: var(--kami-ivory);
+}
+
+/* Tabs 墨蓝极简指示器 */
+.arco-tabs-nav::before {
+  background-color: var(--kami-border);
+}
+
+.arco-tabs-tab-active {
+  color: var(--kami-brand);
+  font-weight: 500;
+}
+
+.arco-tabs-nav-ink {
+  background-color: var(--kami-brand);
+}
+
+/* 树形选择器与权限树 */
+.arco-tree-node:hover {
+  background-color: var(--kami-code-bg);
+  border-radius: 4px;
+}
+
+/* 消息提示保持温润清晰 */
+.arco-message {
+  background-color: var(--kami-ivory);
+  border: 1px solid var(--kami-border);
+  box-shadow: 0 6px 20px rgba(20, 20, 19, 0.08);
+}

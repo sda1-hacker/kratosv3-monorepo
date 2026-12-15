@@ -1,0 +1,250 @@
+/* ============================================================================
+ * Kami · 紙 设计令牌（严格遵循 Kami 视觉不变量）
+ *   - 温润羊皮纸底色 #f5f4ed / 象牙白静谧容器 #faf9f5
+ *   - 唯一主强调色：墨蓝 #1B365D（≤ 5% 面积克制点缀）
+ *   - 暖灰文字层级（带黄褐底调，绝不使用冷蓝灰）
+ *   - 中文衬线标题字重锁定 500，无斜体、无多余装饰线与重阴影
+ * ============================================================================ */
+
+:root {
+  /* 纸面与容器层级 */
+  --kami-parchment: #f5f4ed;
+  --kami-ivory: #faf9f5;
+  --kami-code-bg: #f0eee6;
+  --kami-sand: #e8e6dc;
+  --kami-dark-surface: #30302e;
+  --kami-deep-dark: #141413;
+
+  /* 墨蓝主色系（Solid Hex，禁用 rgba 叠色） */
+  --kami-brand: #1b365d;
+  --kami-brand-hover: #2d5a8a;
+  --kami-brand-active: #132744;
+  --kami-quiet-fill: #eef2f7;
+  --kami-tag-bg: #e4ecf5;
+
+  /* 暖灰文字层级 */
+  --kami-ink: #141413;
+  --kami-ink-secondary: #3d3d3a;
+  --kami-olive: #504e49;
+  --kami-stone: #6b6a64;
+
+  /* 极细分隔线 */
+  --kami-border: #e8e6dc;
+  --kami-border-soft: #e5e3d8;
+
+  /* 克制的语义功能色（低饱和度温润调性） */
+  --kami-success: #2f6b4f;
+  --kami-success-bg: #e7f2ec;
+  --kami-warning: #8f5b1e;
+  --kami-warning-bg: #f6ede0;
+  --kami-danger: #9b3535;
+  --kami-danger-bg: #f7e8e8;
+
+  /* 字体栈 */
+  --kami-serif: "TsangerJinKai02", "Source Han Serif SC", "Noto Serif CJK SC",
+    "Songti SC", "STSong", Georgia, serif;
+  --kami-ui: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
+    -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --kami-mono: "JetBrains Mono", "SF Mono", "Fira Code", Consolas,
+    "Source Han Serif SC", monospace;
+
+  /* 尺寸与圆角 */
+  --kami-radius-sm: 4px;
+  --kami-radius-md: 8px;
+  --kami-radius-pill: 999px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--kami-parchment);
+  color: var(--kami-ink);
+  font-family: var(--kami-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 衬线标题层级（字重锁定 500，不加粗、不加装饰线） */
+.kami-display,
+.kami-h1,
+.kami-h2,
+.kami-h3 {
+  font-family: var(--kami-serif);
+  font-weight: 500;
+  color: var(--kami-ink);
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+
+.kami-display {
+  font-size: 32px;
+  line-height: 1.15;
+}
+
+.kami-h1 {
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.kami-h2 {
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.kami-h3 {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.kami-subtext {
+  color: var(--kami-olive);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.kami-meta {
+  color: var(--kami-stone);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* 静谧象牙白卡片容器（克制留白与极细边框，无重阴影） */
+.kami-panel {
+  background: var(--kami-ivory);
+  border: 1px solid var(--kami-border);
+  border-radius: var(--kami-radius-md);
+  padding: 20px 24px;
+}
+
+.kami-panel-compact {
+  background: var(--kami-ivory);
+  border: 1px solid var(--kami-border);
+  border-radius: var(--kami-radius-md);
+  padding: 16px 20px;
+}
+
+/* 页面标准顶部标题区（排版驱动层级，无装饰短线） */
+.kami-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kami-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 4px;
+}
+
+.kami-page-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kami-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* 筛选条与操作区 */
+.kami-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.kami-filter-inputs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* 等宽代码/标识胶囊（实色 #f0eee6，无边框噪点） */
+.kami-code {
+  display: inline-block;
+  font-family: var(--kami-mono);
+  font-size: 12px;
+  color: var(--kami-ink-secondary);
+  background: var(--kami-code-bg);
+  padding: 2px 7px;
+  border-radius: var(--kami-radius-sm);
+  line-height: 1.45;
+  word-break: break-all;
+}
+
+.kami-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--kami-tag-bg);
+  color: var(--kami-brand);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: var(--kami-radius-sm);
+  line-height: 1.4;
+}
+
+.kami-tag-neutral {
+  background: var(--kami-code-bg);
+  color: var(--kami-olive);
+}
+
+.kami-tag-success {
+  background: var(--kami-success-bg);
+  color: var(--kami-success);
+}
+
+.kami-tag-warning {
+  background: var(--kami-warning-bg);
+  color: var(--kami-warning);
+}
+
+.kami-tag-danger {
+  background: var(--kami-danger-bg);
+  color: var(--kami-danger);
+}
+
+.kami-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 温润滚动条 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d8d5c9;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #bfbcb0;
+}
