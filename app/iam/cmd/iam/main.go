@@ -1,8 +1,12 @@
 package main
 
 import (
+	"context"
 	"flag"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"kratosv3-monorepo/pkg/otelx"
 	"log/slog"
+	"net/http"
 	"os"
 
 	"kratosv3-monorepo/app/iam/internal/conf"
@@ -83,6 +87,20 @@ func main() {
 		slog.String("service.version", Version),
 	)
 	log.SetDefault(logger)
+
+	// 引入 otelx
+	cleanupOtel, err := otelx.Init(context.Background(), Name, Version, "127.0.0.1:4317", logger)
+	if err != nil {
+		panic(err)
+	}
+	defer cleanupOtel()
+
+	// 暴露 Prometheus 抓取端口 :9100/metrics
+	go func() {
+		mux := http.NewServeMux()
+		mux.Handle("/metrics", promhttp.Handler())
+		_ = http.ListenAndServe(":9100", mux)
+	}()
 
 	app, cleanup, err := wireApp(bc.Server, bc.Data, bc.Registry, bc.Auth, logger)
 	if err != nil {

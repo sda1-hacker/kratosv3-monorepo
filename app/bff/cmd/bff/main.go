@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"flag"
+	"kratosv3-monorepo/pkg/otelx"
 	"log/slog"
 	"os"
 
@@ -62,6 +64,14 @@ func main() {
 		slog.String("service.version", Version),
 	)
 	log.SetDefault(logger)
+
+	// 引入 "context" 和 "kratosv3-monorepo/pkg/otelx"
+	cleanupOtel, err := otelx.Init(context.Background(), Name, Version, "127.0.0.1:4317", logger)
+	if err != nil {
+		panic(err)
+	}
+	defer cleanupOtel()
+
 	c := config.New(
 		config.WithSource(
 			file.NewSource(flagconf),

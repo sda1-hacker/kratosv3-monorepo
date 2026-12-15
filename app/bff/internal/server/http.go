@@ -2,8 +2,11 @@ package server
 
 import (
 	"context"
+	"github.com/go-kratos/kratos/contrib/otel/v3/tracing"
 	"github.com/go-kratos/kratos/v3/middleware/ratelimit"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	middleware2 "kratosv3-monorepo/pkg/middleware"
+	"kratosv3-monorepo/pkg/otelx"
 
 	bffv1 "kratosv3-monorepo/api/bff/v1"
 	iamv1 "kratosv3-monorepo/api/iam/v1"
@@ -127,6 +130,8 @@ func NewHTTPServer(
 	var opts = []http.ServerOption{
 		http.Middleware(
 			recovery.Recovery(),
+			tracing.Server(),                         // 入口生成/接收 TraceID
+			otelx.ServerMetricsMiddleware("wms.bff"), //  统计 HTTP QPS / 状态码 / 延迟直方图
 			// 1. 全站 BBR 自适应过载保护（防整机 CPU 打满崩溃）
 			ratelimit.Server(),
 			// 2. 登录 & 注册敏感接口精确限流：每秒 2 次、突发最多 3 次（防暴力破解 + 方便本地实测 429！）
@@ -160,5 +165,6 @@ func NewHTTPServer(
 
 	srv := http.NewServer(opts...)
 	bffv1.RegisterAuthServiceHTTPServer(srv, authSvc)
+	srv.Handle("/metrics", promhttp.Handler()) // 暴露 Prometheus /metrics 端点
 	return srv
 }
