@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package api.bff.v1;
+
+import "google/api/annotations.proto";
+import "todo/v1/todo.proto";
+
+option go_package = "kratosv3-monorepo/api/bff/v1;v1";
+
+// TodoService 对外 HTTP REST 网关映射（由 app/bff 聚合转发至 app/todo gRPC 服务）
+service TodoService {
+  rpc ListTodos (api.todo.v1.ListTodosRequest) returns (api.todo.v1.ListTodosReply) {
+    option (google.api.http) = {
+      get: "/v1/todos"
+    };
+  }
+
+  rpc GetTodo (api.todo.v1.GetTodoRequest) returns (api.todo.v1.TodoInfo) {
+    option (google.api.http) = {
+      get: "/v1/todos/{id}"
+    };
+  }
+
+  rpc CreateTodo (api.todo.v1.CreateTodoRequest) returns (api.todo.v1.TodoInfo) {
+    option (google.api.http) = {
+      post: "/v1/todos"
+      body: "*"
+    };
+  }
+
+  rpc UpdateTodo (api.todo.v1.UpdateTodoRequest) returns (api.todo.v1.TodoInfo) {
+    option (google.api.http) = {
+      put: "/v1/todos/{id}"
+      body: "*"
+    };
+  }
+
+  rpc DeleteTodo (api.todo.v1.DeleteTodoRequest) returns (api.todo.v1.EmptyReply) {
+    option (google.api.http) = {
+      delete: "/v1/todos/{id}"
+    };
+  }
+}

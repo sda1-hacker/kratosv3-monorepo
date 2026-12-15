@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	stdhttp "net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -75,5 +77,24 @@ func TestAccessLogMiddlewareNoPasswordLeak(t *testing.T) {
 	}
 	if !strings.Contains(logged, "/api.bff.v1.AuthService/Login") {
 		t.Fatalf("expected operation in access log, got %s", logged)
+	}
+}
+
+func TestCORSFilterExposesTraceIDHeader(t *testing.T) {
+	filter := CORSFilter(CORSOptions{
+		Enabled:      true,
+		AllowOrigins: []string{"https://wms.example.com"},
+	})
+	handler := filter(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
+		w.WriteHeader(stdhttp.StatusOK)
+	}))
+
+	req := httptest.NewRequest(stdhttp.MethodGet, "/v1/users/me", nil)
+	req.Header.Set("Origin", "https://wms.example.com")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+
+	if got := rec.Header().Get("Access-Control-Expose-Headers"); !strings.Contains(got, HeaderTraceID) {
+		t.Fatalf("expected Access-Control-Expose-Headers to contain %s, got %q", HeaderTraceID, got)
 	}
 }

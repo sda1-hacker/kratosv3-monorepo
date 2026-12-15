@@ -35,9 +35,17 @@ func wireApp(confServer *conf.Server, registry *conf.Registry, clients *conf.Cli
 	}
 	readyChecker := data.NewReadyChecker(clients, discovery, client)
 	authService := service.NewAuthService(iamServiceClient)
-	httpServer := server.NewHTTPServer(confServer, auth, arg, rateLimitManager, iamServiceClient, readyChecker, authService, logger)
+	todoServiceClient, cleanup3, err := data.NewTodoClient(clients, discovery, logger)
+	if err != nil {
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	todoService := service.NewTodoService(todoServiceClient)
+	httpServer := server.NewHTTPServer(confServer, auth, arg, rateLimitManager, iamServiceClient, readyChecker, authService, todoService, logger)
 	app := newApp(logger, httpServer)
 	return app, func() {
+		cleanup3()
 		cleanup2()
 		cleanup()
 	}, nil

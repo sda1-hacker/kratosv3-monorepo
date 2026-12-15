@@ -7,6 +7,7 @@ import (
 	"time"
 
 	iamv1 "kratosv3-monorepo/api/iam/v1"
+	todov1 "kratosv3-monorepo/api/todo/v1"
 	"kratosv3-monorepo/app/bff/internal/conf"
 	pkgreg "kratosv3-monorepo/pkg/registry"
 
@@ -15,9 +16,9 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// ProviderSet 提供 BFF 外部依赖（Nacos 服务发现 + IAM gRPC 客户端 + 真实就绪探针）
+// ProviderSet 提供 BFF 外部依赖（Nacos 服务发现 + 下游 gRPC 客户端 + 真实就绪探针）
 // 数据源来自于外部的 gRPC 微服务，按 Kratos 整洁架构归属 data 层
-var ProviderSet = wire.NewSet(NewDiscovery, NewIamClient, NewReadyChecker)
+var ProviderSet = wire.NewSet(NewDiscovery, NewIamClient, NewTodoClient, NewReadyChecker)
 
 // ReadyChecker K8s 就绪探针函数（/readyz 调用，实时检查上游 IAM 可用实例与可选 Redis 状态）
 type ReadyChecker func(context.Context) error
@@ -55,6 +56,27 @@ func NewIamClient(c *conf.Clients, d kregistry.Discovery, logger *slog.Logger) (
 		return nil, nil, err
 	}
 	return iamv1.NewIamServiceClient(conn), cleanup, nil
+}
+
+// NewTodoClient 通过 Nacos 服务发现 + P2C 负载均衡创建 Todo 模板服务 gRPC 客户端
+// （后续接入新微服务如 inventory 时，直接复制本方法替换 serviceName 与 proto 客户端即可）
+func NewTodoClient(c *conf.Clients, d kregistry.Discovery, logger *slog.Logger) (todov1.TodoServiceClient, func(), error) {
+	todoCfg := c.GetTodo()
+	serviceName := todoCfg.GetServiceName()
+	if serviceName == "" {
+		serviceName = "wms.todo"
+	}
+	conn, cleanup, err := pkgreg.DialGRPC(
+		context.Background(),
+		serviceName,
+		todoCfg.GetTimeout().AsDuration(),
+		d,
+		logger,
+	)
+	if err != nil {
+		return nil, nil, err
+	}
+	return todov1.NewTodoServiceClient(conn), cleanup, nil
 }
 
 // NewReadyChecker 构造 BFF /readyz 真实就绪检测：确认 Nacos 中存在健康的 IAM 实例（且若启用了 Redis 则探测连通性）

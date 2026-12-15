@@ -1,0 +1,62 @@
+syntax = "proto3";
+package kratos.api;
+
+option go_package = "kratosv3-monorepo/app/todo/internal/conf;conf";
+
+import "google/protobuf/duration.proto";
+
+message Bootstrap {
+  Server server = 1;
+  Data data = 2;
+  Registry registry = 3;
+  Observability observability = 4;
+  Log log = 5;
+}
+
+message Server {
+  message GRPC {
+    string network = 1;
+    string addr = 2;
+    google.protobuf.Duration timeout = 3;
+  }
+  GRPC grpc = 1;
+}
+
+message Data {
+  message Database {
+    string driver = 1;
+    string source = 2;
+    bool debug = 3;
+    int32 max_idle_conns = 4;
+    int32 max_open_conns = 5;
+    google.protobuf.Duration conn_max_lifetime = 6;
+  }
+  Database database = 1;
+}
+
+message Registry {
+  message Nacos {
+    string addr = 1;
+    uint64 port = 2;
+    string namespace_id = 3;
+    string group = 4;
+    uint64 timeout_ms = 5;
+    string log_dir = 6;
+    string cache_dir = 7;
+    string log_level = 8;
+  }
+  Nacos nacos = 1;
+}
+
+message Observability {
+  bool enabled = 1;
+  string otlp_endpoint = 2;
+  double sample_ratio = 3;
+  string metrics_addr = 4;
+}
+
+message Log {
+  string level = 1;
+  string format = 2;
+  bool add_source = 3;
+}

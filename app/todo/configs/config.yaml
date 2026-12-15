@@ -1,0 +1,36 @@
+server:
+  grpc:
+    addr: 0.0.0.0:9002
+    timeout: 2s
+
+data:
+  database:
+    # 生产规范：建表 SQL 统一由 deploy/sql/003_todo_schema.sql 管理，服务启动期不执行 DDL
+    driver: mysql
+    source: ${DATABASE_SOURCE:root:123456@tcp(127.0.0.1:3306)/kratos_wms?charset=utf8mb4&parseTime=True&loc=Local}
+    debug: false
+    max_idle_conns: 10
+    max_open_conns: 50
+    conn_max_lifetime: 3600s
+
+registry:
+  nacos:
+    addr: ${NACOS_ADDR:127.0.0.1}
+    port: 8848
+    namespace_id: "kratos"
+    group: "DEFAULT_GROUP"
+    timeout_ms: 5000
+    log_dir: "/tmp/nacos/log"
+    cache_dir: "/tmp/nacos/cache"
+    log_level: "warn"
+
+observability:
+  enabled: true
+  otlp_endpoint: ${OTLP_ENDPOINT:127.0.0.1:4317}
+  sample_ratio: 1.0
+  metrics_addr: ":9102"
+
+log:
+  level: "info"
+  format: "text"
+  add_source: true

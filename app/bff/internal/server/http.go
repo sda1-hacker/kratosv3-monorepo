@@ -249,6 +249,7 @@ func NewHTTPServer(
 	iamClient iamv1.IamServiceClient,
 	readyCheck data.ReadyChecker,
 	authSvc *service.AuthService,
+	todoSvc *service.TodoService,
 	logger *slog.Logger,
 ) *khttp.Server {
 	jwtMiddleware := kjwt.Server(
@@ -306,6 +307,7 @@ func NewHTTPServer(
 
 	srv := khttp.NewServer(opts...)
 	bffv1.RegisterAuthServiceHTTPServer(srv, authSvc)
+	bffv1.RegisterTodoServiceHTTPServer(srv, todoSvc)
 	srv.Handle("/metrics", promhttp.Handler())
 	// K8s 存活探针（Liveness）：仅确认进程存活
 	srv.HandleFunc("/healthz", func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {

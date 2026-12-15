@@ -3,7 +3,7 @@
 
 openapi: 3.0.3
 info:
-    title: AuthService API
+    title: ""
     version: 0.0.1
 paths:
     /v1/auth/login:
@@ -620,6 +620,116 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/api.iam.v1.EmptyReply'
+    /v1/todos:
+        get:
+            tags:
+                - TodoService
+            operationId: TodoService_ListTodos
+            parameters:
+                - name: keyword
+                  in: query
+                  schema:
+                    type: string
+                - name: done
+                  in: query
+                  schema:
+                    type: boolean
+                - name: warehouseId
+                  in: query
+                  schema:
+                    type: string
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.todo.v1.ListTodosReply'
+        post:
+            tags:
+                - TodoService
+            operationId: TodoService_CreateTodo
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.todo.v1.CreateTodoRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.todo.v1.TodoInfo'
+    /v1/todos/{id}:
+        get:
+            tags:
+                - TodoService
+            operationId: TodoService_GetTodo
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.todo.v1.TodoInfo'
+        put:
+            tags:
+                - TodoService
+            operationId: TodoService_UpdateTodo
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.todo.v1.UpdateTodoRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.todo.v1.TodoInfo'
+        delete:
+            tags:
+                - TodoService
+            operationId: TodoService_DeleteTodo
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.todo.v1.EmptyReply'
     /v1/users/me:
         get:
             tags:
@@ -1177,5 +1287,60 @@ components:
                     type: array
                     items:
                         type: string
+        api.todo.v1.CreateTodoRequest:
+            type: object
+            properties:
+                title:
+                    type: string
+                description:
+                    type: string
+                warehouseId:
+                    type: string
+        api.todo.v1.EmptyReply:
+            type: object
+            properties: {}
+        api.todo.v1.ListTodosReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.todo.v1.TodoInfo'
+                total:
+                    type: string
+        api.todo.v1.TodoInfo:
+            type: object
+            properties:
+                id:
+                    type: string
+                title:
+                    type: string
+                description:
+                    type: string
+                done:
+                    type: boolean
+                warehouseId:
+                    type: string
+                createdBy:
+                    type: string
+                createdAt:
+                    type: string
+                updatedAt:
+                    type: string
+        api.todo.v1.UpdateTodoRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                title:
+                    type: string
+                description:
+                    type: string
+                done:
+                    type: boolean
+                warehouseId:
+                    type: string
 tags:
     - name: AuthService
+    - name: TodoService
+      description: TodoService 对外 HTTP REST 网关映射（由 app/bff 聚合转发至 app/todo gRPC 服务）

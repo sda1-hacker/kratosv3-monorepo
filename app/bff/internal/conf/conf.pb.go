@@ -257,6 +257,7 @@ func (x *Registry) GetNacos() *Registry_Nacos {
 type Clients struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Iam           *Clients_ServiceClient `protobuf:"bytes,1,opt,name=iam,proto3" json:"iam,omitempty"`
+	Todo          *Clients_ServiceClient `protobuf:"bytes,2,opt,name=todo,proto3" json:"todo,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -294,6 +295,13 @@ func (*Clients) Descriptor() ([]byte, []int) {
 func (x *Clients) GetIam() *Clients_ServiceClient {
 	if x != nil {
 		return x.Iam
+	}
+	return nil
+}
+
+func (x *Clients) GetTodo() *Clients_ServiceClient {
+	if x != nil {
+		return x.Todo
 	}
 	return nil
 }
@@ -891,9 +899,10 @@ const file_conf_conf_proto_rawDesc = "" +
 	"timeout_ms\x18\x06 \x01(\x04R\ttimeoutMs\x12\x17\n" +
 	"\alog_dir\x18\a \x01(\tR\x06logDir\x12\x1b\n" +
 	"\tcache_dir\x18\b \x01(\tR\bcacheDir\x12\x1b\n" +
-	"\tlog_level\x18\t \x01(\tR\blogLevel\"\xa7\x01\n" +
+	"\tlog_level\x18\t \x01(\tR\blogLevel\"\xde\x01\n" +
 	"\aClients\x123\n" +
-	"\x03iam\x18\x01 \x01(\v2!.kratos.api.Clients.ServiceClientR\x03iam\x1ag\n" +
+	"\x03iam\x18\x01 \x01(\v2!.kratos.api.Clients.ServiceClientR\x03iam\x125\n" +
+	"\x04todo\x18\x02 \x01(\v2!.kratos.api.Clients.ServiceClientR\x04todo\x1ag\n" +
 	"\rServiceClient\x12!\n" +
 	"\fservice_name\x18\x01 \x01(\tR\vserviceName\x123\n" +
 	"\atimeout\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\atimeout\"%\n" +
@@ -952,15 +961,16 @@ var file_conf_conf_proto_depIdxs = []int32{
 	10, // 9: kratos.api.Data.redis:type_name -> kratos.api.Data.Redis
 	11, // 10: kratos.api.Registry.nacos:type_name -> kratos.api.Registry.Nacos
 	12, // 11: kratos.api.Clients.iam:type_name -> kratos.api.Clients.ServiceClient
-	13, // 12: kratos.api.Server.HTTP.timeout:type_name -> google.protobuf.Duration
-	13, // 13: kratos.api.Data.Redis.read_timeout:type_name -> google.protobuf.Duration
-	13, // 14: kratos.api.Data.Redis.write_timeout:type_name -> google.protobuf.Duration
-	13, // 15: kratos.api.Clients.ServiceClient.timeout:type_name -> google.protobuf.Duration
-	16, // [16:16] is the sub-list for method output_type
-	16, // [16:16] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	12, // 12: kratos.api.Clients.todo:type_name -> kratos.api.Clients.ServiceClient
+	13, // 13: kratos.api.Server.HTTP.timeout:type_name -> google.protobuf.Duration
+	13, // 14: kratos.api.Data.Redis.read_timeout:type_name -> google.protobuf.Duration
+	13, // 15: kratos.api.Data.Redis.write_timeout:type_name -> google.protobuf.Duration
+	13, // 16: kratos.api.Clients.ServiceClient.timeout:type_name -> google.protobuf.Duration
+	17, // [17:17] is the sub-list for method output_type
+	17, // [17:17] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_conf_conf_proto_init() }

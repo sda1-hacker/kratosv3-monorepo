@@ -9,10 +9,11 @@ import (
 
 // CORSOptions 跨域配置（对接 Vue3 / React 前端管理后台必备，全部由 config.yaml 驱动）
 type CORSOptions struct {
-	Enabled      bool     // 是否启用跨域响应头与 OPTIONS 预检拦截
-	AllowOrigins []string // 允许的来源域名列表（如 ["http://localhost:5173"]，包含 "*" 或为空时放行任意来源）
-	AllowMethods []string // 允许的 HTTP 方法列表（默认 GET/POST/PUT/PATCH/DELETE/OPTIONS）
-	AllowHeaders []string // 允许的请求头列表（默认 Content-Type/Authorization/X-Requested-With）
+	Enabled       bool     // 是否启用跨域响应头与 OPTIONS 预检拦截
+	AllowOrigins  []string // 允许的来源域名列表（如 ["http://localhost:5173"]，包含 "*" 或为空时放行任意来源）
+	AllowMethods  []string // 允许的 HTTP 方法列表（默认 GET/POST/PUT/PATCH/DELETE/OPTIONS）
+	AllowHeaders  []string // 允许的请求头列表（默认 Content-Type/Authorization/X-Requested-With）
+	ExposeHeaders []string // 允许浏览器前端 JS 读取的响应头（默认自动暴露 X-Trace-Id）
 }
 
 // CORSFilter 返回 Kratos HTTP Filter，用于处理跨域与 OPTIONS 预检请求
@@ -27,6 +28,10 @@ func CORSFilter(opt CORSOptions) khttp.FilterFunc {
 	allowHeaders := strings.Join(opt.AllowHeaders, ", ")
 	if allowHeaders == "" {
 		allowHeaders = "Content-Type, Authorization, X-Requested-With"
+	}
+	exposeHeaders := strings.Join(opt.ExposeHeaders, ", ")
+	if exposeHeaders == "" {
+		exposeHeaders = HeaderTraceID
 	}
 
 	allowAll := len(opt.AllowOrigins) == 0
@@ -51,6 +56,7 @@ func CORSFilter(opt CORSOptions) khttp.FilterFunc {
 				w.Header().Set("Access-Control-Allow-Credentials", "true")
 				w.Header().Set("Access-Control-Allow-Methods", allowMethods)
 				w.Header().Set("Access-Control-Allow-Headers", allowHeaders)
+				w.Header().Set("Access-Control-Expose-Headers", exposeHeaders)
 			}
 
 			if r.Method == http.MethodOptions {
