@@ -285,6 +285,8 @@ type UserInfo struct {
 	Roles         []string               `protobuf:"bytes,10,rep,name=roles,proto3" json:"roles,omitempty"`
 	RoleIds       []int64                `protobuf:"varint,11,rep,packed,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
 	CreatedAt     string                 `protobuf:"bytes,12,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	DeptId        int64                  `protobuf:"varint,13,opt,name=dept_id,json=deptId,proto3" json:"dept_id,omitempty"`
+	DeptName      string                 `protobuf:"bytes,14,opt,name=dept_name,json=deptName,proto3" json:"dept_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -403,6 +405,144 @@ func (x *UserInfo) GetCreatedAt() string {
 	return ""
 }
 
+func (x *UserInfo) GetDeptId() int64 {
+	if x != nil {
+		return x.DeptId
+	}
+	return 0
+}
+
+func (x *UserInfo) GetDeptName() string {
+	if x != nil {
+		return x.DeptName
+	}
+	return ""
+}
+
+type DepartmentInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	ParentId      int64                  `protobuf:"varint,2,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Code          string                 `protobuf:"bytes,4,opt,name=code,proto3" json:"code,omitempty"`
+	Leader        string                 `protobuf:"bytes,5,opt,name=leader,proto3" json:"leader,omitempty"`
+	Phone         string                 `protobuf:"bytes,6,opt,name=phone,proto3" json:"phone,omitempty"`
+	Email         string                 `protobuf:"bytes,7,opt,name=email,proto3" json:"email,omitempty"`
+	Sort          int32                  `protobuf:"varint,8,opt,name=sort,proto3" json:"sort,omitempty"`
+	Status        int32                  `protobuf:"varint,9,opt,name=status,proto3" json:"status,omitempty"`
+	Remark        string                 `protobuf:"bytes,10,opt,name=remark,proto3" json:"remark,omitempty"`
+	Children      []*DepartmentInfo      `protobuf:"bytes,11,rep,name=children,proto3" json:"children,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DepartmentInfo) Reset() {
+	*x = DepartmentInfo{}
+	mi := &file_iam_v1_iam_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DepartmentInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DepartmentInfo) ProtoMessage() {}
+
+func (x *DepartmentInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_iam_v1_iam_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DepartmentInfo.ProtoReflect.Descriptor instead.
+func (*DepartmentInfo) Descriptor() ([]byte, []int) {
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *DepartmentInfo) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *DepartmentInfo) GetParentId() int64 {
+	if x != nil {
+		return x.ParentId
+	}
+	return 0
+}
+
+func (x *DepartmentInfo) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *DepartmentInfo) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *DepartmentInfo) GetLeader() string {
+	if x != nil {
+		return x.Leader
+	}
+	return ""
+}
+
+func (x *DepartmentInfo) GetPhone() string {
+	if x != nil {
+		return x.Phone
+	}
+	return ""
+}
+
+func (x *DepartmentInfo) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *DepartmentInfo) GetSort() int32 {
+	if x != nil {
+		return x.Sort
+	}
+	return 0
+}
+
+func (x *DepartmentInfo) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *DepartmentInfo) GetRemark() string {
+	if x != nil {
+		return x.Remark
+	}
+	return ""
+}
+
+func (x *DepartmentInfo) GetChildren() []*DepartmentInfo {
+	if x != nil {
+		return x.Children
+	}
+	return nil
+}
+
 type RoleInfo struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -411,7 +551,7 @@ type RoleInfo struct {
 	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
 	DefaultRouter string                 `protobuf:"bytes,5,opt,name=default_router,json=defaultRouter,proto3" json:"default_router,omitempty"`
 	DataScope     string                 `protobuf:"bytes,6,opt,name=data_scope,json=dataScope,proto3" json:"data_scope,omitempty"`
-	WarehouseIds  []int64                `protobuf:"varint,7,rep,packed,name=warehouse_ids,json=warehouseIds,proto3" json:"warehouse_ids,omitempty"`
+	ScopeIds      []int64                `protobuf:"varint,7,rep,packed,name=scope_ids,json=scopeIds,proto3" json:"scope_ids,omitempty"`
 	Sort          int32                  `protobuf:"varint,8,opt,name=sort,proto3" json:"sort,omitempty"`
 	Status        int32                  `protobuf:"varint,9,opt,name=status,proto3" json:"status,omitempty"`
 	Remark        string                 `protobuf:"bytes,10,opt,name=remark,proto3" json:"remark,omitempty"`
@@ -422,7 +562,7 @@ type RoleInfo struct {
 
 func (x *RoleInfo) Reset() {
 	*x = RoleInfo{}
-	mi := &file_iam_v1_iam_proto_msgTypes[7]
+	mi := &file_iam_v1_iam_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -434,7 +574,7 @@ func (x *RoleInfo) String() string {
 func (*RoleInfo) ProtoMessage() {}
 
 func (x *RoleInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[7]
+	mi := &file_iam_v1_iam_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -447,7 +587,7 @@ func (x *RoleInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleInfo.ProtoReflect.Descriptor instead.
 func (*RoleInfo) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{7}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RoleInfo) GetId() int64 {
@@ -492,9 +632,9 @@ func (x *RoleInfo) GetDataScope() string {
 	return ""
 }
 
-func (x *RoleInfo) GetWarehouseIds() []int64 {
+func (x *RoleInfo) GetScopeIds() []int64 {
 	if x != nil {
-		return x.WarehouseIds
+		return x.ScopeIds
 	}
 	return nil
 }
@@ -550,7 +690,7 @@ type MenuInfo struct {
 
 func (x *MenuInfo) Reset() {
 	*x = MenuInfo{}
-	mi := &file_iam_v1_iam_proto_msgTypes[8]
+	mi := &file_iam_v1_iam_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -562,7 +702,7 @@ func (x *MenuInfo) String() string {
 func (*MenuInfo) ProtoMessage() {}
 
 func (x *MenuInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[8]
+	mi := &file_iam_v1_iam_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -575,7 +715,7 @@ func (x *MenuInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MenuInfo.ProtoReflect.Descriptor instead.
 func (*MenuInfo) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{8}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *MenuInfo) GetId() int64 {
@@ -697,7 +837,7 @@ type ApiInfo struct {
 
 func (x *ApiInfo) Reset() {
 	*x = ApiInfo{}
-	mi := &file_iam_v1_iam_proto_msgTypes[9]
+	mi := &file_iam_v1_iam_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -709,7 +849,7 @@ func (x *ApiInfo) String() string {
 func (*ApiInfo) ProtoMessage() {}
 
 func (x *ApiInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[9]
+	mi := &file_iam_v1_iam_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -722,7 +862,7 @@ func (x *ApiInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApiInfo.ProtoReflect.Descriptor instead.
 func (*ApiInfo) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{9}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ApiInfo) GetId() int64 {
@@ -787,7 +927,7 @@ type OperationLogInfo struct {
 
 func (x *OperationLogInfo) Reset() {
 	*x = OperationLogInfo{}
-	mi := &file_iam_v1_iam_proto_msgTypes[10]
+	mi := &file_iam_v1_iam_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -799,7 +939,7 @@ func (x *OperationLogInfo) String() string {
 func (*OperationLogInfo) ProtoMessage() {}
 
 func (x *OperationLogInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[10]
+	mi := &file_iam_v1_iam_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -812,7 +952,7 @@ func (x *OperationLogInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OperationLogInfo.ProtoReflect.Descriptor instead.
 func (*OperationLogInfo) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{10}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *OperationLogInfo) GetId() int64 {
@@ -909,7 +1049,7 @@ type TokenPair struct {
 
 func (x *TokenPair) Reset() {
 	*x = TokenPair{}
-	mi := &file_iam_v1_iam_proto_msgTypes[11]
+	mi := &file_iam_v1_iam_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -921,7 +1061,7 @@ func (x *TokenPair) String() string {
 func (*TokenPair) ProtoMessage() {}
 
 func (x *TokenPair) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[11]
+	mi := &file_iam_v1_iam_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -934,7 +1074,7 @@ func (x *TokenPair) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TokenPair.ProtoReflect.Descriptor instead.
 func (*TokenPair) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{11}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *TokenPair) GetAccessToken() string {
@@ -963,7 +1103,7 @@ type RegisterRequest struct {
 
 func (x *RegisterRequest) Reset() {
 	*x = RegisterRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[12]
+	mi := &file_iam_v1_iam_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -975,7 +1115,7 @@ func (x *RegisterRequest) String() string {
 func (*RegisterRequest) ProtoMessage() {}
 
 func (x *RegisterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[12]
+	mi := &file_iam_v1_iam_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -988,7 +1128,7 @@ func (x *RegisterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterRequest.ProtoReflect.Descriptor instead.
 func (*RegisterRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{12}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *RegisterRequest) GetUsername() string {
@@ -1021,7 +1161,7 @@ type RegisterReply struct {
 
 func (x *RegisterReply) Reset() {
 	*x = RegisterReply{}
-	mi := &file_iam_v1_iam_proto_msgTypes[13]
+	mi := &file_iam_v1_iam_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1033,7 +1173,7 @@ func (x *RegisterReply) String() string {
 func (*RegisterReply) ProtoMessage() {}
 
 func (x *RegisterReply) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[13]
+	mi := &file_iam_v1_iam_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1046,7 +1186,7 @@ func (x *RegisterReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterReply.ProtoReflect.Descriptor instead.
 func (*RegisterReply) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{13}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *RegisterReply) GetUser() *UserInfo {
@@ -1066,7 +1206,7 @@ type LoginRequest struct {
 
 func (x *LoginRequest) Reset() {
 	*x = LoginRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[14]
+	mi := &file_iam_v1_iam_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1078,7 +1218,7 @@ func (x *LoginRequest) String() string {
 func (*LoginRequest) ProtoMessage() {}
 
 func (x *LoginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[14]
+	mi := &file_iam_v1_iam_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1091,7 +1231,7 @@ func (x *LoginRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginRequest.ProtoReflect.Descriptor instead.
 func (*LoginRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{14}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *LoginRequest) GetUsername() string {
@@ -1118,7 +1258,7 @@ type LoginReply struct {
 
 func (x *LoginReply) Reset() {
 	*x = LoginReply{}
-	mi := &file_iam_v1_iam_proto_msgTypes[15]
+	mi := &file_iam_v1_iam_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1130,7 +1270,7 @@ func (x *LoginReply) String() string {
 func (*LoginReply) ProtoMessage() {}
 
 func (x *LoginReply) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[15]
+	mi := &file_iam_v1_iam_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1143,7 +1283,7 @@ func (x *LoginReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginReply.ProtoReflect.Descriptor instead.
 func (*LoginReply) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{15}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *LoginReply) GetTokens() *TokenPair {
@@ -1169,7 +1309,7 @@ type RefreshTokenRequest struct {
 
 func (x *RefreshTokenRequest) Reset() {
 	*x = RefreshTokenRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[16]
+	mi := &file_iam_v1_iam_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1181,7 +1321,7 @@ func (x *RefreshTokenRequest) String() string {
 func (*RefreshTokenRequest) ProtoMessage() {}
 
 func (x *RefreshTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[16]
+	mi := &file_iam_v1_iam_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1194,7 +1334,7 @@ func (x *RefreshTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshTokenRequest.ProtoReflect.Descriptor instead.
 func (*RefreshTokenRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{16}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *RefreshTokenRequest) GetRefreshToken() string {
@@ -1213,7 +1353,7 @@ type RefreshTokenReply struct {
 
 func (x *RefreshTokenReply) Reset() {
 	*x = RefreshTokenReply{}
-	mi := &file_iam_v1_iam_proto_msgTypes[17]
+	mi := &file_iam_v1_iam_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1225,7 +1365,7 @@ func (x *RefreshTokenReply) String() string {
 func (*RefreshTokenReply) ProtoMessage() {}
 
 func (x *RefreshTokenReply) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[17]
+	mi := &file_iam_v1_iam_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1238,7 +1378,7 @@ func (x *RefreshTokenReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshTokenReply.ProtoReflect.Descriptor instead.
 func (*RefreshTokenReply) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{17}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *RefreshTokenReply) GetTokens() *TokenPair {
@@ -1257,7 +1397,7 @@ type LogoutRequest struct {
 
 func (x *LogoutRequest) Reset() {
 	*x = LogoutRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[18]
+	mi := &file_iam_v1_iam_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1269,7 +1409,7 @@ func (x *LogoutRequest) String() string {
 func (*LogoutRequest) ProtoMessage() {}
 
 func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[18]
+	mi := &file_iam_v1_iam_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1282,7 +1422,7 @@ func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutRequest.ProtoReflect.Descriptor instead.
 func (*LogoutRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{18}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *LogoutRequest) GetUserId() int64 {
@@ -1300,7 +1440,7 @@ type LogoutReply struct {
 
 func (x *LogoutReply) Reset() {
 	*x = LogoutReply{}
-	mi := &file_iam_v1_iam_proto_msgTypes[19]
+	mi := &file_iam_v1_iam_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1312,7 +1452,7 @@ func (x *LogoutReply) String() string {
 func (*LogoutReply) ProtoMessage() {}
 
 func (x *LogoutReply) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[19]
+	mi := &file_iam_v1_iam_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1325,7 +1465,7 @@ func (x *LogoutReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutReply.ProtoReflect.Descriptor instead.
 func (*LogoutReply) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{19}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{20}
 }
 
 type GetProfileRequest struct {
@@ -1337,7 +1477,7 @@ type GetProfileRequest struct {
 
 func (x *GetProfileRequest) Reset() {
 	*x = GetProfileRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[20]
+	mi := &file_iam_v1_iam_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1349,7 +1489,7 @@ func (x *GetProfileRequest) String() string {
 func (*GetProfileRequest) ProtoMessage() {}
 
 func (x *GetProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[20]
+	mi := &file_iam_v1_iam_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1362,7 +1502,7 @@ func (x *GetProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProfileRequest.ProtoReflect.Descriptor instead.
 func (*GetProfileRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{20}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetProfileRequest) GetUserId() int64 {
@@ -1378,13 +1518,14 @@ type GetProfileReply struct {
 	Menus         []*MenuInfo            `protobuf:"bytes,2,rep,name=menus,proto3" json:"menus,omitempty"`
 	PermsCodes    []string               `protobuf:"bytes,3,rep,name=perms_codes,json=permsCodes,proto3" json:"perms_codes,omitempty"`
 	ApiOperations []string               `protobuf:"bytes,4,rep,name=api_operations,json=apiOperations,proto3" json:"api_operations,omitempty"`
+	DefaultRouter string                 `protobuf:"bytes,5,opt,name=default_router,json=defaultRouter,proto3" json:"default_router,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetProfileReply) Reset() {
 	*x = GetProfileReply{}
-	mi := &file_iam_v1_iam_proto_msgTypes[21]
+	mi := &file_iam_v1_iam_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1396,7 +1537,7 @@ func (x *GetProfileReply) String() string {
 func (*GetProfileReply) ProtoMessage() {}
 
 func (x *GetProfileReply) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[21]
+	mi := &file_iam_v1_iam_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1409,7 +1550,7 @@ func (x *GetProfileReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProfileReply.ProtoReflect.Descriptor instead.
 func (*GetProfileReply) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{21}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *GetProfileReply) GetUser() *UserInfo {
@@ -1440,6 +1581,89 @@ func (x *GetProfileReply) GetApiOperations() []string {
 	return nil
 }
 
+func (x *GetProfileReply) GetDefaultRouter() string {
+	if x != nil {
+		return x.DefaultRouter
+	}
+	return ""
+}
+
+type UpdateProfileRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Nickname      string                 `protobuf:"bytes,2,opt,name=nickname,proto3" json:"nickname,omitempty"`
+	Avatar        string                 `protobuf:"bytes,3,opt,name=avatar,proto3" json:"avatar,omitempty"`
+	Phone         string                 `protobuf:"bytes,4,opt,name=phone,proto3" json:"phone,omitempty"`
+	Email         string                 `protobuf:"bytes,5,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateProfileRequest) Reset() {
+	*x = UpdateProfileRequest{}
+	mi := &file_iam_v1_iam_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateProfileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateProfileRequest) ProtoMessage() {}
+
+func (x *UpdateProfileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_iam_v1_iam_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateProfileRequest.ProtoReflect.Descriptor instead.
+func (*UpdateProfileRequest) Descriptor() ([]byte, []int) {
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *UpdateProfileRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *UpdateProfileRequest) GetNickname() string {
+	if x != nil {
+		return x.Nickname
+	}
+	return ""
+}
+
+func (x *UpdateProfileRequest) GetAvatar() string {
+	if x != nil {
+		return x.Avatar
+	}
+	return ""
+}
+
+func (x *UpdateProfileRequest) GetPhone() string {
+	if x != nil {
+		return x.Phone
+	}
+	return ""
+}
+
+func (x *UpdateProfileRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
 type ChangePasswordRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -1451,7 +1675,7 @@ type ChangePasswordRequest struct {
 
 func (x *ChangePasswordRequest) Reset() {
 	*x = ChangePasswordRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[22]
+	mi := &file_iam_v1_iam_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1463,7 +1687,7 @@ func (x *ChangePasswordRequest) String() string {
 func (*ChangePasswordRequest) ProtoMessage() {}
 
 func (x *ChangePasswordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[22]
+	mi := &file_iam_v1_iam_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1476,7 +1700,7 @@ func (x *ChangePasswordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangePasswordRequest.ProtoReflect.Descriptor instead.
 func (*ChangePasswordRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{22}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ChangePasswordRequest) GetUserId() int64 {
@@ -1510,7 +1734,7 @@ type SwitchRoleRequest struct {
 
 func (x *SwitchRoleRequest) Reset() {
 	*x = SwitchRoleRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[23]
+	mi := &file_iam_v1_iam_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1522,7 +1746,7 @@ func (x *SwitchRoleRequest) String() string {
 func (*SwitchRoleRequest) ProtoMessage() {}
 
 func (x *SwitchRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[23]
+	mi := &file_iam_v1_iam_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1535,7 +1759,7 @@ func (x *SwitchRoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SwitchRoleRequest.ProtoReflect.Descriptor instead.
 func (*SwitchRoleRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{23}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SwitchRoleRequest) GetUserId() int64 {
@@ -1564,7 +1788,7 @@ type CheckAuthRequest struct {
 
 func (x *CheckAuthRequest) Reset() {
 	*x = CheckAuthRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[24]
+	mi := &file_iam_v1_iam_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1576,7 +1800,7 @@ func (x *CheckAuthRequest) String() string {
 func (*CheckAuthRequest) ProtoMessage() {}
 
 func (x *CheckAuthRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[24]
+	mi := &file_iam_v1_iam_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1589,7 +1813,7 @@ func (x *CheckAuthRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckAuthRequest.ProtoReflect.Descriptor instead.
 func (*CheckAuthRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{24}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *CheckAuthRequest) GetUserId() int64 {
@@ -1619,14 +1843,14 @@ type CheckAuthReply struct {
 	DenyReason    string                 `protobuf:"bytes,2,opt,name=deny_reason,json=denyReason,proto3" json:"deny_reason,omitempty"` // "TOKEN_REVOKED" 或 "PERMISSION_DENIED"
 	Roles         []string               `protobuf:"bytes,3,rep,name=roles,proto3" json:"roles,omitempty"`
 	DataScope     string                 `protobuf:"bytes,4,opt,name=data_scope,json=dataScope,proto3" json:"data_scope,omitempty"`
-	WarehouseIds  []int64                `protobuf:"varint,5,rep,packed,name=warehouse_ids,json=warehouseIds,proto3" json:"warehouse_ids,omitempty"`
+	ScopeIds      []int64                `protobuf:"varint,5,rep,packed,name=scope_ids,json=scopeIds,proto3" json:"scope_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CheckAuthReply) Reset() {
 	*x = CheckAuthReply{}
-	mi := &file_iam_v1_iam_proto_msgTypes[25]
+	mi := &file_iam_v1_iam_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1638,7 +1862,7 @@ func (x *CheckAuthReply) String() string {
 func (*CheckAuthReply) ProtoMessage() {}
 
 func (x *CheckAuthReply) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[25]
+	mi := &file_iam_v1_iam_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1651,7 +1875,7 @@ func (x *CheckAuthReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckAuthReply.ProtoReflect.Descriptor instead.
 func (*CheckAuthReply) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{25}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *CheckAuthReply) GetAllowed() bool {
@@ -1682,9 +1906,9 @@ func (x *CheckAuthReply) GetDataScope() string {
 	return ""
 }
 
-func (x *CheckAuthReply) GetWarehouseIds() []int64 {
+func (x *CheckAuthReply) GetScopeIds() []int64 {
 	if x != nil {
-		return x.WarehouseIds
+		return x.ScopeIds
 	}
 	return nil
 }
@@ -1696,13 +1920,14 @@ type ListUsersRequest struct {
 	Status        *int32                 `protobuf:"varint,2,opt,name=status,proto3,oneof" json:"status,omitempty"`
 	Page          int32                  `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
 	PageSize      int32                  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	DeptId        *int64                 `protobuf:"varint,5,opt,name=dept_id,json=deptId,proto3,oneof" json:"dept_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListUsersRequest) Reset() {
 	*x = ListUsersRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[26]
+	mi := &file_iam_v1_iam_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1714,7 +1939,7 @@ func (x *ListUsersRequest) String() string {
 func (*ListUsersRequest) ProtoMessage() {}
 
 func (x *ListUsersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[26]
+	mi := &file_iam_v1_iam_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1727,7 +1952,7 @@ func (x *ListUsersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUsersRequest.ProtoReflect.Descriptor instead.
 func (*ListUsersRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{26}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListUsersRequest) GetKeyword() string {
@@ -1758,6 +1983,13 @@ func (x *ListUsersRequest) GetPageSize() int32 {
 	return 0
 }
 
+func (x *ListUsersRequest) GetDeptId() int64 {
+	if x != nil && x.DeptId != nil {
+		return *x.DeptId
+	}
+	return 0
+}
+
 type ListUsersReply struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Items         []*UserInfo            `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -1768,7 +2000,7 @@ type ListUsersReply struct {
 
 func (x *ListUsersReply) Reset() {
 	*x = ListUsersReply{}
-	mi := &file_iam_v1_iam_proto_msgTypes[27]
+	mi := &file_iam_v1_iam_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1780,7 +2012,7 @@ func (x *ListUsersReply) String() string {
 func (*ListUsersReply) ProtoMessage() {}
 
 func (x *ListUsersReply) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[27]
+	mi := &file_iam_v1_iam_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1793,7 +2025,7 @@ func (x *ListUsersReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUsersReply.ProtoReflect.Descriptor instead.
 func (*ListUsersReply) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{27}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ListUsersReply) GetItems() []*UserInfo {
@@ -1820,13 +2052,14 @@ type CreateUserRequest struct {
 	Status        int32                  `protobuf:"varint,6,opt,name=status,proto3" json:"status,omitempty"`
 	Remark        string                 `protobuf:"bytes,7,opt,name=remark,proto3" json:"remark,omitempty"`
 	RoleIds       []int64                `protobuf:"varint,8,rep,packed,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
+	DeptId        int64                  `protobuf:"varint,9,opt,name=dept_id,json=deptId,proto3" json:"dept_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateUserRequest) Reset() {
 	*x = CreateUserRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[28]
+	mi := &file_iam_v1_iam_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1838,7 +2071,7 @@ func (x *CreateUserRequest) String() string {
 func (*CreateUserRequest) ProtoMessage() {}
 
 func (x *CreateUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[28]
+	mi := &file_iam_v1_iam_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1851,7 +2084,7 @@ func (x *CreateUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateUserRequest.ProtoReflect.Descriptor instead.
 func (*CreateUserRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{28}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *CreateUserRequest) GetUsername() string {
@@ -1910,6 +2143,13 @@ func (x *CreateUserRequest) GetRoleIds() []int64 {
 	return nil
 }
 
+func (x *CreateUserRequest) GetDeptId() int64 {
+	if x != nil {
+		return x.DeptId
+	}
+	return 0
+}
+
 type UpdateUserRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1918,13 +2158,14 @@ type UpdateUserRequest struct {
 	Phone         string                 `protobuf:"bytes,4,opt,name=phone,proto3" json:"phone,omitempty"`
 	Email         string                 `protobuf:"bytes,5,opt,name=email,proto3" json:"email,omitempty"`
 	Remark        string                 `protobuf:"bytes,6,opt,name=remark,proto3" json:"remark,omitempty"`
+	DeptId        int64                  `protobuf:"varint,7,opt,name=dept_id,json=deptId,proto3" json:"dept_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdateUserRequest) Reset() {
 	*x = UpdateUserRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[29]
+	mi := &file_iam_v1_iam_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1936,7 +2177,7 @@ func (x *UpdateUserRequest) String() string {
 func (*UpdateUserRequest) ProtoMessage() {}
 
 func (x *UpdateUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[29]
+	mi := &file_iam_v1_iam_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1949,7 +2190,7 @@ func (x *UpdateUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateUserRequest.ProtoReflect.Descriptor instead.
 func (*UpdateUserRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{29}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *UpdateUserRequest) GetId() int64 {
@@ -1994,6 +2235,13 @@ func (x *UpdateUserRequest) GetRemark() string {
 	return ""
 }
 
+func (x *UpdateUserRequest) GetDeptId() int64 {
+	if x != nil {
+		return x.DeptId
+	}
+	return 0
+}
+
 type SetUserStatusRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -2004,7 +2252,7 @@ type SetUserStatusRequest struct {
 
 func (x *SetUserStatusRequest) Reset() {
 	*x = SetUserStatusRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[30]
+	mi := &file_iam_v1_iam_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2016,7 +2264,7 @@ func (x *SetUserStatusRequest) String() string {
 func (*SetUserStatusRequest) ProtoMessage() {}
 
 func (x *SetUserStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[30]
+	mi := &file_iam_v1_iam_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2029,7 +2277,7 @@ func (x *SetUserStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetUserStatusRequest.ProtoReflect.Descriptor instead.
 func (*SetUserStatusRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{30}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *SetUserStatusRequest) GetId() int64 {
@@ -2056,7 +2304,7 @@ type ResetPasswordRequest struct {
 
 func (x *ResetPasswordRequest) Reset() {
 	*x = ResetPasswordRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[31]
+	mi := &file_iam_v1_iam_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2068,7 +2316,7 @@ func (x *ResetPasswordRequest) String() string {
 func (*ResetPasswordRequest) ProtoMessage() {}
 
 func (x *ResetPasswordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[31]
+	mi := &file_iam_v1_iam_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2081,7 +2329,7 @@ func (x *ResetPasswordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResetPasswordRequest.ProtoReflect.Descriptor instead.
 func (*ResetPasswordRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{31}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ResetPasswordRequest) GetId() int64 {
@@ -2108,7 +2356,7 @@ type AssignUserRolesRequest struct {
 
 func (x *AssignUserRolesRequest) Reset() {
 	*x = AssignUserRolesRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[32]
+	mi := &file_iam_v1_iam_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2120,7 +2368,7 @@ func (x *AssignUserRolesRequest) String() string {
 func (*AssignUserRolesRequest) ProtoMessage() {}
 
 func (x *AssignUserRolesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[32]
+	mi := &file_iam_v1_iam_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2133,7 +2381,7 @@ func (x *AssignUserRolesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssignUserRolesRequest.ProtoReflect.Descriptor instead.
 func (*AssignUserRolesRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{32}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *AssignUserRolesRequest) GetUserId() int64 {
@@ -2161,7 +2409,7 @@ type ListRolesRequest struct {
 
 func (x *ListRolesRequest) Reset() {
 	*x = ListRolesRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[33]
+	mi := &file_iam_v1_iam_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2173,7 +2421,7 @@ func (x *ListRolesRequest) String() string {
 func (*ListRolesRequest) ProtoMessage() {}
 
 func (x *ListRolesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[33]
+	mi := &file_iam_v1_iam_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2186,7 +2434,7 @@ func (x *ListRolesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRolesRequest.ProtoReflect.Descriptor instead.
 func (*ListRolesRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{33}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ListRolesRequest) GetKeyword() string {
@@ -2212,7 +2460,7 @@ type ListRolesReply struct {
 
 func (x *ListRolesReply) Reset() {
 	*x = ListRolesReply{}
-	mi := &file_iam_v1_iam_proto_msgTypes[34]
+	mi := &file_iam_v1_iam_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2224,7 +2472,7 @@ func (x *ListRolesReply) String() string {
 func (*ListRolesReply) ProtoMessage() {}
 
 func (x *ListRolesReply) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[34]
+	mi := &file_iam_v1_iam_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2237,7 +2485,7 @@ func (x *ListRolesReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRolesReply.ProtoReflect.Descriptor instead.
 func (*ListRolesReply) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{34}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ListRolesReply) GetItems() []*RoleInfo {
@@ -2254,7 +2502,7 @@ type CreateRoleRequest struct {
 	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	DefaultRouter string                 `protobuf:"bytes,4,opt,name=default_router,json=defaultRouter,proto3" json:"default_router,omitempty"`
 	DataScope     string                 `protobuf:"bytes,5,opt,name=data_scope,json=dataScope,proto3" json:"data_scope,omitempty"`
-	WarehouseIds  []int64                `protobuf:"varint,6,rep,packed,name=warehouse_ids,json=warehouseIds,proto3" json:"warehouse_ids,omitempty"`
+	ScopeIds      []int64                `protobuf:"varint,6,rep,packed,name=scope_ids,json=scopeIds,proto3" json:"scope_ids,omitempty"`
 	Sort          int32                  `protobuf:"varint,7,opt,name=sort,proto3" json:"sort,omitempty"`
 	Remark        string                 `protobuf:"bytes,8,opt,name=remark,proto3" json:"remark,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2263,7 +2511,7 @@ type CreateRoleRequest struct {
 
 func (x *CreateRoleRequest) Reset() {
 	*x = CreateRoleRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[35]
+	mi := &file_iam_v1_iam_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2275,7 +2523,7 @@ func (x *CreateRoleRequest) String() string {
 func (*CreateRoleRequest) ProtoMessage() {}
 
 func (x *CreateRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[35]
+	mi := &file_iam_v1_iam_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2288,7 +2536,7 @@ func (x *CreateRoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRoleRequest.ProtoReflect.Descriptor instead.
 func (*CreateRoleRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{35}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *CreateRoleRequest) GetParentId() int64 {
@@ -2326,9 +2574,9 @@ func (x *CreateRoleRequest) GetDataScope() string {
 	return ""
 }
 
-func (x *CreateRoleRequest) GetWarehouseIds() []int64 {
+func (x *CreateRoleRequest) GetScopeIds() []int64 {
 	if x != nil {
-		return x.WarehouseIds
+		return x.ScopeIds
 	}
 	return nil
 }
@@ -2354,7 +2602,7 @@ type UpdateRoleRequest struct {
 	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	DefaultRouter string                 `protobuf:"bytes,4,opt,name=default_router,json=defaultRouter,proto3" json:"default_router,omitempty"`
 	DataScope     string                 `protobuf:"bytes,5,opt,name=data_scope,json=dataScope,proto3" json:"data_scope,omitempty"`
-	WarehouseIds  []int64                `protobuf:"varint,6,rep,packed,name=warehouse_ids,json=warehouseIds,proto3" json:"warehouse_ids,omitempty"`
+	ScopeIds      []int64                `protobuf:"varint,6,rep,packed,name=scope_ids,json=scopeIds,proto3" json:"scope_ids,omitempty"`
 	Sort          int32                  `protobuf:"varint,7,opt,name=sort,proto3" json:"sort,omitempty"`
 	Status        int32                  `protobuf:"varint,8,opt,name=status,proto3" json:"status,omitempty"`
 	Remark        string                 `protobuf:"bytes,9,opt,name=remark,proto3" json:"remark,omitempty"`
@@ -2364,7 +2612,7 @@ type UpdateRoleRequest struct {
 
 func (x *UpdateRoleRequest) Reset() {
 	*x = UpdateRoleRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[36]
+	mi := &file_iam_v1_iam_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2376,7 +2624,7 @@ func (x *UpdateRoleRequest) String() string {
 func (*UpdateRoleRequest) ProtoMessage() {}
 
 func (x *UpdateRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[36]
+	mi := &file_iam_v1_iam_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2389,7 +2637,7 @@ func (x *UpdateRoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRoleRequest.ProtoReflect.Descriptor instead.
 func (*UpdateRoleRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{36}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *UpdateRoleRequest) GetId() int64 {
@@ -2427,9 +2675,9 @@ func (x *UpdateRoleRequest) GetDataScope() string {
 	return ""
 }
 
-func (x *UpdateRoleRequest) GetWarehouseIds() []int64 {
+func (x *UpdateRoleRequest) GetScopeIds() []int64 {
 	if x != nil {
-		return x.WarehouseIds
+		return x.ScopeIds
 	}
 	return nil
 }
@@ -2465,7 +2713,7 @@ type AssignRoleMenusRequest struct {
 
 func (x *AssignRoleMenusRequest) Reset() {
 	*x = AssignRoleMenusRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[37]
+	mi := &file_iam_v1_iam_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2477,7 +2725,7 @@ func (x *AssignRoleMenusRequest) String() string {
 func (*AssignRoleMenusRequest) ProtoMessage() {}
 
 func (x *AssignRoleMenusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[37]
+	mi := &file_iam_v1_iam_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2490,7 +2738,7 @@ func (x *AssignRoleMenusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssignRoleMenusRequest.ProtoReflect.Descriptor instead.
 func (*AssignRoleMenusRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{37}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *AssignRoleMenusRequest) GetRoleId() int64 {
@@ -2517,7 +2765,7 @@ type AssignRoleApisRequest struct {
 
 func (x *AssignRoleApisRequest) Reset() {
 	*x = AssignRoleApisRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[38]
+	mi := &file_iam_v1_iam_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2529,7 +2777,7 @@ func (x *AssignRoleApisRequest) String() string {
 func (*AssignRoleApisRequest) ProtoMessage() {}
 
 func (x *AssignRoleApisRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[38]
+	mi := &file_iam_v1_iam_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2542,7 +2790,7 @@ func (x *AssignRoleApisRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssignRoleApisRequest.ProtoReflect.Descriptor instead.
 func (*AssignRoleApisRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{38}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *AssignRoleApisRequest) GetRoleId() int64 {
@@ -2569,7 +2817,7 @@ type MenuTreeReply struct {
 
 func (x *MenuTreeReply) Reset() {
 	*x = MenuTreeReply{}
-	mi := &file_iam_v1_iam_proto_msgTypes[39]
+	mi := &file_iam_v1_iam_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2581,7 +2829,7 @@ func (x *MenuTreeReply) String() string {
 func (*MenuTreeReply) ProtoMessage() {}
 
 func (x *MenuTreeReply) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[39]
+	mi := &file_iam_v1_iam_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2594,7 +2842,7 @@ func (x *MenuTreeReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MenuTreeReply.ProtoReflect.Descriptor instead.
 func (*MenuTreeReply) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{39}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *MenuTreeReply) GetItems() []*MenuInfo {
@@ -2614,7 +2862,7 @@ type UserMenuTreeReply struct {
 
 func (x *UserMenuTreeReply) Reset() {
 	*x = UserMenuTreeReply{}
-	mi := &file_iam_v1_iam_proto_msgTypes[40]
+	mi := &file_iam_v1_iam_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2626,7 +2874,7 @@ func (x *UserMenuTreeReply) String() string {
 func (*UserMenuTreeReply) ProtoMessage() {}
 
 func (x *UserMenuTreeReply) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[40]
+	mi := &file_iam_v1_iam_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2639,7 +2887,7 @@ func (x *UserMenuTreeReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserMenuTreeReply.ProtoReflect.Descriptor instead.
 func (*UserMenuTreeReply) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{40}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *UserMenuTreeReply) GetMenus() []*MenuInfo {
@@ -2677,7 +2925,7 @@ type CreateMenuRequest struct {
 
 func (x *CreateMenuRequest) Reset() {
 	*x = CreateMenuRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[41]
+	mi := &file_iam_v1_iam_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2689,7 +2937,7 @@ func (x *CreateMenuRequest) String() string {
 func (*CreateMenuRequest) ProtoMessage() {}
 
 func (x *CreateMenuRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[41]
+	mi := &file_iam_v1_iam_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2702,7 +2950,7 @@ func (x *CreateMenuRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateMenuRequest.ProtoReflect.Descriptor instead.
 func (*CreateMenuRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{41}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *CreateMenuRequest) GetParentId() int64 {
@@ -2818,7 +3066,7 @@ type UpdateMenuRequest struct {
 
 func (x *UpdateMenuRequest) Reset() {
 	*x = UpdateMenuRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[42]
+	mi := &file_iam_v1_iam_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2830,7 +3078,7 @@ func (x *UpdateMenuRequest) String() string {
 func (*UpdateMenuRequest) ProtoMessage() {}
 
 func (x *UpdateMenuRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[42]
+	mi := &file_iam_v1_iam_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2843,7 +3091,7 @@ func (x *UpdateMenuRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateMenuRequest.ProtoReflect.Descriptor instead.
 func (*UpdateMenuRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{42}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *UpdateMenuRequest) GetId() int64 {
@@ -2957,7 +3205,7 @@ type ListApisRequest struct {
 
 func (x *ListApisRequest) Reset() {
 	*x = ListApisRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[43]
+	mi := &file_iam_v1_iam_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2969,7 +3217,7 @@ func (x *ListApisRequest) String() string {
 func (*ListApisRequest) ProtoMessage() {}
 
 func (x *ListApisRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[43]
+	mi := &file_iam_v1_iam_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2982,7 +3230,7 @@ func (x *ListApisRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListApisRequest.ProtoReflect.Descriptor instead.
 func (*ListApisRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{43}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ListApisRequest) GetGroup() string {
@@ -3023,7 +3271,7 @@ type ListApisReply struct {
 
 func (x *ListApisReply) Reset() {
 	*x = ListApisReply{}
-	mi := &file_iam_v1_iam_proto_msgTypes[44]
+	mi := &file_iam_v1_iam_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3035,7 +3283,7 @@ func (x *ListApisReply) String() string {
 func (*ListApisReply) ProtoMessage() {}
 
 func (x *ListApisReply) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[44]
+	mi := &file_iam_v1_iam_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3048,7 +3296,7 @@ func (x *ListApisReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListApisReply.ProtoReflect.Descriptor instead.
 func (*ListApisReply) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{44}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *ListApisReply) GetItems() []*ApiInfo {
@@ -3078,7 +3326,7 @@ type CreateApiRequest struct {
 
 func (x *CreateApiRequest) Reset() {
 	*x = CreateApiRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[45]
+	mi := &file_iam_v1_iam_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3090,7 +3338,7 @@ func (x *CreateApiRequest) String() string {
 func (*CreateApiRequest) ProtoMessage() {}
 
 func (x *CreateApiRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[45]
+	mi := &file_iam_v1_iam_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3103,7 +3351,7 @@ func (x *CreateApiRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateApiRequest.ProtoReflect.Descriptor instead.
 func (*CreateApiRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{45}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *CreateApiRequest) GetGroup() string {
@@ -3154,7 +3402,7 @@ type UpdateApiRequest struct {
 
 func (x *UpdateApiRequest) Reset() {
 	*x = UpdateApiRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[46]
+	mi := &file_iam_v1_iam_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3166,7 +3414,7 @@ func (x *UpdateApiRequest) String() string {
 func (*UpdateApiRequest) ProtoMessage() {}
 
 func (x *UpdateApiRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[46]
+	mi := &file_iam_v1_iam_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3179,7 +3427,7 @@ func (x *UpdateApiRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateApiRequest.ProtoReflect.Descriptor instead.
 func (*UpdateApiRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{46}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *UpdateApiRequest) GetId() int64 {
@@ -3236,7 +3484,7 @@ type CreateOperationLogRequest struct {
 
 func (x *CreateOperationLogRequest) Reset() {
 	*x = CreateOperationLogRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[47]
+	mi := &file_iam_v1_iam_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3248,7 +3496,7 @@ func (x *CreateOperationLogRequest) String() string {
 func (*CreateOperationLogRequest) ProtoMessage() {}
 
 func (x *CreateOperationLogRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[47]
+	mi := &file_iam_v1_iam_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3261,7 +3509,7 @@ func (x *CreateOperationLogRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateOperationLogRequest.ProtoReflect.Descriptor instead.
 func (*CreateOperationLogRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{47}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *CreateOperationLogRequest) GetOperatorId() int64 {
@@ -3348,7 +3596,7 @@ type ListOperationLogsRequest struct {
 
 func (x *ListOperationLogsRequest) Reset() {
 	*x = ListOperationLogsRequest{}
-	mi := &file_iam_v1_iam_proto_msgTypes[48]
+	mi := &file_iam_v1_iam_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3360,7 +3608,7 @@ func (x *ListOperationLogsRequest) String() string {
 func (*ListOperationLogsRequest) ProtoMessage() {}
 
 func (x *ListOperationLogsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[48]
+	mi := &file_iam_v1_iam_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3373,7 +3621,7 @@ func (x *ListOperationLogsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOperationLogsRequest.ProtoReflect.Descriptor instead.
 func (*ListOperationLogsRequest) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{48}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *ListOperationLogsRequest) GetUsername() string {
@@ -3428,7 +3676,7 @@ type ListOperationLogsReply struct {
 
 func (x *ListOperationLogsReply) Reset() {
 	*x = ListOperationLogsReply{}
-	mi := &file_iam_v1_iam_proto_msgTypes[49]
+	mi := &file_iam_v1_iam_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3440,7 +3688,7 @@ func (x *ListOperationLogsReply) String() string {
 func (*ListOperationLogsReply) ProtoMessage() {}
 
 func (x *ListOperationLogsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_iam_v1_iam_proto_msgTypes[49]
+	mi := &file_iam_v1_iam_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3453,7 +3701,7 @@ func (x *ListOperationLogsReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOperationLogsReply.ProtoReflect.Descriptor instead.
 func (*ListOperationLogsReply) Descriptor() ([]byte, []int) {
-	return file_iam_v1_iam_proto_rawDescGZIP(), []int{49}
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ListOperationLogsReply) GetItems() []*OperationLogInfo {
@@ -3468,6 +3716,327 @@ func (x *ListOperationLogsReply) GetTotal() int64 {
 		return x.Total
 	}
 	return 0
+}
+
+// === 8. 部门 / 组织管理 ===
+type ListDepartmentsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Keyword       string                 `protobuf:"bytes,1,opt,name=keyword,proto3" json:"keyword,omitempty"`
+	Status        *int32                 `protobuf:"varint,2,opt,name=status,proto3,oneof" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListDepartmentsRequest) Reset() {
+	*x = ListDepartmentsRequest{}
+	mi := &file_iam_v1_iam_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListDepartmentsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListDepartmentsRequest) ProtoMessage() {}
+
+func (x *ListDepartmentsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_iam_v1_iam_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListDepartmentsRequest.ProtoReflect.Descriptor instead.
+func (*ListDepartmentsRequest) Descriptor() ([]byte, []int) {
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *ListDepartmentsRequest) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+func (x *ListDepartmentsRequest) GetStatus() int32 {
+	if x != nil && x.Status != nil {
+		return *x.Status
+	}
+	return 0
+}
+
+type DepartmentTreeReply struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*DepartmentInfo      `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DepartmentTreeReply) Reset() {
+	*x = DepartmentTreeReply{}
+	mi := &file_iam_v1_iam_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DepartmentTreeReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DepartmentTreeReply) ProtoMessage() {}
+
+func (x *DepartmentTreeReply) ProtoReflect() protoreflect.Message {
+	mi := &file_iam_v1_iam_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DepartmentTreeReply.ProtoReflect.Descriptor instead.
+func (*DepartmentTreeReply) Descriptor() ([]byte, []int) {
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *DepartmentTreeReply) GetItems() []*DepartmentInfo {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+type CreateDepartmentRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ParentId      int64                  `protobuf:"varint,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Code          string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
+	Leader        string                 `protobuf:"bytes,4,opt,name=leader,proto3" json:"leader,omitempty"`
+	Phone         string                 `protobuf:"bytes,5,opt,name=phone,proto3" json:"phone,omitempty"`
+	Email         string                 `protobuf:"bytes,6,opt,name=email,proto3" json:"email,omitempty"`
+	Sort          int32                  `protobuf:"varint,7,opt,name=sort,proto3" json:"sort,omitempty"`
+	Status        int32                  `protobuf:"varint,8,opt,name=status,proto3" json:"status,omitempty"`
+	Remark        string                 `protobuf:"bytes,9,opt,name=remark,proto3" json:"remark,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateDepartmentRequest) Reset() {
+	*x = CreateDepartmentRequest{}
+	mi := &file_iam_v1_iam_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateDepartmentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateDepartmentRequest) ProtoMessage() {}
+
+func (x *CreateDepartmentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_iam_v1_iam_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateDepartmentRequest.ProtoReflect.Descriptor instead.
+func (*CreateDepartmentRequest) Descriptor() ([]byte, []int) {
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *CreateDepartmentRequest) GetParentId() int64 {
+	if x != nil {
+		return x.ParentId
+	}
+	return 0
+}
+
+func (x *CreateDepartmentRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateDepartmentRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *CreateDepartmentRequest) GetLeader() string {
+	if x != nil {
+		return x.Leader
+	}
+	return ""
+}
+
+func (x *CreateDepartmentRequest) GetPhone() string {
+	if x != nil {
+		return x.Phone
+	}
+	return ""
+}
+
+func (x *CreateDepartmentRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *CreateDepartmentRequest) GetSort() int32 {
+	if x != nil {
+		return x.Sort
+	}
+	return 0
+}
+
+func (x *CreateDepartmentRequest) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *CreateDepartmentRequest) GetRemark() string {
+	if x != nil {
+		return x.Remark
+	}
+	return ""
+}
+
+type UpdateDepartmentRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	ParentId      int64                  `protobuf:"varint,2,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Code          string                 `protobuf:"bytes,4,opt,name=code,proto3" json:"code,omitempty"`
+	Leader        string                 `protobuf:"bytes,5,opt,name=leader,proto3" json:"leader,omitempty"`
+	Phone         string                 `protobuf:"bytes,6,opt,name=phone,proto3" json:"phone,omitempty"`
+	Email         string                 `protobuf:"bytes,7,opt,name=email,proto3" json:"email,omitempty"`
+	Sort          int32                  `protobuf:"varint,8,opt,name=sort,proto3" json:"sort,omitempty"`
+	Status        int32                  `protobuf:"varint,9,opt,name=status,proto3" json:"status,omitempty"`
+	Remark        string                 `protobuf:"bytes,10,opt,name=remark,proto3" json:"remark,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateDepartmentRequest) Reset() {
+	*x = UpdateDepartmentRequest{}
+	mi := &file_iam_v1_iam_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateDepartmentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateDepartmentRequest) ProtoMessage() {}
+
+func (x *UpdateDepartmentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_iam_v1_iam_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateDepartmentRequest.ProtoReflect.Descriptor instead.
+func (*UpdateDepartmentRequest) Descriptor() ([]byte, []int) {
+	return file_iam_v1_iam_proto_rawDescGZIP(), []int{55}
+}
+
+func (x *UpdateDepartmentRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *UpdateDepartmentRequest) GetParentId() int64 {
+	if x != nil {
+		return x.ParentId
+	}
+	return 0
+}
+
+func (x *UpdateDepartmentRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *UpdateDepartmentRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *UpdateDepartmentRequest) GetLeader() string {
+	if x != nil {
+		return x.Leader
+	}
+	return ""
+}
+
+func (x *UpdateDepartmentRequest) GetPhone() string {
+	if x != nil {
+		return x.Phone
+	}
+	return ""
+}
+
+func (x *UpdateDepartmentRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *UpdateDepartmentRequest) GetSort() int32 {
+	if x != nil {
+		return x.Sort
+	}
+	return 0
+}
+
+func (x *UpdateDepartmentRequest) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *UpdateDepartmentRequest) GetRemark() string {
+	if x != nil {
+		return x.Remark
+	}
+	return ""
 }
 
 var File_iam_v1_iam_proto protoreflect.FileDescriptor
@@ -3486,7 +4055,7 @@ const file_iam_v1_iam_proto_rawDesc = "" +
 	"\rRoleIDRequest\x12\x17\n" +
 	"\arole_id\x18\x01 \x01(\x03R\x06roleId\"\x1f\n" +
 	"\vIDListReply\x12\x10\n" +
-	"\x03ids\x18\x01 \x03(\x03R\x03ids\"\xbe\x02\n" +
+	"\x03ids\x18\x01 \x03(\x03R\x03ids\"\xf4\x02\n" +
 	"\bUserInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1a\n" +
 	"\busername\x18\x02 \x01(\tR\busername\x12\x1a\n" +
@@ -3501,7 +4070,22 @@ const file_iam_v1_iam_proto_rawDesc = "" +
 	" \x03(\tR\x05roles\x12\x19\n" +
 	"\brole_ids\x18\v \x03(\x03R\aroleIds\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\f \x01(\tR\tcreatedAt\"\xc0\x02\n" +
+	"created_at\x18\f \x01(\tR\tcreatedAt\x12\x17\n" +
+	"\adept_id\x18\r \x01(\x03R\x06deptId\x12\x1b\n" +
+	"\tdept_name\x18\x0e \x01(\tR\bdeptName\"\xa5\x02\n" +
+	"\x0eDepartmentInfo\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
+	"\tparent_id\x18\x02 \x01(\x03R\bparentId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x12\n" +
+	"\x04code\x18\x04 \x01(\tR\x04code\x12\x16\n" +
+	"\x06leader\x18\x05 \x01(\tR\x06leader\x12\x14\n" +
+	"\x05phone\x18\x06 \x01(\tR\x05phone\x12\x14\n" +
+	"\x05email\x18\a \x01(\tR\x05email\x12\x12\n" +
+	"\x04sort\x18\b \x01(\x05R\x04sort\x12\x16\n" +
+	"\x06status\x18\t \x01(\x05R\x06status\x12\x16\n" +
+	"\x06remark\x18\n" +
+	" \x01(\tR\x06remark\x126\n" +
+	"\bchildren\x18\v \x03(\v2\x1a.api.iam.v1.DepartmentInfoR\bchildren\"\xb8\x02\n" +
 	"\bRoleInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\tparent_id\x18\x02 \x01(\x03R\bparentId\x12\x12\n" +
@@ -3509,8 +4093,8 @@ const file_iam_v1_iam_proto_rawDesc = "" +
 	"\x04name\x18\x04 \x01(\tR\x04name\x12%\n" +
 	"\x0edefault_router\x18\x05 \x01(\tR\rdefaultRouter\x12\x1d\n" +
 	"\n" +
-	"data_scope\x18\x06 \x01(\tR\tdataScope\x12#\n" +
-	"\rwarehouse_ids\x18\a \x03(\x03R\fwarehouseIds\x12\x12\n" +
+	"data_scope\x18\x06 \x01(\tR\tdataScope\x12\x1b\n" +
+	"\tscope_ids\x18\a \x03(\x03R\bscopeIds\x12\x12\n" +
 	"\x04sort\x18\b \x01(\x05R\x04sort\x12\x16\n" +
 	"\x06status\x18\t \x01(\x05R\x06status\x12\x16\n" +
 	"\x06remark\x18\n" +
@@ -3584,13 +4168,20 @@ const file_iam_v1_iam_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\"\r\n" +
 	"\vLogoutReply\",\n" +
 	"\x11GetProfileRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\x03R\x06userId\"\xaf\x01\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\"\xd6\x01\n" +
 	"\x0fGetProfileReply\x12(\n" +
 	"\x04user\x18\x01 \x01(\v2\x14.api.iam.v1.UserInfoR\x04user\x12*\n" +
 	"\x05menus\x18\x02 \x03(\v2\x14.api.iam.v1.MenuInfoR\x05menus\x12\x1f\n" +
 	"\vperms_codes\x18\x03 \x03(\tR\n" +
 	"permsCodes\x12%\n" +
-	"\x0eapi_operations\x18\x04 \x03(\tR\rapiOperations\"v\n" +
+	"\x0eapi_operations\x18\x04 \x03(\tR\rapiOperations\x12%\n" +
+	"\x0edefault_router\x18\x05 \x01(\tR\rdefaultRouter\"\x8f\x01\n" +
+	"\x14UpdateProfileRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1a\n" +
+	"\bnickname\x18\x02 \x01(\tR\bnickname\x12\x16\n" +
+	"\x06avatar\x18\x03 \x01(\tR\x06avatar\x12\x14\n" +
+	"\x05phone\x18\x04 \x01(\tR\x05phone\x12\x14\n" +
+	"\x05email\x18\x05 \x01(\tR\x05email\"v\n" +
 	"\x15ChangePasswordRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12!\n" +
 	"\fold_password\x18\x02 \x01(\tR\voldPassword\x12!\n" +
@@ -3601,24 +4192,27 @@ const file_iam_v1_iam_proto_rawDesc = "" +
 	"\x10CheckAuthRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12#\n" +
 	"\rtoken_version\x18\x02 \x01(\x03R\ftokenVersion\x12\x1c\n" +
-	"\toperation\x18\x03 \x01(\tR\toperation\"\xa5\x01\n" +
+	"\toperation\x18\x03 \x01(\tR\toperation\"\x9d\x01\n" +
 	"\x0eCheckAuthReply\x12\x18\n" +
 	"\aallowed\x18\x01 \x01(\bR\aallowed\x12\x1f\n" +
 	"\vdeny_reason\x18\x02 \x01(\tR\n" +
 	"denyReason\x12\x14\n" +
 	"\x05roles\x18\x03 \x03(\tR\x05roles\x12\x1d\n" +
 	"\n" +
-	"data_scope\x18\x04 \x01(\tR\tdataScope\x12#\n" +
-	"\rwarehouse_ids\x18\x05 \x03(\x03R\fwarehouseIds\"\x85\x01\n" +
+	"data_scope\x18\x04 \x01(\tR\tdataScope\x12\x1b\n" +
+	"\tscope_ids\x18\x05 \x03(\x03R\bscopeIds\"\xaf\x01\n" +
 	"\x10ListUsersRequest\x12\x18\n" +
 	"\akeyword\x18\x01 \x01(\tR\akeyword\x12\x1b\n" +
 	"\x06status\x18\x02 \x01(\x05H\x00R\x06status\x88\x01\x01\x12\x12\n" +
 	"\x04page\x18\x03 \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x04 \x01(\x05R\bpageSizeB\t\n" +
-	"\a_status\"R\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\x12\x1c\n" +
+	"\adept_id\x18\x05 \x01(\x03H\x01R\x06deptId\x88\x01\x01B\t\n" +
+	"\a_statusB\n" +
+	"\n" +
+	"\b_dept_id\"R\n" +
 	"\x0eListUsersReply\x12*\n" +
 	"\x05items\x18\x01 \x03(\v2\x14.api.iam.v1.UserInfoR\x05items\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total\"\xde\x01\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"\xf7\x01\n" +
 	"\x11CreateUserRequest\x12\x1a\n" +
 	"\busername\x18\x01 \x01(\tR\busername\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x1a\n" +
@@ -3627,14 +4221,16 @@ const file_iam_v1_iam_proto_rawDesc = "" +
 	"\x05email\x18\x05 \x01(\tR\x05email\x12\x16\n" +
 	"\x06status\x18\x06 \x01(\x05R\x06status\x12\x16\n" +
 	"\x06remark\x18\a \x01(\tR\x06remark\x12\x19\n" +
-	"\brole_ids\x18\b \x03(\x03R\aroleIds\"\x9b\x01\n" +
+	"\brole_ids\x18\b \x03(\x03R\aroleIds\x12\x17\n" +
+	"\adept_id\x18\t \x01(\x03R\x06deptId\"\xb4\x01\n" +
 	"\x11UpdateUserRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1a\n" +
 	"\bnickname\x18\x02 \x01(\tR\bnickname\x12\x16\n" +
 	"\x06avatar\x18\x03 \x01(\tR\x06avatar\x12\x14\n" +
 	"\x05phone\x18\x04 \x01(\tR\x05phone\x12\x14\n" +
 	"\x05email\x18\x05 \x01(\tR\x05email\x12\x16\n" +
-	"\x06remark\x18\x06 \x01(\tR\x06remark\">\n" +
+	"\x06remark\x18\x06 \x01(\tR\x06remark\x12\x17\n" +
+	"\adept_id\x18\a \x01(\x03R\x06deptId\">\n" +
 	"\x14SetUserStatusRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\x05R\x06status\"I\n" +
@@ -3649,25 +4245,25 @@ const file_iam_v1_iam_proto_rawDesc = "" +
 	"\x06status\x18\x02 \x01(\x05H\x00R\x06status\x88\x01\x01B\t\n" +
 	"\a_status\"<\n" +
 	"\x0eListRolesReply\x12*\n" +
-	"\x05items\x18\x01 \x03(\v2\x14.api.iam.v1.RoleInfoR\x05items\"\xef\x01\n" +
+	"\x05items\x18\x01 \x03(\v2\x14.api.iam.v1.RoleInfoR\x05items\"\xe7\x01\n" +
 	"\x11CreateRoleRequest\x12\x1b\n" +
 	"\tparent_id\x18\x01 \x01(\x03R\bparentId\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12%\n" +
 	"\x0edefault_router\x18\x04 \x01(\tR\rdefaultRouter\x12\x1d\n" +
 	"\n" +
-	"data_scope\x18\x05 \x01(\tR\tdataScope\x12#\n" +
-	"\rwarehouse_ids\x18\x06 \x03(\x03R\fwarehouseIds\x12\x12\n" +
+	"data_scope\x18\x05 \x01(\tR\tdataScope\x12\x1b\n" +
+	"\tscope_ids\x18\x06 \x03(\x03R\bscopeIds\x12\x12\n" +
 	"\x04sort\x18\a \x01(\x05R\x04sort\x12\x16\n" +
-	"\x06remark\x18\b \x01(\tR\x06remark\"\x83\x02\n" +
+	"\x06remark\x18\b \x01(\tR\x06remark\"\xfb\x01\n" +
 	"\x11UpdateRoleRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\tparent_id\x18\x02 \x01(\x03R\bparentId\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12%\n" +
 	"\x0edefault_router\x18\x04 \x01(\tR\rdefaultRouter\x12\x1d\n" +
 	"\n" +
-	"data_scope\x18\x05 \x01(\tR\tdataScope\x12#\n" +
-	"\rwarehouse_ids\x18\x06 \x03(\x03R\fwarehouseIds\x12\x12\n" +
+	"data_scope\x18\x05 \x01(\tR\tdataScope\x12\x1b\n" +
+	"\tscope_ids\x18\x06 \x03(\x03R\bscopeIds\x12\x12\n" +
 	"\x04sort\x18\a \x01(\x05R\x04sort\x12\x16\n" +
 	"\x06status\x18\b \x01(\x05R\x06status\x12\x16\n" +
 	"\x06remark\x18\t \x01(\tR\x06remark\"L\n" +
@@ -3764,7 +4360,35 @@ const file_iam_v1_iam_proto_rawDesc = "" +
 	"\f_status_code\"b\n" +
 	"\x16ListOperationLogsReply\x122\n" +
 	"\x05items\x18\x01 \x03(\v2\x1c.api.iam.v1.OperationLogInfoR\x05items\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total2\xe2\x12\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"Z\n" +
+	"\x16ListDepartmentsRequest\x12\x18\n" +
+	"\akeyword\x18\x01 \x01(\tR\akeyword\x12\x1b\n" +
+	"\x06status\x18\x02 \x01(\x05H\x00R\x06status\x88\x01\x01B\t\n" +
+	"\a_status\"G\n" +
+	"\x13DepartmentTreeReply\x120\n" +
+	"\x05items\x18\x01 \x03(\v2\x1a.api.iam.v1.DepartmentInfoR\x05items\"\xe6\x01\n" +
+	"\x17CreateDepartmentRequest\x12\x1b\n" +
+	"\tparent_id\x18\x01 \x01(\x03R\bparentId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
+	"\x04code\x18\x03 \x01(\tR\x04code\x12\x16\n" +
+	"\x06leader\x18\x04 \x01(\tR\x06leader\x12\x14\n" +
+	"\x05phone\x18\x05 \x01(\tR\x05phone\x12\x14\n" +
+	"\x05email\x18\x06 \x01(\tR\x05email\x12\x12\n" +
+	"\x04sort\x18\a \x01(\x05R\x04sort\x12\x16\n" +
+	"\x06status\x18\b \x01(\x05R\x06status\x12\x16\n" +
+	"\x06remark\x18\t \x01(\tR\x06remark\"\xf6\x01\n" +
+	"\x17UpdateDepartmentRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
+	"\tparent_id\x18\x02 \x01(\x03R\bparentId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x12\n" +
+	"\x04code\x18\x04 \x01(\tR\x04code\x12\x16\n" +
+	"\x06leader\x18\x05 \x01(\tR\x06leader\x12\x14\n" +
+	"\x05phone\x18\x06 \x01(\tR\x05phone\x12\x14\n" +
+	"\x05email\x18\a \x01(\tR\x05email\x12\x12\n" +
+	"\x04sort\x18\b \x01(\x05R\x04sort\x12\x16\n" +
+	"\x06status\x18\t \x01(\x05R\x06status\x12\x16\n" +
+	"\x06remark\x18\n" +
+	" \x01(\tR\x06remark2\xf0\x15\n" +
 	"\n" +
 	"IamService\x12B\n" +
 	"\bRegister\x12\x1b.api.iam.v1.RegisterRequest\x1a\x19.api.iam.v1.RegisterReply\x129\n" +
@@ -3772,7 +4396,8 @@ const file_iam_v1_iam_proto_rawDesc = "" +
 	"\fRefreshToken\x12\x1f.api.iam.v1.RefreshTokenRequest\x1a\x1d.api.iam.v1.RefreshTokenReply\x12<\n" +
 	"\x06Logout\x12\x19.api.iam.v1.LogoutRequest\x1a\x17.api.iam.v1.LogoutReply\x12H\n" +
 	"\n" +
-	"GetProfile\x12\x1d.api.iam.v1.GetProfileRequest\x1a\x1b.api.iam.v1.GetProfileReply\x12K\n" +
+	"GetProfile\x12\x1d.api.iam.v1.GetProfileRequest\x1a\x1b.api.iam.v1.GetProfileReply\x12G\n" +
+	"\rUpdateProfile\x12 .api.iam.v1.UpdateProfileRequest\x1a\x14.api.iam.v1.UserInfo\x12K\n" +
 	"\x0eChangePassword\x12!.api.iam.v1.ChangePasswordRequest\x1a\x16.api.iam.v1.EmptyReply\x12A\n" +
 	"\n" +
 	"SwitchRole\x12\x1d.api.iam.v1.SwitchRoleRequest\x1a\x14.api.iam.v1.UserInfo\x12E\n" +
@@ -3811,7 +4436,11 @@ const file_iam_v1_iam_proto_rawDesc = "" +
 	"\tUpdateApi\x12\x1c.api.iam.v1.UpdateApiRequest\x1a\x13.api.iam.v1.ApiInfo\x12:\n" +
 	"\tDeleteApi\x12\x15.api.iam.v1.IDRequest\x1a\x16.api.iam.v1.EmptyReply\x12S\n" +
 	"\x12CreateOperationLog\x12%.api.iam.v1.CreateOperationLogRequest\x1a\x16.api.iam.v1.EmptyReply\x12]\n" +
-	"\x11ListOperationLogs\x12$.api.iam.v1.ListOperationLogsRequest\x1a\".api.iam.v1.ListOperationLogsReplyB!Z\x1fkratosv3-monorepo/api/iam/v1;v1b\x06proto3"
+	"\x11ListOperationLogs\x12$.api.iam.v1.ListOperationLogsRequest\x1a\".api.iam.v1.ListOperationLogsReply\x12V\n" +
+	"\x0fListDepartments\x12\".api.iam.v1.ListDepartmentsRequest\x1a\x1f.api.iam.v1.DepartmentTreeReply\x12S\n" +
+	"\x10CreateDepartment\x12#.api.iam.v1.CreateDepartmentRequest\x1a\x1a.api.iam.v1.DepartmentInfo\x12S\n" +
+	"\x10UpdateDepartment\x12#.api.iam.v1.UpdateDepartmentRequest\x1a\x1a.api.iam.v1.DepartmentInfo\x12A\n" +
+	"\x10DeleteDepartment\x12\x15.api.iam.v1.IDRequest\x1a\x16.api.iam.v1.EmptyReplyB!Z\x1fkratosv3-monorepo/api/iam/v1;v1b\x06proto3"
 
 var (
 	file_iam_v1_iam_proto_rawDescOnce sync.Once
@@ -3825,7 +4454,7 @@ func file_iam_v1_iam_proto_rawDescGZIP() []byte {
 	return file_iam_v1_iam_proto_rawDescData
 }
 
-var file_iam_v1_iam_proto_msgTypes = make([]protoimpl.MessageInfo, 50)
+var file_iam_v1_iam_proto_msgTypes = make([]protoimpl.MessageInfo, 56)
 var file_iam_v1_iam_proto_goTypes = []any{
 	(*EmptyRequest)(nil),              // 0: api.iam.v1.EmptyRequest
 	(*EmptyReply)(nil),                // 1: api.iam.v1.EmptyReply
@@ -3834,138 +4463,156 @@ var file_iam_v1_iam_proto_goTypes = []any{
 	(*RoleIDRequest)(nil),             // 4: api.iam.v1.RoleIDRequest
 	(*IDListReply)(nil),               // 5: api.iam.v1.IDListReply
 	(*UserInfo)(nil),                  // 6: api.iam.v1.UserInfo
-	(*RoleInfo)(nil),                  // 7: api.iam.v1.RoleInfo
-	(*MenuInfo)(nil),                  // 8: api.iam.v1.MenuInfo
-	(*ApiInfo)(nil),                   // 9: api.iam.v1.ApiInfo
-	(*OperationLogInfo)(nil),          // 10: api.iam.v1.OperationLogInfo
-	(*TokenPair)(nil),                 // 11: api.iam.v1.TokenPair
-	(*RegisterRequest)(nil),           // 12: api.iam.v1.RegisterRequest
-	(*RegisterReply)(nil),             // 13: api.iam.v1.RegisterReply
-	(*LoginRequest)(nil),              // 14: api.iam.v1.LoginRequest
-	(*LoginReply)(nil),                // 15: api.iam.v1.LoginReply
-	(*RefreshTokenRequest)(nil),       // 16: api.iam.v1.RefreshTokenRequest
-	(*RefreshTokenReply)(nil),         // 17: api.iam.v1.RefreshTokenReply
-	(*LogoutRequest)(nil),             // 18: api.iam.v1.LogoutRequest
-	(*LogoutReply)(nil),               // 19: api.iam.v1.LogoutReply
-	(*GetProfileRequest)(nil),         // 20: api.iam.v1.GetProfileRequest
-	(*GetProfileReply)(nil),           // 21: api.iam.v1.GetProfileReply
-	(*ChangePasswordRequest)(nil),     // 22: api.iam.v1.ChangePasswordRequest
-	(*SwitchRoleRequest)(nil),         // 23: api.iam.v1.SwitchRoleRequest
-	(*CheckAuthRequest)(nil),          // 24: api.iam.v1.CheckAuthRequest
-	(*CheckAuthReply)(nil),            // 25: api.iam.v1.CheckAuthReply
-	(*ListUsersRequest)(nil),          // 26: api.iam.v1.ListUsersRequest
-	(*ListUsersReply)(nil),            // 27: api.iam.v1.ListUsersReply
-	(*CreateUserRequest)(nil),         // 28: api.iam.v1.CreateUserRequest
-	(*UpdateUserRequest)(nil),         // 29: api.iam.v1.UpdateUserRequest
-	(*SetUserStatusRequest)(nil),      // 30: api.iam.v1.SetUserStatusRequest
-	(*ResetPasswordRequest)(nil),      // 31: api.iam.v1.ResetPasswordRequest
-	(*AssignUserRolesRequest)(nil),    // 32: api.iam.v1.AssignUserRolesRequest
-	(*ListRolesRequest)(nil),          // 33: api.iam.v1.ListRolesRequest
-	(*ListRolesReply)(nil),            // 34: api.iam.v1.ListRolesReply
-	(*CreateRoleRequest)(nil),         // 35: api.iam.v1.CreateRoleRequest
-	(*UpdateRoleRequest)(nil),         // 36: api.iam.v1.UpdateRoleRequest
-	(*AssignRoleMenusRequest)(nil),    // 37: api.iam.v1.AssignRoleMenusRequest
-	(*AssignRoleApisRequest)(nil),     // 38: api.iam.v1.AssignRoleApisRequest
-	(*MenuTreeReply)(nil),             // 39: api.iam.v1.MenuTreeReply
-	(*UserMenuTreeReply)(nil),         // 40: api.iam.v1.UserMenuTreeReply
-	(*CreateMenuRequest)(nil),         // 41: api.iam.v1.CreateMenuRequest
-	(*UpdateMenuRequest)(nil),         // 42: api.iam.v1.UpdateMenuRequest
-	(*ListApisRequest)(nil),           // 43: api.iam.v1.ListApisRequest
-	(*ListApisReply)(nil),             // 44: api.iam.v1.ListApisReply
-	(*CreateApiRequest)(nil),          // 45: api.iam.v1.CreateApiRequest
-	(*UpdateApiRequest)(nil),          // 46: api.iam.v1.UpdateApiRequest
-	(*CreateOperationLogRequest)(nil), // 47: api.iam.v1.CreateOperationLogRequest
-	(*ListOperationLogsRequest)(nil),  // 48: api.iam.v1.ListOperationLogsRequest
-	(*ListOperationLogsReply)(nil),    // 49: api.iam.v1.ListOperationLogsReply
+	(*DepartmentInfo)(nil),            // 7: api.iam.v1.DepartmentInfo
+	(*RoleInfo)(nil),                  // 8: api.iam.v1.RoleInfo
+	(*MenuInfo)(nil),                  // 9: api.iam.v1.MenuInfo
+	(*ApiInfo)(nil),                   // 10: api.iam.v1.ApiInfo
+	(*OperationLogInfo)(nil),          // 11: api.iam.v1.OperationLogInfo
+	(*TokenPair)(nil),                 // 12: api.iam.v1.TokenPair
+	(*RegisterRequest)(nil),           // 13: api.iam.v1.RegisterRequest
+	(*RegisterReply)(nil),             // 14: api.iam.v1.RegisterReply
+	(*LoginRequest)(nil),              // 15: api.iam.v1.LoginRequest
+	(*LoginReply)(nil),                // 16: api.iam.v1.LoginReply
+	(*RefreshTokenRequest)(nil),       // 17: api.iam.v1.RefreshTokenRequest
+	(*RefreshTokenReply)(nil),         // 18: api.iam.v1.RefreshTokenReply
+	(*LogoutRequest)(nil),             // 19: api.iam.v1.LogoutRequest
+	(*LogoutReply)(nil),               // 20: api.iam.v1.LogoutReply
+	(*GetProfileRequest)(nil),         // 21: api.iam.v1.GetProfileRequest
+	(*GetProfileReply)(nil),           // 22: api.iam.v1.GetProfileReply
+	(*UpdateProfileRequest)(nil),      // 23: api.iam.v1.UpdateProfileRequest
+	(*ChangePasswordRequest)(nil),     // 24: api.iam.v1.ChangePasswordRequest
+	(*SwitchRoleRequest)(nil),         // 25: api.iam.v1.SwitchRoleRequest
+	(*CheckAuthRequest)(nil),          // 26: api.iam.v1.CheckAuthRequest
+	(*CheckAuthReply)(nil),            // 27: api.iam.v1.CheckAuthReply
+	(*ListUsersRequest)(nil),          // 28: api.iam.v1.ListUsersRequest
+	(*ListUsersReply)(nil),            // 29: api.iam.v1.ListUsersReply
+	(*CreateUserRequest)(nil),         // 30: api.iam.v1.CreateUserRequest
+	(*UpdateUserRequest)(nil),         // 31: api.iam.v1.UpdateUserRequest
+	(*SetUserStatusRequest)(nil),      // 32: api.iam.v1.SetUserStatusRequest
+	(*ResetPasswordRequest)(nil),      // 33: api.iam.v1.ResetPasswordRequest
+	(*AssignUserRolesRequest)(nil),    // 34: api.iam.v1.AssignUserRolesRequest
+	(*ListRolesRequest)(nil),          // 35: api.iam.v1.ListRolesRequest
+	(*ListRolesReply)(nil),            // 36: api.iam.v1.ListRolesReply
+	(*CreateRoleRequest)(nil),         // 37: api.iam.v1.CreateRoleRequest
+	(*UpdateRoleRequest)(nil),         // 38: api.iam.v1.UpdateRoleRequest
+	(*AssignRoleMenusRequest)(nil),    // 39: api.iam.v1.AssignRoleMenusRequest
+	(*AssignRoleApisRequest)(nil),     // 40: api.iam.v1.AssignRoleApisRequest
+	(*MenuTreeReply)(nil),             // 41: api.iam.v1.MenuTreeReply
+	(*UserMenuTreeReply)(nil),         // 42: api.iam.v1.UserMenuTreeReply
+	(*CreateMenuRequest)(nil),         // 43: api.iam.v1.CreateMenuRequest
+	(*UpdateMenuRequest)(nil),         // 44: api.iam.v1.UpdateMenuRequest
+	(*ListApisRequest)(nil),           // 45: api.iam.v1.ListApisRequest
+	(*ListApisReply)(nil),             // 46: api.iam.v1.ListApisReply
+	(*CreateApiRequest)(nil),          // 47: api.iam.v1.CreateApiRequest
+	(*UpdateApiRequest)(nil),          // 48: api.iam.v1.UpdateApiRequest
+	(*CreateOperationLogRequest)(nil), // 49: api.iam.v1.CreateOperationLogRequest
+	(*ListOperationLogsRequest)(nil),  // 50: api.iam.v1.ListOperationLogsRequest
+	(*ListOperationLogsReply)(nil),    // 51: api.iam.v1.ListOperationLogsReply
+	(*ListDepartmentsRequest)(nil),    // 52: api.iam.v1.ListDepartmentsRequest
+	(*DepartmentTreeReply)(nil),       // 53: api.iam.v1.DepartmentTreeReply
+	(*CreateDepartmentRequest)(nil),   // 54: api.iam.v1.CreateDepartmentRequest
+	(*UpdateDepartmentRequest)(nil),   // 55: api.iam.v1.UpdateDepartmentRequest
 }
 var file_iam_v1_iam_proto_depIdxs = []int32{
-	7,  // 0: api.iam.v1.RoleInfo.children:type_name -> api.iam.v1.RoleInfo
-	8,  // 1: api.iam.v1.MenuInfo.children:type_name -> api.iam.v1.MenuInfo
-	6,  // 2: api.iam.v1.RegisterReply.user:type_name -> api.iam.v1.UserInfo
-	11, // 3: api.iam.v1.LoginReply.tokens:type_name -> api.iam.v1.TokenPair
-	6,  // 4: api.iam.v1.LoginReply.user:type_name -> api.iam.v1.UserInfo
-	11, // 5: api.iam.v1.RefreshTokenReply.tokens:type_name -> api.iam.v1.TokenPair
-	6,  // 6: api.iam.v1.GetProfileReply.user:type_name -> api.iam.v1.UserInfo
-	8,  // 7: api.iam.v1.GetProfileReply.menus:type_name -> api.iam.v1.MenuInfo
-	6,  // 8: api.iam.v1.ListUsersReply.items:type_name -> api.iam.v1.UserInfo
-	7,  // 9: api.iam.v1.ListRolesReply.items:type_name -> api.iam.v1.RoleInfo
-	8,  // 10: api.iam.v1.MenuTreeReply.items:type_name -> api.iam.v1.MenuInfo
-	8,  // 11: api.iam.v1.UserMenuTreeReply.menus:type_name -> api.iam.v1.MenuInfo
-	9,  // 12: api.iam.v1.ListApisReply.items:type_name -> api.iam.v1.ApiInfo
-	10, // 13: api.iam.v1.ListOperationLogsReply.items:type_name -> api.iam.v1.OperationLogInfo
-	12, // 14: api.iam.v1.IamService.Register:input_type -> api.iam.v1.RegisterRequest
-	14, // 15: api.iam.v1.IamService.Login:input_type -> api.iam.v1.LoginRequest
-	16, // 16: api.iam.v1.IamService.RefreshToken:input_type -> api.iam.v1.RefreshTokenRequest
-	18, // 17: api.iam.v1.IamService.Logout:input_type -> api.iam.v1.LogoutRequest
-	20, // 18: api.iam.v1.IamService.GetProfile:input_type -> api.iam.v1.GetProfileRequest
-	22, // 19: api.iam.v1.IamService.ChangePassword:input_type -> api.iam.v1.ChangePasswordRequest
-	23, // 20: api.iam.v1.IamService.SwitchRole:input_type -> api.iam.v1.SwitchRoleRequest
-	24, // 21: api.iam.v1.IamService.CheckAuth:input_type -> api.iam.v1.CheckAuthRequest
-	26, // 22: api.iam.v1.IamService.ListUsers:input_type -> api.iam.v1.ListUsersRequest
-	28, // 23: api.iam.v1.IamService.CreateUser:input_type -> api.iam.v1.CreateUserRequest
-	29, // 24: api.iam.v1.IamService.UpdateUser:input_type -> api.iam.v1.UpdateUserRequest
-	2,  // 25: api.iam.v1.IamService.DeleteUser:input_type -> api.iam.v1.IDRequest
-	30, // 26: api.iam.v1.IamService.SetUserStatus:input_type -> api.iam.v1.SetUserStatusRequest
-	31, // 27: api.iam.v1.IamService.ResetPassword:input_type -> api.iam.v1.ResetPasswordRequest
-	32, // 28: api.iam.v1.IamService.AssignUserRoles:input_type -> api.iam.v1.AssignUserRolesRequest
-	33, // 29: api.iam.v1.IamService.ListRoles:input_type -> api.iam.v1.ListRolesRequest
-	35, // 30: api.iam.v1.IamService.CreateRole:input_type -> api.iam.v1.CreateRoleRequest
-	36, // 31: api.iam.v1.IamService.UpdateRole:input_type -> api.iam.v1.UpdateRoleRequest
-	2,  // 32: api.iam.v1.IamService.DeleteRole:input_type -> api.iam.v1.IDRequest
-	4,  // 33: api.iam.v1.IamService.GetRoleMenuIDs:input_type -> api.iam.v1.RoleIDRequest
-	37, // 34: api.iam.v1.IamService.AssignRoleMenus:input_type -> api.iam.v1.AssignRoleMenusRequest
-	4,  // 35: api.iam.v1.IamService.GetRoleApiIDs:input_type -> api.iam.v1.RoleIDRequest
-	38, // 36: api.iam.v1.IamService.AssignRoleApis:input_type -> api.iam.v1.AssignRoleApisRequest
-	0,  // 37: api.iam.v1.IamService.GetMenuTree:input_type -> api.iam.v1.EmptyRequest
-	3,  // 38: api.iam.v1.IamService.GetUserMenuTree:input_type -> api.iam.v1.UserIDRequest
-	41, // 39: api.iam.v1.IamService.CreateMenu:input_type -> api.iam.v1.CreateMenuRequest
-	42, // 40: api.iam.v1.IamService.UpdateMenu:input_type -> api.iam.v1.UpdateMenuRequest
-	2,  // 41: api.iam.v1.IamService.DeleteMenu:input_type -> api.iam.v1.IDRequest
-	43, // 42: api.iam.v1.IamService.ListApis:input_type -> api.iam.v1.ListApisRequest
-	45, // 43: api.iam.v1.IamService.CreateApi:input_type -> api.iam.v1.CreateApiRequest
-	46, // 44: api.iam.v1.IamService.UpdateApi:input_type -> api.iam.v1.UpdateApiRequest
-	2,  // 45: api.iam.v1.IamService.DeleteApi:input_type -> api.iam.v1.IDRequest
-	47, // 46: api.iam.v1.IamService.CreateOperationLog:input_type -> api.iam.v1.CreateOperationLogRequest
-	48, // 47: api.iam.v1.IamService.ListOperationLogs:input_type -> api.iam.v1.ListOperationLogsRequest
-	13, // 48: api.iam.v1.IamService.Register:output_type -> api.iam.v1.RegisterReply
-	15, // 49: api.iam.v1.IamService.Login:output_type -> api.iam.v1.LoginReply
-	17, // 50: api.iam.v1.IamService.RefreshToken:output_type -> api.iam.v1.RefreshTokenReply
-	19, // 51: api.iam.v1.IamService.Logout:output_type -> api.iam.v1.LogoutReply
-	21, // 52: api.iam.v1.IamService.GetProfile:output_type -> api.iam.v1.GetProfileReply
-	1,  // 53: api.iam.v1.IamService.ChangePassword:output_type -> api.iam.v1.EmptyReply
-	6,  // 54: api.iam.v1.IamService.SwitchRole:output_type -> api.iam.v1.UserInfo
-	25, // 55: api.iam.v1.IamService.CheckAuth:output_type -> api.iam.v1.CheckAuthReply
-	27, // 56: api.iam.v1.IamService.ListUsers:output_type -> api.iam.v1.ListUsersReply
-	6,  // 57: api.iam.v1.IamService.CreateUser:output_type -> api.iam.v1.UserInfo
-	6,  // 58: api.iam.v1.IamService.UpdateUser:output_type -> api.iam.v1.UserInfo
-	1,  // 59: api.iam.v1.IamService.DeleteUser:output_type -> api.iam.v1.EmptyReply
-	1,  // 60: api.iam.v1.IamService.SetUserStatus:output_type -> api.iam.v1.EmptyReply
-	1,  // 61: api.iam.v1.IamService.ResetPassword:output_type -> api.iam.v1.EmptyReply
-	1,  // 62: api.iam.v1.IamService.AssignUserRoles:output_type -> api.iam.v1.EmptyReply
-	34, // 63: api.iam.v1.IamService.ListRoles:output_type -> api.iam.v1.ListRolesReply
-	7,  // 64: api.iam.v1.IamService.CreateRole:output_type -> api.iam.v1.RoleInfo
-	7,  // 65: api.iam.v1.IamService.UpdateRole:output_type -> api.iam.v1.RoleInfo
-	1,  // 66: api.iam.v1.IamService.DeleteRole:output_type -> api.iam.v1.EmptyReply
-	5,  // 67: api.iam.v1.IamService.GetRoleMenuIDs:output_type -> api.iam.v1.IDListReply
-	1,  // 68: api.iam.v1.IamService.AssignRoleMenus:output_type -> api.iam.v1.EmptyReply
-	5,  // 69: api.iam.v1.IamService.GetRoleApiIDs:output_type -> api.iam.v1.IDListReply
-	1,  // 70: api.iam.v1.IamService.AssignRoleApis:output_type -> api.iam.v1.EmptyReply
-	39, // 71: api.iam.v1.IamService.GetMenuTree:output_type -> api.iam.v1.MenuTreeReply
-	40, // 72: api.iam.v1.IamService.GetUserMenuTree:output_type -> api.iam.v1.UserMenuTreeReply
-	8,  // 73: api.iam.v1.IamService.CreateMenu:output_type -> api.iam.v1.MenuInfo
-	8,  // 74: api.iam.v1.IamService.UpdateMenu:output_type -> api.iam.v1.MenuInfo
-	1,  // 75: api.iam.v1.IamService.DeleteMenu:output_type -> api.iam.v1.EmptyReply
-	44, // 76: api.iam.v1.IamService.ListApis:output_type -> api.iam.v1.ListApisReply
-	9,  // 77: api.iam.v1.IamService.CreateApi:output_type -> api.iam.v1.ApiInfo
-	9,  // 78: api.iam.v1.IamService.UpdateApi:output_type -> api.iam.v1.ApiInfo
-	1,  // 79: api.iam.v1.IamService.DeleteApi:output_type -> api.iam.v1.EmptyReply
-	1,  // 80: api.iam.v1.IamService.CreateOperationLog:output_type -> api.iam.v1.EmptyReply
-	49, // 81: api.iam.v1.IamService.ListOperationLogs:output_type -> api.iam.v1.ListOperationLogsReply
-	48, // [48:82] is the sub-list for method output_type
-	14, // [14:48] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	7,  // 0: api.iam.v1.DepartmentInfo.children:type_name -> api.iam.v1.DepartmentInfo
+	8,  // 1: api.iam.v1.RoleInfo.children:type_name -> api.iam.v1.RoleInfo
+	9,  // 2: api.iam.v1.MenuInfo.children:type_name -> api.iam.v1.MenuInfo
+	6,  // 3: api.iam.v1.RegisterReply.user:type_name -> api.iam.v1.UserInfo
+	12, // 4: api.iam.v1.LoginReply.tokens:type_name -> api.iam.v1.TokenPair
+	6,  // 5: api.iam.v1.LoginReply.user:type_name -> api.iam.v1.UserInfo
+	12, // 6: api.iam.v1.RefreshTokenReply.tokens:type_name -> api.iam.v1.TokenPair
+	6,  // 7: api.iam.v1.GetProfileReply.user:type_name -> api.iam.v1.UserInfo
+	9,  // 8: api.iam.v1.GetProfileReply.menus:type_name -> api.iam.v1.MenuInfo
+	6,  // 9: api.iam.v1.ListUsersReply.items:type_name -> api.iam.v1.UserInfo
+	8,  // 10: api.iam.v1.ListRolesReply.items:type_name -> api.iam.v1.RoleInfo
+	9,  // 11: api.iam.v1.MenuTreeReply.items:type_name -> api.iam.v1.MenuInfo
+	9,  // 12: api.iam.v1.UserMenuTreeReply.menus:type_name -> api.iam.v1.MenuInfo
+	10, // 13: api.iam.v1.ListApisReply.items:type_name -> api.iam.v1.ApiInfo
+	11, // 14: api.iam.v1.ListOperationLogsReply.items:type_name -> api.iam.v1.OperationLogInfo
+	7,  // 15: api.iam.v1.DepartmentTreeReply.items:type_name -> api.iam.v1.DepartmentInfo
+	13, // 16: api.iam.v1.IamService.Register:input_type -> api.iam.v1.RegisterRequest
+	15, // 17: api.iam.v1.IamService.Login:input_type -> api.iam.v1.LoginRequest
+	17, // 18: api.iam.v1.IamService.RefreshToken:input_type -> api.iam.v1.RefreshTokenRequest
+	19, // 19: api.iam.v1.IamService.Logout:input_type -> api.iam.v1.LogoutRequest
+	21, // 20: api.iam.v1.IamService.GetProfile:input_type -> api.iam.v1.GetProfileRequest
+	23, // 21: api.iam.v1.IamService.UpdateProfile:input_type -> api.iam.v1.UpdateProfileRequest
+	24, // 22: api.iam.v1.IamService.ChangePassword:input_type -> api.iam.v1.ChangePasswordRequest
+	25, // 23: api.iam.v1.IamService.SwitchRole:input_type -> api.iam.v1.SwitchRoleRequest
+	26, // 24: api.iam.v1.IamService.CheckAuth:input_type -> api.iam.v1.CheckAuthRequest
+	28, // 25: api.iam.v1.IamService.ListUsers:input_type -> api.iam.v1.ListUsersRequest
+	30, // 26: api.iam.v1.IamService.CreateUser:input_type -> api.iam.v1.CreateUserRequest
+	31, // 27: api.iam.v1.IamService.UpdateUser:input_type -> api.iam.v1.UpdateUserRequest
+	2,  // 28: api.iam.v1.IamService.DeleteUser:input_type -> api.iam.v1.IDRequest
+	32, // 29: api.iam.v1.IamService.SetUserStatus:input_type -> api.iam.v1.SetUserStatusRequest
+	33, // 30: api.iam.v1.IamService.ResetPassword:input_type -> api.iam.v1.ResetPasswordRequest
+	34, // 31: api.iam.v1.IamService.AssignUserRoles:input_type -> api.iam.v1.AssignUserRolesRequest
+	35, // 32: api.iam.v1.IamService.ListRoles:input_type -> api.iam.v1.ListRolesRequest
+	37, // 33: api.iam.v1.IamService.CreateRole:input_type -> api.iam.v1.CreateRoleRequest
+	38, // 34: api.iam.v1.IamService.UpdateRole:input_type -> api.iam.v1.UpdateRoleRequest
+	2,  // 35: api.iam.v1.IamService.DeleteRole:input_type -> api.iam.v1.IDRequest
+	4,  // 36: api.iam.v1.IamService.GetRoleMenuIDs:input_type -> api.iam.v1.RoleIDRequest
+	39, // 37: api.iam.v1.IamService.AssignRoleMenus:input_type -> api.iam.v1.AssignRoleMenusRequest
+	4,  // 38: api.iam.v1.IamService.GetRoleApiIDs:input_type -> api.iam.v1.RoleIDRequest
+	40, // 39: api.iam.v1.IamService.AssignRoleApis:input_type -> api.iam.v1.AssignRoleApisRequest
+	0,  // 40: api.iam.v1.IamService.GetMenuTree:input_type -> api.iam.v1.EmptyRequest
+	3,  // 41: api.iam.v1.IamService.GetUserMenuTree:input_type -> api.iam.v1.UserIDRequest
+	43, // 42: api.iam.v1.IamService.CreateMenu:input_type -> api.iam.v1.CreateMenuRequest
+	44, // 43: api.iam.v1.IamService.UpdateMenu:input_type -> api.iam.v1.UpdateMenuRequest
+	2,  // 44: api.iam.v1.IamService.DeleteMenu:input_type -> api.iam.v1.IDRequest
+	45, // 45: api.iam.v1.IamService.ListApis:input_type -> api.iam.v1.ListApisRequest
+	47, // 46: api.iam.v1.IamService.CreateApi:input_type -> api.iam.v1.CreateApiRequest
+	48, // 47: api.iam.v1.IamService.UpdateApi:input_type -> api.iam.v1.UpdateApiRequest
+	2,  // 48: api.iam.v1.IamService.DeleteApi:input_type -> api.iam.v1.IDRequest
+	49, // 49: api.iam.v1.IamService.CreateOperationLog:input_type -> api.iam.v1.CreateOperationLogRequest
+	50, // 50: api.iam.v1.IamService.ListOperationLogs:input_type -> api.iam.v1.ListOperationLogsRequest
+	52, // 51: api.iam.v1.IamService.ListDepartments:input_type -> api.iam.v1.ListDepartmentsRequest
+	54, // 52: api.iam.v1.IamService.CreateDepartment:input_type -> api.iam.v1.CreateDepartmentRequest
+	55, // 53: api.iam.v1.IamService.UpdateDepartment:input_type -> api.iam.v1.UpdateDepartmentRequest
+	2,  // 54: api.iam.v1.IamService.DeleteDepartment:input_type -> api.iam.v1.IDRequest
+	14, // 55: api.iam.v1.IamService.Register:output_type -> api.iam.v1.RegisterReply
+	16, // 56: api.iam.v1.IamService.Login:output_type -> api.iam.v1.LoginReply
+	18, // 57: api.iam.v1.IamService.RefreshToken:output_type -> api.iam.v1.RefreshTokenReply
+	20, // 58: api.iam.v1.IamService.Logout:output_type -> api.iam.v1.LogoutReply
+	22, // 59: api.iam.v1.IamService.GetProfile:output_type -> api.iam.v1.GetProfileReply
+	6,  // 60: api.iam.v1.IamService.UpdateProfile:output_type -> api.iam.v1.UserInfo
+	1,  // 61: api.iam.v1.IamService.ChangePassword:output_type -> api.iam.v1.EmptyReply
+	6,  // 62: api.iam.v1.IamService.SwitchRole:output_type -> api.iam.v1.UserInfo
+	27, // 63: api.iam.v1.IamService.CheckAuth:output_type -> api.iam.v1.CheckAuthReply
+	29, // 64: api.iam.v1.IamService.ListUsers:output_type -> api.iam.v1.ListUsersReply
+	6,  // 65: api.iam.v1.IamService.CreateUser:output_type -> api.iam.v1.UserInfo
+	6,  // 66: api.iam.v1.IamService.UpdateUser:output_type -> api.iam.v1.UserInfo
+	1,  // 67: api.iam.v1.IamService.DeleteUser:output_type -> api.iam.v1.EmptyReply
+	1,  // 68: api.iam.v1.IamService.SetUserStatus:output_type -> api.iam.v1.EmptyReply
+	1,  // 69: api.iam.v1.IamService.ResetPassword:output_type -> api.iam.v1.EmptyReply
+	1,  // 70: api.iam.v1.IamService.AssignUserRoles:output_type -> api.iam.v1.EmptyReply
+	36, // 71: api.iam.v1.IamService.ListRoles:output_type -> api.iam.v1.ListRolesReply
+	8,  // 72: api.iam.v1.IamService.CreateRole:output_type -> api.iam.v1.RoleInfo
+	8,  // 73: api.iam.v1.IamService.UpdateRole:output_type -> api.iam.v1.RoleInfo
+	1,  // 74: api.iam.v1.IamService.DeleteRole:output_type -> api.iam.v1.EmptyReply
+	5,  // 75: api.iam.v1.IamService.GetRoleMenuIDs:output_type -> api.iam.v1.IDListReply
+	1,  // 76: api.iam.v1.IamService.AssignRoleMenus:output_type -> api.iam.v1.EmptyReply
+	5,  // 77: api.iam.v1.IamService.GetRoleApiIDs:output_type -> api.iam.v1.IDListReply
+	1,  // 78: api.iam.v1.IamService.AssignRoleApis:output_type -> api.iam.v1.EmptyReply
+	41, // 79: api.iam.v1.IamService.GetMenuTree:output_type -> api.iam.v1.MenuTreeReply
+	42, // 80: api.iam.v1.IamService.GetUserMenuTree:output_type -> api.iam.v1.UserMenuTreeReply
+	9,  // 81: api.iam.v1.IamService.CreateMenu:output_type -> api.iam.v1.MenuInfo
+	9,  // 82: api.iam.v1.IamService.UpdateMenu:output_type -> api.iam.v1.MenuInfo
+	1,  // 83: api.iam.v1.IamService.DeleteMenu:output_type -> api.iam.v1.EmptyReply
+	46, // 84: api.iam.v1.IamService.ListApis:output_type -> api.iam.v1.ListApisReply
+	10, // 85: api.iam.v1.IamService.CreateApi:output_type -> api.iam.v1.ApiInfo
+	10, // 86: api.iam.v1.IamService.UpdateApi:output_type -> api.iam.v1.ApiInfo
+	1,  // 87: api.iam.v1.IamService.DeleteApi:output_type -> api.iam.v1.EmptyReply
+	1,  // 88: api.iam.v1.IamService.CreateOperationLog:output_type -> api.iam.v1.EmptyReply
+	51, // 89: api.iam.v1.IamService.ListOperationLogs:output_type -> api.iam.v1.ListOperationLogsReply
+	53, // 90: api.iam.v1.IamService.ListDepartments:output_type -> api.iam.v1.DepartmentTreeReply
+	7,  // 91: api.iam.v1.IamService.CreateDepartment:output_type -> api.iam.v1.DepartmentInfo
+	7,  // 92: api.iam.v1.IamService.UpdateDepartment:output_type -> api.iam.v1.DepartmentInfo
+	1,  // 93: api.iam.v1.IamService.DeleteDepartment:output_type -> api.iam.v1.EmptyReply
+	55, // [55:94] is the sub-list for method output_type
+	16, // [16:55] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_iam_v1_iam_proto_init() }
@@ -3973,16 +4620,17 @@ func file_iam_v1_iam_proto_init() {
 	if File_iam_v1_iam_proto != nil {
 		return
 	}
-	file_iam_v1_iam_proto_msgTypes[26].OneofWrappers = []any{}
-	file_iam_v1_iam_proto_msgTypes[33].OneofWrappers = []any{}
-	file_iam_v1_iam_proto_msgTypes[48].OneofWrappers = []any{}
+	file_iam_v1_iam_proto_msgTypes[28].OneofWrappers = []any{}
+	file_iam_v1_iam_proto_msgTypes[35].OneofWrappers = []any{}
+	file_iam_v1_iam_proto_msgTypes[50].OneofWrappers = []any{}
+	file_iam_v1_iam_proto_msgTypes[52].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_iam_v1_iam_proto_rawDesc), len(file_iam_v1_iam_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   50,
+			NumMessages:   56,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

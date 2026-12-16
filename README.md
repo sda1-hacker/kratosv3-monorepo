@@ -1,8 +1,8 @@
-# WMS 生产级全栈微服务底座（Kratos v3 + Vue 3 + Arco Design Vue）
+# Kratos v3 生产级全栈微服务底座（Go + Vue 3 + Arco Design Vue）
 
-> 一套面向企业级中后台与 WMS（仓储管理系统）演进的 **Monorepo 生产级全栈基座**：
+> 一套**通用、领域无关**的企业级中后台 **Monorepo 生产级全栈基座**（可直接作为 SaaS、ERP、CRM、电商后台、OA、WMS 等任意业务系统的底层底座）：
 > - **后端**：Go **Kratos v3** + **Ent ORM** + **Redis Cache-Aside** + **Nacos**（服务发现 & 动态配置热更新）+ **OpenTelemetry** + **Prometheus**；
-> - **权限模型**：对标 **gin-vue-admin（GVA）**，支持用户软删除归档、父子角色树、动态菜单/按钮权限码（`perms_code`）、以 Kratos `Operation` 为鉴权键的后端 API RBAC、WMS 仓库数据权限（`ALL`/`CUSTOM`/`SELF`）跨服务透传、Redis 秒踢与防爆破锁定、异步操作审计日志；
+> - **权限模型**：对标 **gin-vue-admin（GVA）**，支持用户软删除归档、组织部门树、父子角色树、动态菜单/按钮权限码（`perms_code`）、以 Kratos `Operation` 为鉴权键的后端 API RBAC、5 档企业级数据权限（`ALL`/`DEPT_AND_CHILD`/`DEPT`/`CUSTOM`/`SELF`）跨服务透传、Redis 秒踢与防爆破锁定、异步操作审计日志；
 > - **前端**：**Vue 3 + TypeScript + Pinia + Vue Router + Arco Design Vue**，采用 **Kami · 紙** 温润羊皮纸（`#f5f4ed`）+ 墨蓝（`#1B365D`）视觉体系，内置单飞无感 Token 刷新、动态路由挂载、`v-permission` 按钮指令与多标签页 `TagsView`。
 
 ---
@@ -14,7 +14,7 @@
 - [3. 目录结构](#3-目录结构)
 - [4. 快速上手与本地运行](#4-快速上手与本地运行)
 - [5. 生产部署与上线检查清单](#5-生产部署与上线检查清单)
-- [6. 后续业务扩展指南（WMS 演进手册）](#6-后续业务扩展指南wms-演进手册)
+- [6. 后续业务扩展指南](#6-后续业务扩展指南)
 - [7. 常用研发命令与进阶文档](#7-常用研发命令与进阶文档)
 
 ---
@@ -25,7 +25,7 @@
 
 ```mermaid
 flowchart LR
-    USER["浏览器 / Vue3 前端 (view/ :5173 or Nginx :80)"] -->|HTTP/JSON + Bearer JWT| BFF["app/bff 统一网关 (wms.bff :8000)"]
+    USER["浏览器 / Vue3 前端 (view/ :5173 or Nginx :80)"] -->|HTTP/JSON + Bearer JWT| BFF["app/bff 统一网关 (app.bff :8000)"]
 
     subgraph BFF_CHAIN["BFF 中间件洋葱链"]
         direction TB
@@ -39,8 +39,8 @@ flowchart LR
         C1 --> C2 --> C3 --> C4 --> C5 --> C6 --> C7
     end
 
-    BFF -->|gRPC + P2C 负载均衡 + 客户端熔断| IAM["app/iam 权限中心 (wms.iam :9000)"]
-    BFF -.->|未来扩展：gRPC + 身份/仓库权限自动透传| WMS["app/inventory 等 WMS 业务服务"]
+    BFF -->|gRPC + P2C 负载均衡 + 客户端熔断| IAM["app/iam 权限中心 (app.iam :9000)"]
+    BFF -.->|未来扩展：gRPC + 身份/数据权限自动透传| BIZ["app/order 等业务微服务"]
     BFF -.->|可选：Redis+Lua 分布式限流| REDIS[("Redis 7")]
     BFF -.->|服务发现 & 动态配置热更新| NACOS["Nacos (:8848 / :9848)"]
     IAM -.->|服务注册 & 心跳| NACOS
@@ -59,10 +59,10 @@ flowchart LR
 | 维度 | 实现方案 | 核心价值 |
 | :--- | :--- | :--- |
 | **认证与秒踢** | HS256 双令牌（Access 2h / Refresh 7d）+ Redis `token_version` + 前端单飞无感续期 | 登出、禁用、改密、删号毫秒级全端踢下线；正常使用无感续期 |
-| **动态 RBAC** | 5 表模型（`users` / `roles` / `menus` / `apis` / `operation_logs`）+ Redis Cache-Aside | 后台勾选角色菜单/API 即刻生效，零硬编码、零重启 |
-| **WMS 数据权限** | 多角色按 `ALL > CUSTOM(仓库并集) > SELF` 合并，经 `x-md-global-*` 自动透传全链路 | 后续所有 WMS 微服务一行代码 `auth.OperatorFromContext(ctx)` 即可隔离仓库数据 |
+| **动态 RBAC** | 6 核心实体表（`users` / `departments` / `roles` / `menus` / `apis` / `operation_logs`）+ 3 关联表 + Redis Cache-Aside | 后台勾选角色菜单/API 即刻生效，零硬编码、零重启 |
+| **企业数据权限** | 支持 `ALL` / `DEPT_AND_CHILD` / `DEPT` / `CUSTOM`（树形勾选部门）/ `SELF` 5 档，经 `x-md-global-*` 自动展开为 `scope_ids` 透传全链路 | 后续任意业务微服务一行代码 `auth.OperatorFromContext(ctx)` 即可按部门/业务范围隔离数据，无需耦合 `departments` 表 |
 | **双模式热限流** | 全站 BBR + Nacos 规则表（`global`/`ip`/`user` 维度 × `local` 单机防 OOM / `redis` Lua 集群） | 任意接口零改代码热增删限流，Redis 断连平滑降级，默认防 `X-Forwarded-For` 伪造 |
-| **生产安全护栏** | 防自删/自禁、防删禁内置超管与最后一名超管、角色/菜单树防环、删除前引用校验、账号防爆破锁定、软删除用户名归档 | 杜绝误操作锁死系统、孤儿数据、分布式爆破与唯一索引冲突 |
+| **生产安全护栏** | 防自删/自禁、防删禁/裁剪内置超管与移除最后一名超管、角色/菜单/部门树防环、删除前引用校验、账号防爆破锁定、软删除用户名归档 | 杜绝误操作锁死系统、孤儿数据、分布式爆破与唯一索引冲突 |
 | **分布式初始化** | 100% 幂等静态 SQL（`deploy/sql/`），业务进程启动期**绝不**执行 DDL / Seed | 天然兼容最小 DML 权限 DB 账号与 K8s 多副本并发扩容 |
 | **全链路可观测** | OpenTelemetry + Jaeger + Prometheus + 密码脱敏 AccessLog + 响应头 `X-Trace-Id` + 异步审计表 | 前端报错即可带出 TraceID，1 秒定位跨服务调用链与审计记录 |
 
@@ -131,7 +131,7 @@ kratosv3-monorepo/
 │   └── todo/                    # ★ 黄金模板业务微服务（gRPC :9002 / 运维 :9102，可直接复制改名开发新业务！）
 │       ├── cmd/todo/            # 完整装配 logx / otelx / Nacos / /readyz 优雅启停
 │       ├── configs/config.yaml  # 零硬编码配置模板
-│       ├── internal/            # biz(含单测) / conf / data(Ent + WMS 数据权限过滤) / server / service
+│       ├── internal/            # biz(含单测) / conf / data(Ent + 通用数据权限过滤) / server / service
 │       └── Dockerfile           # 多阶段非 root 生产镜像
 ├── pkg/                         # Monorepo 共享基础底座
 │   ├── auth/                    # JWT 双令牌签发校验 + 跨服务 Operator/数据权限透传
@@ -150,7 +150,7 @@ kratosv3-monorepo/
 │   ├── prometheus.yml           # Prometheus 抓取配置
 │   ├── nacos/bff-dynamic.yaml   # 新环境可直接导入的 Nacos 动态配置完整模板
 │   └── sql/
-│       ├── 001_iam_schema.sql   # 100% 幂等建表 SQL（8 张表）
+│       ├── 001_iam_schema.sql   # 100% 幂等建表 SQL（9 张表，含组织部门）
 │       ├── 002_iam_seed.sql     # 100% 幂等种子数据（默认 admin / Admin@123456）
 │       └── 003_todo_schema.sql  # Todo 模板建表与 API 权限注册示例 SQL
 ├── docs/
@@ -168,9 +168,9 @@ kratosv3-monorepo/
 建库并执行 100% 幂等的静态 SQL（重复执行安全无副作用）：
 
 ```bash
-mysql -u root -p123456 -e "CREATE DATABASE IF NOT EXISTS kratos_wms DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-mysql -u root -p123456 kratos_wms < deploy/sql/001_iam_schema.sql
-mysql -u root -p123456 kratos_wms < deploy/sql/002_iam_seed.sql
+mysql -u root -p123456 -e "CREATE DATABASE IF NOT EXISTS kratos_base DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql -u root -p123456 kratos_base < deploy/sql/001_iam_schema.sql
+mysql -u root -p123456 kratos_base < deploy/sql/002_iam_seed.sql
 ```
 
 > 默认超级管理员账号：**`admin`** / 初始密码：**`Admin@123456`**（生产环境首次登录后务必立即在「个人中心」修改密码）。
@@ -220,62 +220,62 @@ npm run dev
 全部使用多阶段静态构建 + 非 root 运行（前端含 Nginx SPA History 回退与 `/v1/` 反代）：
 
 ```bash
-make docker-iam VERSION=v1.0.0   # 构建 wms-iam:v1.0.0
-make docker-bff VERSION=v1.0.0   # 构建 wms-bff:v1.0.0
-make docker-view VERSION=v1.0.0  # 构建 wms-view:v1.0.0
+make docker-iam VERSION=v1.0.0   # 构建 kratos-iam:v1.0.0
+make docker-bff VERSION=v1.0.0   # 构建 kratos-bff:v1.0.0
+make docker-view VERSION=v1.0.0  # 构建 kratos-view:v1.0.0
 ```
 
 ### 5.2 Kubernetes 探针推荐配置
 
 | 服务 | Liveness 存活探针 | Readiness 就绪探针（真实依赖检测） |
 | :--- | :--- | :--- |
-| **`wms-iam`** | `HTTP GET :9100/healthz` | `HTTP GET :9100/readyz`（实时 Ping MySQL + Redis，异常返回 `503`） |
-| **`wms-bff`** | `HTTP GET :8000/healthz` | `HTTP GET :8000/readyz`（检测 Nacos 中存在健康 IAM 实例 + 可选 Redis） |
-| **`wms-view`** | `HTTP GET :80/healthz` | `HTTP GET :80/healthz` |
+| **`app-iam`** | `HTTP GET :9100/healthz` | `HTTP GET :9100/readyz`（实时 Ping MySQL + Redis，异常返回 `503`） |
+| **`app-bff`** | `HTTP GET :8000/healthz` | `HTTP GET :8000/readyz`（检测 Nacos 中存在健康 IAM 实例 + 可选 Redis） |
+| **`app-view`** | `HTTP GET :80/healthz` | `HTTP GET :80/healthz` |
 
 ### 5.3 上线前必须核对的安全配置（通过环境变量 / K8s Secret 注入，无需改代码）
 1. **替换全部默认密钥与凭据**：覆盖 `JWT_SECRET`、`DATABASE_SOURCE`（使用仅授予 DML 权限的 MySQL 账号）、`REDIS_PASSWORD`；首次登录后修改 `admin` 密码。
 2. **反代与真实 IP**：Nginx/Ingress 终结 HTTPS 且覆写 `X-Forwarded-For` 后，将 BFF 配置 `server.http.trust_proxy` 设为 `true`；若直接暴露则务必保持 `false` 防止伪造 IP 绕过限流。
 3. **日志与采样率**：生产建议将 `log.format` 改为 `"json"`（方便 ELK/Loki 采集），高流量场景将 `observability.sample_ratio` 调为 `0.1`（如遇故障可通过 Nacos 秒级把 `log_level` 切到 `debug`）。
-4. **内网隔离与 Nacos 鉴权**：生产开启 Nacos 鉴权，`wms-iam`（`:9000` / `:9100`）仅在内网可见，严禁暴露到公网。
+4. **内网隔离与 Nacos 鉴权**：生产开启 Nacos 鉴权，`app-iam`（`:9000` / `:9100`）仅在内网可见，严禁暴露到公网。
 
 ---
 
-## 6. 后续业务扩展指南（WMS 演进手册）
+## 6. 后续业务扩展指南
 
-这套底座的最大价值在于：**未来新增任意 WMS 业务服务与页面，都可以零侵入复用整套认证、动态 RBAC、数据权限透传、限流、审计与链路追踪能力**。
+这套底座的最大价值在于：**未来新增任意业务服务与页面（无论是电商订单、ERP 库存、CRM 客户还是 OA 审批），都可以零侵入复用整套认证、动态 RBAC、通用数据权限透传、限流、审计与链路追踪能力**。
 
 ### 6.1 方式一（强烈推荐）：直接复制 `app/todo` 黄金模板微服务
 
-仓库内置了完整的生产级模板微服务 **`app/todo`**（已集成 Nacos 注册、Ent 连接池、`/readyz` 探针、`pkg/logx`、`pkg/otelx`、脱敏访问日志、WMS `DataScope`/`WarehouseIDs` 数据权限自动过滤、单测与 Dockerfile），并且已经在 `app/bff` 中打通了完整调用链路。
+仓库内置了完整的生产级模板微服务 **`app/todo`**（已集成 Nacos 注册、Ent 连接池、`/readyz` 探针、`pkg/logx`、`pkg/otelx`、脱敏访问日志、通用 `DataScope`/`ScopeIDs` 数据权限自动过滤、单测与 Dockerfile），并且已经在 `app/bff` 中打通了完整调用链路。
 
-以新增 **库存微服务 `app/inventory`** 为例，只需 **5 步** 即可开跑：
+以新增一个 **订单微服务 `app/order`** 为例，只需 **5 步** 即可开跑：
 
 1. **复制模板目录与契约**：
    ```bash
-   cp -r app/todo app/inventory
-   mv app/inventory/cmd/todo app/inventory/cmd/inventory
-   cp -r api/todo api/inventory
-   cp api/bff/v1/todo.proto api/bff/v1/inventory.proto
+   cp -r app/todo app/order
+   mv app/order/cmd/todo app/order/cmd/order
+   cp -r api/todo api/order
+   cp api/bff/v1/todo.proto api/bff/v1/order.proto
    ```
 2. **全局替换服务标识并分配端口**：
-   - 将 `app/inventory/`、`api/inventory/`、`api/bff/v1/inventory.proto` 中的 `todo` / `Todo` / `wms.todo` 替换为 `inventory` / `Inventory` / `wms.inventory`；
-   - 在 `app/inventory/configs/config.yaml` 与 `app/inventory/Dockerfile` 中分配独立端口（例如 gRPC `:9003`、运维 `:9103`）；
-   - 按实际业务修改 `api/inventory/v1/inventory.proto`、`api/bff/v1/inventory.proto` 与 `app/inventory/internal/data/ent/schema/`；
-   - 保留 `app/inventory/internal/data/inventory.go` 中的 `applyDataScope` 与 `biz` 中的 `auth.OperatorFromContext(ctx)`，自动享用 WMS 仓库数据权限隔离（`ALL` / `CUSTOM` / `SELF`）。
+   - 将 `app/order/`、`api/order/`、`api/bff/v1/order.proto` 中的 `todo` / `Todo` / `app.todo` 替换为 `order` / `Order` / `app.order`；
+   - 在 `app/order/configs/config.yaml` 与 `app/order/Dockerfile` 中分配独立端口（例如 gRPC `:9003`、运维 `:9103`）；
+   - 按实际业务修改 `api/order/v1/order.proto`、`api/bff/v1/order.proto` 与 `app/order/internal/data/ent/schema/`；
+   - 保留 `app/order/internal/data/order.go` 中的 `applyDataScope` 与 `biz` 中的 `auth.OperatorFromContext(ctx)`，自动享用通用数据权限隔离（`ALL` / `CUSTOM` / `SELF`）。
 3. **接入 `app/bff` 统一网关（完全照抄 `todo` 的 4 处改动）**：
-   - `app/bff/internal/conf/conf.proto` & `configs/config.yaml`：在 `Clients` 下追加 `inventory`；
-   - `app/bff/internal/data/data.go`：复制 `NewTodoClient` → `NewInventoryClient` 并加入 `ProviderSet`；
-   - `app/bff/internal/service/`：复制 `todo.go` → `inventory.go`，并在 `service.go` 的 `ProviderSet` 加入 `NewInventoryService`；
-   - `app/bff/internal/server/http.go`：注入 `inventorySvc` 并调用 `bffv1.RegisterInventoryServiceHTTPServer(srv, inventorySvc)`。
+   - `app/bff/internal/conf/conf.proto` & `configs/config.yaml`：在 `Clients` 下追加 `order`；
+   - `app/bff/internal/data/data.go`：复制 `NewTodoClient` → `NewOrderClient` 并加入 `ProviderSet`；
+   - `app/bff/internal/service/`：复制 `todo.go` → `order.go`，并在 `service.go` 的 `ProviderSet` 加入 `NewOrderService`；
+   - `app/bff/internal/server/http.go`：注入 `orderSvc` 并调用 `bffv1.RegisterOrderServiceHTTPServer(srv, orderSvc)`。
 4. **同步根目录 `Makefile` 并一键代码生成与验证**：
-   - 在根目录 `Makefile` 的 `config` / `ent` / `wire` / `build` / `docker-*` 中追加 `inventory`；
+   - 在根目录 `Makefile` 的 `config` / `ent` / `wire` / `build` / `docker-*` 中追加 `order`；
    - 执行：
    ```bash
    make api && make config && make ent && make wire && make vet && make test
    ```
 5. **落库建表与动态赋权**：
-   - 参考 `deploy/sql/003_todo_schema.sql` 编写 `deploy/sql/004_inventory_schema.sql`（建业务表 + `INSERT IGNORE` 注册新接口的 Kratos Operation 到 `apis` 表）；
+   - 参考 `deploy/sql/003_todo_schema.sql` 编写 `deploy/sql/004_order_schema.sql`（建业务表 + `INSERT IGNORE` 注册新接口的 Kratos Operation 到 `apis` 表）；
    - 执行 SQL 后，即可在前端「角色管理 → 配置权限 → 后端 API 权限」勾选生效。
 
 ---
@@ -288,21 +288,21 @@ make docker-view VERSION=v1.0.0  # 构建 wms-view:v1.0.0
 | :--- | :--- | :--- |
 | **保留** | `internal/conf/conf.proto`、`internal/biz`、`internal/data`、`internal/service`、`internal/server/grpc.go`、`cmd/<name>/wire.go` | 沿用 Kratos 标准整洁分层与 Wire 编译期装配 |
 | **删除** | 服务内 `api/` 目录、根 `buf.yaml`、`third_party/`、`internal/server/http.go`（纯内部服务不需要 HTTP）、演示 `greeter` 代码、原 `Dockerfile` | Monorepo 的 Proto 统一收口在根目录 `api/`，防止多模块 `conf.proto` 冲突；HTTP 统一由 `app/bff` 收口暴露 |
-| **新增/替换为 `pkg/` 公共组件** | 1. 日志替换 `pkg/logx.New(...)`<br>2. 可观测替换 `pkg/otelx.Init(...)` + `ServerMetricsMiddleware`<br>3. 注册中心接入 `pkg/registry.NewNacosRegistrar`<br>4. gRPC 中间件挂 `recovery` / `tracing.Server()` / `ratelimit.Server()` / `mdmw.Server()` / `pkgmw.AccessLogMiddleware`<br>5. 独立运维端口暴露 `/metrics` + `/healthz` + `/readyz`（不注册进 Nacos）<br>6. 业务层通过 `auth.OperatorFromContext(ctx)` 读取操作员与 `DataScope`/`WarehouseIDs`<br>7. 配置 `buf.gen.config.yaml` 与多阶段非 root `Dockerfile` | 可直接对照 `app/todo/` 逐文件核对，确保全仓日志、链路、指标、鉴权与部署标准 100% 统一 |
+| **新增/替换为 `pkg/` 公共组件** | 1. 日志替换 `pkg/logx.New(...)`<br>2. 可观测替换 `pkg/otelx.Init(...)` + `ServerMetricsMiddleware`<br>3. 注册中心接入 `pkg/registry.NewNacosRegistrar`<br>4. gRPC 中间件挂 `recovery` / `tracing.Server()` / `ratelimit.Server()` / `mdmw.Server()` / `pkgmw.AccessLogMiddleware`<br>5. 独立运维端口暴露 `/metrics` + `/healthz` + `/readyz`（不注册进 Nacos）<br>6. 业务层通过 `auth.OperatorFromContext(ctx)` 读取操作员与 `DataScope`/`ScopeIDs`<br>7. 配置 `buf.gen.config.yaml` 与多阶段非 root `Dockerfile` | 可直接对照 `app/todo/` 逐文件核对，确保全仓日志、链路、指标、鉴权与部署标准 100% 统一 |
 
 ---
 
 ### 6.3 场景 B：新增一个前端业务页面与按钮权限（3 步零改路由）
 
-1. 在 `view/src/views/wms/inventory/index.vue` 编写业务页面（复用 `kami-page` / `kami-panel` 样式规范，组件名 `defineOptions({ name: 'WmsInventory' })` 与菜单 `name` 保持一致以启用 `KeepAlive`），并在操作按钮上声明 `v-permission="'wms:inventory:deduct'"`；
-2. 在管理台「系统管理 → 菜单管理」中新增目录（如 `仓储管理`）与页面节点，将 `Component` 填为 `views/wms/inventory/index.vue`，在其下新增按钮权限节点 `wms:inventory:deduct`；
+1. 在 `view/src/views/biz/order/index.vue` 编写业务页面（复用 `kami-page` / `kami-panel` 样式规范，组件名 `defineOptions({ name: 'BizOrder' })` 与菜单 `name` 保持一致以启用 `KeepAlive`），并在操作按钮上声明 `v-permission="'biz:order:create'"`；
+2. 在管理台「系统管理 → 菜单管理」中新增目录（如 `业务管理`）与页面节点，将 `Component` 填为 `views/biz/order/index.vue`，在其下新增按钮权限节点 `biz:order:create`；
 3. 在「角色管理 → 配置权限」勾选新菜单与对应后端 API，刷新页面即可看到侧边栏动态出现新菜单——**全程无需修改 `view/src/router/` 任何一行代码**！
 
 ### 6.4 场景 C：运行期动态给新接口加限流或排障
 无需改代码、无需重启 BFF，直接编辑 Nacos `bff-dynamic.yaml` 并发布：
-- 给新扣库存接口加上按用户限流（走 Redis 集群模式）：
+- 给新下单接口加上按用户限流（走 Redis 集群模式）：
   ```yaml
-  - operation: "/api.bff.v1.InventoryService/Deduct"
+  - operation: "/api.bff.v1.OrderService/CreateOrder"
     scope: "user"
     mode: "redis"
     qps: 10

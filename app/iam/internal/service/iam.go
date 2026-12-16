@@ -63,7 +63,7 @@ func (s *IamService) Logout(ctx context.Context, req *iamv1.LogoutRequest) (*iam
 }
 
 func (s *IamService) GetProfile(ctx context.Context, req *iamv1.GetProfileRequest) (*iamv1.GetProfileReply, error) {
-	u, menus, permsCodes, ops, err := s.uc.GetProfile(ctx, req.GetUserId())
+	u, menus, permsCodes, ops, defaultRouter, err := s.uc.GetProfile(ctx, req.GetUserId())
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +72,16 @@ func (s *IamService) GetProfile(ctx context.Context, req *iamv1.GetProfileReques
 		Menus:         toProtoMenus(menus),
 		PermsCodes:    permsCodes,
 		ApiOperations: ops,
+		DefaultRouter: defaultRouter,
 	}, nil
+}
+
+func (s *IamService) UpdateProfile(ctx context.Context, req *iamv1.UpdateProfileRequest) (*iamv1.UserInfo, error) {
+	u, err := s.uc.UpdateProfile(ctx, req.GetUserId(), req.GetNickname(), req.GetAvatar(), req.GetPhone(), req.GetEmail())
+	if err != nil {
+		return nil, err
+	}
+	return toProtoUser(u), nil
 }
 
 func (s *IamService) ChangePassword(ctx context.Context, req *iamv1.ChangePasswordRequest) (*iamv1.EmptyReply, error) {
@@ -98,11 +107,11 @@ func (s *IamService) CheckAuth(ctx context.Context, req *iamv1.CheckAuthRequest)
 		return nil, err
 	}
 	return &iamv1.CheckAuthReply{
-		Allowed:      res.Allowed,
-		DenyReason:   res.DenyReason,
-		Roles:        res.Roles,
-		DataScope:    res.DataScope,
-		WarehouseIds: res.WarehouseIDs,
+		Allowed:    res.Allowed,
+		DenyReason: res.DenyReason,
+		Roles:      res.Roles,
+		DataScope:  res.DataScope,
+		ScopeIds:   res.ScopeIDs,
 	}, nil
 }
 
@@ -117,6 +126,10 @@ func (s *IamService) ListUsers(ctx context.Context, req *iamv1.ListUsersRequest)
 	if req.Status != nil {
 		st := int8(req.GetStatus())
 		params.Status = &st
+	}
+	if req.DeptId != nil {
+		did := req.GetDeptId()
+		params.DeptID = &did
 	}
 	items, total, err := s.uc.ListUsers(ctx, params)
 	if err != nil {
@@ -136,6 +149,7 @@ func (s *IamService) CreateUser(ctx context.Context, req *iamv1.CreateUserReques
 		Phone:    req.GetPhone(),
 		Email:    req.GetEmail(),
 		Status:   int8(req.GetStatus()),
+		DeptID:   req.GetDeptId(),
 		Remark:   req.GetRemark(),
 	}, req.GetPassword(), req.GetRoleIds())
 	if err != nil {
@@ -151,6 +165,7 @@ func (s *IamService) UpdateUser(ctx context.Context, req *iamv1.UpdateUserReques
 		Avatar:   req.GetAvatar(),
 		Phone:    req.GetPhone(),
 		Email:    req.GetEmail(),
+		DeptID:   req.GetDeptId(),
 		Remark:   req.GetRemark(),
 	})
 	if err != nil {
@@ -209,7 +224,7 @@ func (s *IamService) CreateRole(ctx context.Context, req *iamv1.CreateRoleReques
 		Name:          req.GetName(),
 		DefaultRouter: req.GetDefaultRouter(),
 		DataScope:     req.GetDataScope(),
-		WarehouseIDs:  req.GetWarehouseIds(),
+		ScopeIDs:      req.GetScopeIds(),
 		Sort:          req.GetSort(),
 		Remark:        req.GetRemark(),
 	})
@@ -226,7 +241,7 @@ func (s *IamService) UpdateRole(ctx context.Context, req *iamv1.UpdateRoleReques
 		Name:          req.GetName(),
 		DefaultRouter: req.GetDefaultRouter(),
 		DataScope:     req.GetDataScope(),
-		WarehouseIDs:  req.GetWarehouseIds(),
+		ScopeIDs:      req.GetScopeIds(),
 		Sort:          req.GetSort(),
 		Status:        int8(req.GetStatus()),
 		Remark:        req.GetRemark(),
@@ -457,6 +472,65 @@ func (s *IamService) ListOperationLogs(ctx context.Context, req *iamv1.ListOpera
 	return &iamv1.ListOperationLogsReply{Items: pbItems, Total: total}, nil
 }
 
+// === 8. 部门 / 组织管理 ===
+
+func (s *IamService) ListDepartments(ctx context.Context, req *iamv1.ListDepartmentsRequest) (*iamv1.DepartmentTreeReply, error) {
+	params := &biz.ListDepartmentsParams{Keyword: req.GetKeyword()}
+	if req.Status != nil {
+		st := int8(req.GetStatus())
+		params.Status = &st
+	}
+	items, err := s.uc.ListDepartments(ctx, params)
+	if err != nil {
+		return nil, err
+	}
+	return &iamv1.DepartmentTreeReply{Items: toProtoDepartments(items)}, nil
+}
+
+func (s *IamService) CreateDepartment(ctx context.Context, req *iamv1.CreateDepartmentRequest) (*iamv1.DepartmentInfo, error) {
+	d, err := s.uc.CreateDepartment(ctx, &biz.Department{
+		ParentID: req.GetParentId(),
+		Name:     req.GetName(),
+		Code:     req.GetCode(),
+		Leader:   req.GetLeader(),
+		Phone:    req.GetPhone(),
+		Email:    req.GetEmail(),
+		Sort:     req.GetSort(),
+		Status:   int8(req.GetStatus()),
+		Remark:   req.GetRemark(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return toProtoDepartment(d), nil
+}
+
+func (s *IamService) UpdateDepartment(ctx context.Context, req *iamv1.UpdateDepartmentRequest) (*iamv1.DepartmentInfo, error) {
+	d, err := s.uc.UpdateDepartment(ctx, &biz.Department{
+		ID:       req.GetId(),
+		ParentID: req.GetParentId(),
+		Name:     req.GetName(),
+		Code:     req.GetCode(),
+		Leader:   req.GetLeader(),
+		Phone:    req.GetPhone(),
+		Email:    req.GetEmail(),
+		Sort:     req.GetSort(),
+		Status:   int8(req.GetStatus()),
+		Remark:   req.GetRemark(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return toProtoDepartment(d), nil
+}
+
+func (s *IamService) DeleteDepartment(ctx context.Context, req *iamv1.IDRequest) (*iamv1.EmptyReply, error) {
+	if err := s.uc.DeleteDepartment(ctx, req.GetId()); err != nil {
+		return nil, err
+	}
+	return &iamv1.EmptyReply{}, nil
+}
+
 // === Proto 转换器 ===
 
 func toProtoUser(u *biz.User) *iamv1.UserInfo {
@@ -472,6 +546,8 @@ func toProtoUser(u *biz.User) *iamv1.UserInfo {
 		Email:         u.Email,
 		Status:        int32(u.Status),
 		DefaultRoleId: u.DefaultRoleID,
+		DeptId:        u.DeptID,
+		DeptName:      u.DeptName,
 		Remark:        u.Remark,
 		Roles:         u.Roles,
 		RoleIds:       u.RoleIDs,
@@ -490,7 +566,7 @@ func toProtoRole(r *biz.Role) *iamv1.RoleInfo {
 		Name:          r.Name,
 		DefaultRouter: r.DefaultRouter,
 		DataScope:     r.DataScope,
-		WarehouseIds:  r.WarehouseIDs,
+		ScopeIds:      r.ScopeIDs,
 		Sort:          r.Sort,
 		Status:        int32(r.Status),
 		Remark:        r.Remark,
@@ -555,4 +631,34 @@ func toProtoApi(a *biz.Api) *iamv1.ApiInfo {
 		Path:        a.Path,
 		Description: a.Description,
 	}
+}
+
+func toProtoDepartment(d *biz.Department) *iamv1.DepartmentInfo {
+	if d == nil {
+		return nil
+	}
+	return &iamv1.DepartmentInfo{
+		Id:       d.ID,
+		ParentId: d.ParentID,
+		Name:     d.Name,
+		Code:     d.Code,
+		Leader:   d.Leader,
+		Phone:    d.Phone,
+		Email:    d.Email,
+		Sort:     d.Sort,
+		Status:   int32(d.Status),
+		Remark:   d.Remark,
+		Children: toProtoDepartments(d.Children),
+	}
+}
+
+func toProtoDepartments(items []*biz.Department) []*iamv1.DepartmentInfo {
+	if len(items) == 0 {
+		return nil
+	}
+	res := make([]*iamv1.DepartmentInfo, 0, len(items))
+	for _, d := range items {
+		res = append(res, toProtoDepartment(d))
+	}
+	return res
 }

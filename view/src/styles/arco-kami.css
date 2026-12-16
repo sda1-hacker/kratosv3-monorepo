@@ -99,6 +99,8 @@ body {
 
 /* ============================================================================
  * Kami 表格编辑规范：极细水平分隔线、无竖线网格、无重底色表头、充足行内呼吸感
+ * 注意：表头/单元格必须使用实色底面 var(--kami-ivory)，禁止 transparent，
+ *       否则 fixed="left"/"right" 粘性列在横向滚动时会透底重叠。
  * ============================================================================ */
 .arco-table-container {
   border: none !important;
@@ -106,7 +108,7 @@ body {
 }
 
 .arco-table-th {
-  background-color: transparent !important;
+  background-color: var(--kami-ivory) !important;
   color: var(--kami-ink-secondary) !important;
   font-weight: 500 !important;
   font-size: 13px;
@@ -115,18 +117,87 @@ body {
 }
 
 .arco-table-td {
-  background-color: transparent !important;
+  background-color: var(--kami-ivory) !important;
   color: var(--kami-ink);
   border-bottom: 1px solid var(--kami-border-soft) !important;
   border-right: none !important;
 }
 
-.arco-table-tr:hover .arco-table-td {
+.arco-table-tr:hover .arco-table-td,
+.arco-table-tr:hover .arco-table-td.arco-table-col-fixed-left,
+.arco-table-tr:hover .arco-table-td.arco-table-col-fixed-right {
   background-color: #f3f1e9 !important;
+}
+
+/* 清除 Arco 固定列在 ::before 叠加的额外背景，保证纯实色完全遮挡底层滚动列 */
+.arco-table-col-fixed-left::before,
+.arco-table-col-fixed-right::before {
+  background-color: transparent !important;
+}
+
+/* 横向可滚动时，用轻柔的暖调分割线 + 极浅渐变替代 Arco 默认黑灰重阴影 */
+.arco-table-scroll-position-left .arco-table-col-fixed-right-first,
+.arco-table-scroll-position-middle .arco-table-col-fixed-right-first {
+  border-left: 1px solid var(--kami-border) !important;
+}
+
+.arco-table-scroll-position-left .arco-table-col-fixed-right-first::after,
+.arco-table-scroll-position-middle .arco-table-col-fixed-right-first::after {
+  width: 12px !important;
+  box-shadow: none !important;
+  background: linear-gradient(to left, rgba(20, 20, 19, 0.05), transparent);
+}
+
+.arco-table-scroll-position-right .arco-table-col-fixed-left-last,
+.arco-table-scroll-position-middle .arco-table-col-fixed-left-last {
+  border-right: 1px solid var(--kami-border) !important;
+}
+
+.arco-table-scroll-position-right .arco-table-col-fixed-left-last::after,
+.arco-table-scroll-position-middle .arco-table-col-fixed-left-last::after {
+  width: 12px !important;
+  box-shadow: none !important;
+  background: linear-gradient(to right, rgba(20, 20, 19, 0.05), transparent);
 }
 
 .arco-table-cell {
   padding: 12px 14px !important;
+}
+
+/* 表格行内文字操作按钮紧凑排布，避免多按钮被右侧裁剪 */
+.arco-table-td .arco-btn-text.arco-btn-size-mini {
+  padding: 0 5px;
+}
+
+/* HTTP 方法 + 路径单行不折行容器 */
+.kami-endpoint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.kami-endpoint .kami-tag {
+  flex-shrink: 0;
+}
+
+.kami-endpoint .kami-code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: normal;
+}
+
+/* 表单约束辅助文案样式：当字段触发校验报错时自动隐藏灰色说明，避免红字与灰字重叠拉长表单 */
+.arco-form-item-extra {
+  font-size: 12px;
+  color: var(--kami-stone);
+  line-height: 1.4;
+}
+
+.arco-form-item-status-error .arco-form-item-extra {
+  display: none;
 }
 
 /* 左侧菜单栏：静谧纸面 + 墨蓝选中态 */

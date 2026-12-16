@@ -19,7 +19,7 @@ import (
 // dynamic:
 //   # 1. 全站维护开关：true 时 BFF 直接拦截所有请求返回 503
 //   maintenance_mode: false
-//   maintenance_message: "WMS 系统例行升级维护中，请 5 分钟后再试"
+//   maintenance_message: "系统例行升级维护中，请 5 分钟后再试"
 //
 //   # 2. 新用户注册开关：false 时精准拦截 /v1/auth/register 返回 403
 //   allow_register: true
@@ -34,7 +34,7 @@ import (
 //     #   - "local" : 单机内存令牌桶（微秒级零网络开销，内置 TTL+容量上限防 OOM）
 //     #   - "redis" : Redis + Lua 集群分布式令牌桶（多副本精确共享总配额；Redis 异常自动降级为 local）
 //     default_mode: "local"
-//     key_prefix: "wms:rl"
+//     key_prefix: "app:rl"
 //     rules:
 //       # 示例 A：登录接口防单 IP 暴力破解（按客户端 IP 隔离，走 Redis 集群统一计数）
 //       - operation: "/api.bff.v1.AuthService/Login"
@@ -80,7 +80,7 @@ func DefaultDynamicSettings(defaultLogLevel string) DynamicSettings {
 		RateLimit: pkgmw.RateLimitConfig{
 			Enabled:     true,
 			DefaultMode: pkgmw.RateLimitModeLocal,
-			KeyPrefix:   "wms:rl",
+			KeyPrefix:   "app:rl",
 			Rules: []pkgmw.RateLimitRule{
 				{
 					Operation: "/api.bff.v1.AuthService/Login",

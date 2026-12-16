@@ -35,7 +35,7 @@ const (
 type RateLimitConfig struct {
 	Enabled     bool            `json:"enabled"`      // 总开关：false 时跳过所有自定义路由限流
 	DefaultMode string          `json:"default_mode"` // 全局默认模式："local"（默认）或 "redis"
-	KeyPrefix   string          `json:"key_prefix"`   // Redis Key 前缀，默认 "wms:rl"
+	KeyPrefix   string          `json:"key_prefix"`   // Redis Key 前缀，默认 "app:rl"
 	Rules       []RateLimitRule `json:"rules"`        // 路由限流规则列表
 }
 
@@ -132,7 +132,7 @@ func compileRateLimitConfig(cfg RateLimitConfig) *compiledRateLimitConfig {
 	}
 	prefix := strings.TrimSpace(cfg.KeyPrefix)
 	if prefix == "" {
-		prefix = "wms:rl"
+		prefix = "app:rl"
 	}
 
 	out := &compiledRateLimitConfig{

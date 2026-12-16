@@ -82,16 +82,16 @@ func (_c *TodoCreate) SetNillableDone(v *bool) *TodoCreate {
 	return _c
 }
 
-// SetWarehouseID sets the "warehouse_id" field.
-func (_c *TodoCreate) SetWarehouseID(v int64) *TodoCreate {
-	_c.mutation.SetWarehouseID(v)
+// SetScopeID sets the "scope_id" field.
+func (_c *TodoCreate) SetScopeID(v int64) *TodoCreate {
+	_c.mutation.SetScopeID(v)
 	return _c
 }
 
-// SetNillableWarehouseID sets the "warehouse_id" field if the given value is not nil.
-func (_c *TodoCreate) SetNillableWarehouseID(v *int64) *TodoCreate {
+// SetNillableScopeID sets the "scope_id" field if the given value is not nil.
+func (_c *TodoCreate) SetNillableScopeID(v *int64) *TodoCreate {
 	if v != nil {
-		_c.SetWarehouseID(*v)
+		_c.SetScopeID(*v)
 	}
 	return _c
 }
@@ -181,9 +181,9 @@ func (_c *TodoCreate) defaults() {
 		v := todo.DefaultDone
 		_c.mutation.SetDone(v)
 	}
-	if _, ok := _c.mutation.WarehouseID(); !ok {
-		v := todo.DefaultWarehouseID
-		_c.mutation.SetWarehouseID(v)
+	if _, ok := _c.mutation.ScopeID(); !ok {
+		v := todo.DefaultScopeID
+		_c.mutation.SetScopeID(v)
 	}
 	if _, ok := _c.mutation.CreatedBy(); !ok {
 		v := todo.DefaultCreatedBy
@@ -218,8 +218,8 @@ func (_c *TodoCreate) check() error {
 	if _, ok := _c.mutation.Done(); !ok {
 		return &ValidationError{Name: "done", err: errors.New(`ent: missing required field "Todo.done"`)}
 	}
-	if _, ok := _c.mutation.WarehouseID(); !ok {
-		return &ValidationError{Name: "warehouse_id", err: errors.New(`ent: missing required field "Todo.warehouse_id"`)}
+	if _, ok := _c.mutation.ScopeID(); !ok {
+		return &ValidationError{Name: "scope_id", err: errors.New(`ent: missing required field "Todo.scope_id"`)}
 	}
 	if _, ok := _c.mutation.CreatedBy(); !ok {
 		return &ValidationError{Name: "created_by", err: errors.New(`ent: missing required field "Todo.created_by"`)}
@@ -276,9 +276,9 @@ func (_c *TodoCreate) createSpec() (*Todo, *sqlgraph.CreateSpec) {
 		_spec.SetField(todo.FieldDone, field.TypeBool, value)
 		_node.Done = value
 	}
-	if value, ok := _c.mutation.WarehouseID(); ok {
-		_spec.SetField(todo.FieldWarehouseID, field.TypeInt64, value)
-		_node.WarehouseID = value
+	if value, ok := _c.mutation.ScopeID(); ok {
+		_spec.SetField(todo.FieldScopeID, field.TypeInt64, value)
+		_node.ScopeID = value
 	}
 	if value, ok := _c.mutation.CreatedBy(); ok {
 		_spec.SetField(todo.FieldCreatedBy, field.TypeInt64, value)

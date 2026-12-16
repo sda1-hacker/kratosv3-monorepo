@@ -23,8 +23,8 @@ const (
 	FieldDescription = "description"
 	// FieldDone holds the string denoting the done field in the database.
 	FieldDone = "done"
-	// FieldWarehouseID holds the string denoting the warehouse_id field in the database.
-	FieldWarehouseID = "warehouse_id"
+	// FieldScopeID holds the string denoting the scope_id field in the database.
+	FieldScopeID = "scope_id"
 	// FieldCreatedBy holds the string denoting the created_by field in the database.
 	FieldCreatedBy = "created_by"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
@@ -41,7 +41,7 @@ var Columns = []string{
 	FieldTitle,
 	FieldDescription,
 	FieldDone,
-	FieldWarehouseID,
+	FieldScopeID,
 	FieldCreatedBy,
 	FieldDeletedAt,
 }
@@ -71,8 +71,8 @@ var (
 	DescriptionValidator func(string) error
 	// DefaultDone holds the default value on creation for the "done" field.
 	DefaultDone bool
-	// DefaultWarehouseID holds the default value on creation for the "warehouse_id" field.
-	DefaultWarehouseID int64
+	// DefaultScopeID holds the default value on creation for the "scope_id" field.
+	DefaultScopeID int64
 	// DefaultCreatedBy holds the default value on creation for the "created_by" field.
 	DefaultCreatedBy int64
 )
@@ -110,9 +110,9 @@ func ByDone(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDone, opts...).ToFunc()
 }
 
-// ByWarehouseID orders the results by the warehouse_id field.
-func ByWarehouseID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldWarehouseID, opts...).ToFunc()
+// ByScopeID orders the results by the scope_id field.
+func ByScopeID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldScopeID, opts...).ToFunc()
 }
 
 // ByCreatedBy orders the results by the created_by field.

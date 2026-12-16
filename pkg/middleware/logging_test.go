@@ -83,14 +83,14 @@ func TestAccessLogMiddlewareNoPasswordLeak(t *testing.T) {
 func TestCORSFilterExposesTraceIDHeader(t *testing.T) {
 	filter := CORSFilter(CORSOptions{
 		Enabled:      true,
-		AllowOrigins: []string{"https://wms.example.com"},
+		AllowOrigins: []string{"https://admin.example.com"},
 	})
 	handler := filter(stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
 		w.WriteHeader(stdhttp.StatusOK)
 	}))
 
 	req := httptest.NewRequest(stdhttp.MethodGet, "/v1/users/me", nil)
-	req.Header.Set("Origin", "https://wms.example.com")
+	req.Header.Set("Origin", "https://admin.example.com")
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 

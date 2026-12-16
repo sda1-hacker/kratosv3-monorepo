@@ -5,8 +5,8 @@ package api.todo.v1;
 option go_package = "kratosv3-monorepo/api/todo/v1;v1";
 
 // TodoService 黄金模板业务微服务（纯 gRPC）：
-// 演示标准 CRUD、软删除、以及基于 BFF 透传 Operator 的 WMS 仓库数据权限（ALL/CUSTOM/SELF）隔离。
-// 后续新增业务服务（如 inventory / inbound / outbound）可直接复制本服务并全局替换名称即可。
+// 演示标准 CRUD、软删除、以及基于 BFF 透传 Operator 的通用数据权限（ALL/CUSTOM/SELF）隔离。
+// 后续新增业务服务（如 order / product / inventory 等）可直接复制本服务并全局替换名称即可。
 service TodoService {
   rpc CreateTodo (CreateTodoRequest) returns (TodoInfo);
   rpc GetTodo (GetTodoRequest) returns (TodoInfo);
@@ -22,7 +22,7 @@ message TodoInfo {
   string title = 2;
   string description = 3;
   bool done = 4;
-  int64 warehouse_id = 5; // 示例业务隔离字段：所属仓库 ID（演示 WMS CUSTOM 数据权限过滤）
+  int64 scope_id = 5;     // 通用数据权限范围 ID（可按业务映射为部门 ID / 门店 ID / 租户 ID / 仓库 ID）
   int64 created_by = 6;   // 创建人 user_id（演示 SELF 数据权限过滤）
   string created_at = 7;
   string updated_at = 8;
@@ -31,7 +31,7 @@ message TodoInfo {
 message CreateTodoRequest {
   string title = 1;
   string description = 2;
-  int64 warehouse_id = 3;
+  int64 scope_id = 3;
 }
 
 message GetTodoRequest {
@@ -41,7 +41,7 @@ message GetTodoRequest {
 message ListTodosRequest {
   string keyword = 1;
   optional bool done = 2;
-  optional int64 warehouse_id = 3;
+  optional int64 scope_id = 3;
   int32 page = 4;
   int32 page_size = 5;
 }
@@ -56,7 +56,7 @@ message UpdateTodoRequest {
   string title = 2;
   string description = 3;
   bool done = 4;
-  int64 warehouse_id = 5;
+  int64 scope_id = 5;
 }
 
 message DeleteTodoRequest {

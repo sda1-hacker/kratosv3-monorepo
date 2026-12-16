@@ -1,6 +1,10 @@
+app:
+  name: ${APP_NAME:app.iam}
+  version: ${APP_VERSION:v1.0.0}
+
 server:
   grpc:
-    addr: 0.0.0.0:9000
+    addr: 0.0.0.0:9001
     timeout: 2s
 
 data:
@@ -8,7 +12,7 @@ data:
     # 生产规范：建表与基础种子数据统一通过 deploy/sql/001_iam_schema.sql & 002_iam_seed.sql 管理
     # 服务启动期不执行任何 DDL，支持使用最小 DML 权限的数据库账号并安全多副本部署
     driver: mysql
-    source: ${DATABASE_SOURCE:root:123456@tcp(127.0.0.1:3306)/kratos_wms?charset=utf8mb4&parseTime=True&loc=Local}
+    source: ${DATABASE_SOURCE:root:123456@tcp(127.0.0.1:3306)/kratos_base?charset=utf8mb4&parseTime=True&loc=Local}
     debug: false
     max_idle_conns: 10
     max_open_conns: 50
@@ -25,7 +29,7 @@ registry:
   nacos:
     addr: ${NACOS_ADDR:127.0.0.1}
     port: 8848
-    namespace_id: "kratos"
+    namespace_id: "${NACOS_NAMESPACE:}"
     group: "DEFAULT_GROUP"
     timeout_ms: 5000
     log_dir: "/tmp/nacos/log"
@@ -33,7 +37,7 @@ registry:
     log_level: "warn"
 
 auth:
-  jwt_secret: ${JWT_SECRET:wms-dev-jwt-secret-change-in-prod}
+  jwt_secret: ${JWT_SECRET:kratos-dev-jwt-secret-change-in-prod}
   access_ttl: 7200s
   refresh_ttl: 604800s
   # 账号防分布式爆破保护：连续输错 5 次密码锁定 15 分钟（设为 0 可关闭）
@@ -41,7 +45,7 @@ auth:
   login_lock_duration: 900s
 
 observability:
-  enabled: true
+  enabled: false
   otlp_endpoint: ${OTLP_ENDPOINT:127.0.0.1:4317}
   sample_ratio: 1.0
   metrics_addr: ":9100"

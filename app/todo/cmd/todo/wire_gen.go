@@ -21,7 +21,7 @@ import (
 
 // Injectors from wire.go:
 
-func wireApp(confServer *conf.Server, confData *conf.Data, registry *conf.Registry, logger *slog.Logger) (*appBundle, func(), error) {
+func wireApp(app *conf.App, confServer *conf.Server, confData *conf.Data, registry *conf.Registry, logger *slog.Logger) (*appBundle, func(), error) {
 	dataData, cleanup, err := data.NewData(confData, logger)
 	if err != nil {
 		return nil, nil, err
@@ -29,7 +29,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, registry *conf.Regist
 	todoRepo := data.NewTodoRepo(dataData, logger)
 	todoUseCase := biz.NewTodoUseCase(todoRepo, logger)
 	todoService := service.NewTodoService(todoUseCase)
-	grpcServer := server.NewGRPCServer(confServer, todoService, logger)
+	grpcServer := server.NewGRPCServer(app, confServer, todoService, logger)
 	registrar, cleanup2, err := server.NewRegistrar(registry, logger)
 	if err != nil {
 		cleanup()

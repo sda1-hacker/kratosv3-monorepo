@@ -23,7 +23,7 @@ import (
 
 // Injectors from wire.go:
 
-func wireApp(confServer *conf.Server, registry *conf.Registry, clients *conf.Clients, auth *conf.Auth, arg *conf.DynamicHolder, rateLimitManager *middleware.RateLimitManager, client *redis.Client, logger *slog.Logger) (*kratos.App, func(), error) {
+func wireApp(app *conf.App, confServer *conf.Server, registry *conf.Registry, clients *conf.Clients, auth *conf.Auth, arg *conf.DynamicHolder, rateLimitManager *middleware.RateLimitManager, client *redis.Client, logger *slog.Logger) (*kratos.App, func(), error) {
 	discovery, cleanup, err := data.NewDiscovery(registry, logger)
 	if err != nil {
 		return nil, nil, err
@@ -42,9 +42,9 @@ func wireApp(confServer *conf.Server, registry *conf.Registry, clients *conf.Cli
 		return nil, nil, err
 	}
 	todoService := service.NewTodoService(todoServiceClient)
-	httpServer := server.NewHTTPServer(confServer, auth, arg, rateLimitManager, iamServiceClient, readyChecker, authService, todoService, logger)
-	app := newApp(logger, httpServer)
-	return app, func() {
+	httpServer := server.NewHTTPServer(app, confServer, auth, arg, rateLimitManager, iamServiceClient, readyChecker, authService, todoService, logger)
+	kratosApp := newApp(logger, httpServer)
+	return kratosApp, func() {
 		cleanup3()
 		cleanup2()
 		cleanup()

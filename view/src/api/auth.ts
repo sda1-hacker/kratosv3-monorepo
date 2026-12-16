@@ -1,6 +1,5 @@
 import { request } from '@/utils/request'
 import type {
-  EntityID,
   GetProfileReply,
   LoginReply,
   RefreshTokenReply,
@@ -22,6 +21,13 @@ export interface RegisterPayload {
 export interface ChangePasswordPayload {
   oldPassword: string
   newPassword: string
+}
+
+export interface UpdateMyProfilePayload {
+  nickname?: string
+  avatar?: string
+  phone?: string
+  email?: string
 }
 
 export function loginApi(data: LoginPayload) {
@@ -64,6 +70,14 @@ export function getMeApi() {
   })
 }
 
+export function updateMyProfileApi(data: UpdateMyProfilePayload) {
+  return request<UserInfo>({
+    url: '/v1/users/me/profile',
+    method: 'PUT',
+    data,
+  })
+}
+
 export function getMyMenusApi() {
   return request<UserMenuTreeReply>({
     url: '/v1/menus/my',
@@ -79,10 +93,10 @@ export function changeMyPasswordApi(data: ChangePasswordPayload) {
   })
 }
 
-export function switchMyRoleApi(roleId: EntityID) {
+export function switchMyRoleApi(roleId: number) {
   return request<UserInfo>({
     url: '/v1/users/me/role',
     method: 'PUT',
-    data: { roleId: String(roleId) },
+    data: { roleId },
   })
 }

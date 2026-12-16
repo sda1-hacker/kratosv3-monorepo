@@ -25,6 +25,7 @@ const (
 	AuthService_RefreshToken_FullMethodName      = "/api.bff.v1.AuthService/RefreshToken"
 	AuthService_Logout_FullMethodName            = "/api.bff.v1.AuthService/Logout"
 	AuthService_GetMe_FullMethodName             = "/api.bff.v1.AuthService/GetMe"
+	AuthService_UpdateMyProfile_FullMethodName   = "/api.bff.v1.AuthService/UpdateMyProfile"
 	AuthService_ChangeMyPassword_FullMethodName  = "/api.bff.v1.AuthService/ChangeMyPassword"
 	AuthService_SwitchMyRole_FullMethodName      = "/api.bff.v1.AuthService/SwitchMyRole"
 	AuthService_GetMyMenus_FullMethodName        = "/api.bff.v1.AuthService/GetMyMenus"
@@ -52,6 +53,10 @@ const (
 	AuthService_UpdateApi_FullMethodName         = "/api.bff.v1.AuthService/UpdateApi"
 	AuthService_DeleteApi_FullMethodName         = "/api.bff.v1.AuthService/DeleteApi"
 	AuthService_ListOperationLogs_FullMethodName = "/api.bff.v1.AuthService/ListOperationLogs"
+	AuthService_ListDepartments_FullMethodName   = "/api.bff.v1.AuthService/ListDepartments"
+	AuthService_CreateDepartment_FullMethodName  = "/api.bff.v1.AuthService/CreateDepartment"
+	AuthService_UpdateDepartment_FullMethodName  = "/api.bff.v1.AuthService/UpdateDepartment"
+	AuthService_DeleteDepartment_FullMethodName  = "/api.bff.v1.AuthService/DeleteDepartment"
 )
 
 // AuthServiceClient is the client API for AuthService service.
@@ -64,6 +69,7 @@ type AuthServiceClient interface {
 	RefreshToken(ctx context.Context, in *v1.RefreshTokenRequest, opts ...grpc.CallOption) (*v1.RefreshTokenReply, error)
 	Logout(ctx context.Context, in *LogoutRequest, opts ...grpc.CallOption) (*v1.LogoutReply, error)
 	GetMe(ctx context.Context, in *GetMeRequest, opts ...grpc.CallOption) (*v1.GetProfileReply, error)
+	UpdateMyProfile(ctx context.Context, in *UpdateMyProfileRequest, opts ...grpc.CallOption) (*v1.UserInfo, error)
 	ChangeMyPassword(ctx context.Context, in *ChangeMyPasswordRequest, opts ...grpc.CallOption) (*v1.EmptyReply, error)
 	SwitchMyRole(ctx context.Context, in *SwitchMyRoleRequest, opts ...grpc.CallOption) (*v1.UserInfo, error)
 	GetMyMenus(ctx context.Context, in *GetMyMenusRequest, opts ...grpc.CallOption) (*v1.UserMenuTreeReply, error)
@@ -96,6 +102,11 @@ type AuthServiceClient interface {
 	DeleteApi(ctx context.Context, in *v1.IDRequest, opts ...grpc.CallOption) (*v1.EmptyReply, error)
 	// === 6. 系统管理 - 操作审计日志 ===
 	ListOperationLogs(ctx context.Context, in *v1.ListOperationLogsRequest, opts ...grpc.CallOption) (*v1.ListOperationLogsReply, error)
+	// === 7. 系统管理 - 部门管理 ===
+	ListDepartments(ctx context.Context, in *v1.ListDepartmentsRequest, opts ...grpc.CallOption) (*v1.DepartmentTreeReply, error)
+	CreateDepartment(ctx context.Context, in *v1.CreateDepartmentRequest, opts ...grpc.CallOption) (*v1.DepartmentInfo, error)
+	UpdateDepartment(ctx context.Context, in *v1.UpdateDepartmentRequest, opts ...grpc.CallOption) (*v1.DepartmentInfo, error)
+	DeleteDepartment(ctx context.Context, in *v1.IDRequest, opts ...grpc.CallOption) (*v1.EmptyReply, error)
 }
 
 type authServiceClient struct {
@@ -150,6 +161,16 @@ func (c *authServiceClient) GetMe(ctx context.Context, in *GetMeRequest, opts ..
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(v1.GetProfileReply)
 	err := c.cc.Invoke(ctx, AuthService_GetMe_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) UpdateMyProfile(ctx context.Context, in *UpdateMyProfileRequest, opts ...grpc.CallOption) (*v1.UserInfo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.UserInfo)
+	err := c.cc.Invoke(ctx, AuthService_UpdateMyProfile_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -426,6 +447,46 @@ func (c *authServiceClient) ListOperationLogs(ctx context.Context, in *v1.ListOp
 	return out, nil
 }
 
+func (c *authServiceClient) ListDepartments(ctx context.Context, in *v1.ListDepartmentsRequest, opts ...grpc.CallOption) (*v1.DepartmentTreeReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.DepartmentTreeReply)
+	err := c.cc.Invoke(ctx, AuthService_ListDepartments_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) CreateDepartment(ctx context.Context, in *v1.CreateDepartmentRequest, opts ...grpc.CallOption) (*v1.DepartmentInfo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.DepartmentInfo)
+	err := c.cc.Invoke(ctx, AuthService_CreateDepartment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) UpdateDepartment(ctx context.Context, in *v1.UpdateDepartmentRequest, opts ...grpc.CallOption) (*v1.DepartmentInfo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.DepartmentInfo)
+	err := c.cc.Invoke(ctx, AuthService_UpdateDepartment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) DeleteDepartment(ctx context.Context, in *v1.IDRequest, opts ...grpc.CallOption) (*v1.EmptyReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.EmptyReply)
+	err := c.cc.Invoke(ctx, AuthService_DeleteDepartment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AuthServiceServer is the server API for AuthService service.
 // All implementations must embed UnimplementedAuthServiceServer
 // for forward compatibility.
@@ -436,6 +497,7 @@ type AuthServiceServer interface {
 	RefreshToken(context.Context, *v1.RefreshTokenRequest) (*v1.RefreshTokenReply, error)
 	Logout(context.Context, *LogoutRequest) (*v1.LogoutReply, error)
 	GetMe(context.Context, *GetMeRequest) (*v1.GetProfileReply, error)
+	UpdateMyProfile(context.Context, *UpdateMyProfileRequest) (*v1.UserInfo, error)
 	ChangeMyPassword(context.Context, *ChangeMyPasswordRequest) (*v1.EmptyReply, error)
 	SwitchMyRole(context.Context, *SwitchMyRoleRequest) (*v1.UserInfo, error)
 	GetMyMenus(context.Context, *GetMyMenusRequest) (*v1.UserMenuTreeReply, error)
@@ -468,6 +530,11 @@ type AuthServiceServer interface {
 	DeleteApi(context.Context, *v1.IDRequest) (*v1.EmptyReply, error)
 	// === 6. 系统管理 - 操作审计日志 ===
 	ListOperationLogs(context.Context, *v1.ListOperationLogsRequest) (*v1.ListOperationLogsReply, error)
+	// === 7. 系统管理 - 部门管理 ===
+	ListDepartments(context.Context, *v1.ListDepartmentsRequest) (*v1.DepartmentTreeReply, error)
+	CreateDepartment(context.Context, *v1.CreateDepartmentRequest) (*v1.DepartmentInfo, error)
+	UpdateDepartment(context.Context, *v1.UpdateDepartmentRequest) (*v1.DepartmentInfo, error)
+	DeleteDepartment(context.Context, *v1.IDRequest) (*v1.EmptyReply, error)
 	mustEmbedUnimplementedAuthServiceServer()
 }
 
@@ -492,6 +559,9 @@ func (UnimplementedAuthServiceServer) Logout(context.Context, *LogoutRequest) (*
 }
 func (UnimplementedAuthServiceServer) GetMe(context.Context, *GetMeRequest) (*v1.GetProfileReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetMe not implemented")
+}
+func (UnimplementedAuthServiceServer) UpdateMyProfile(context.Context, *UpdateMyProfileRequest) (*v1.UserInfo, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateMyProfile not implemented")
 }
 func (UnimplementedAuthServiceServer) ChangeMyPassword(context.Context, *ChangeMyPasswordRequest) (*v1.EmptyReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method ChangeMyPassword not implemented")
@@ -573,6 +643,18 @@ func (UnimplementedAuthServiceServer) DeleteApi(context.Context, *v1.IDRequest) 
 }
 func (UnimplementedAuthServiceServer) ListOperationLogs(context.Context, *v1.ListOperationLogsRequest) (*v1.ListOperationLogsReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListOperationLogs not implemented")
+}
+func (UnimplementedAuthServiceServer) ListDepartments(context.Context, *v1.ListDepartmentsRequest) (*v1.DepartmentTreeReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListDepartments not implemented")
+}
+func (UnimplementedAuthServiceServer) CreateDepartment(context.Context, *v1.CreateDepartmentRequest) (*v1.DepartmentInfo, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateDepartment not implemented")
+}
+func (UnimplementedAuthServiceServer) UpdateDepartment(context.Context, *v1.UpdateDepartmentRequest) (*v1.DepartmentInfo, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateDepartment not implemented")
+}
+func (UnimplementedAuthServiceServer) DeleteDepartment(context.Context, *v1.IDRequest) (*v1.EmptyReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteDepartment not implemented")
 }
 func (UnimplementedAuthServiceServer) mustEmbedUnimplementedAuthServiceServer() {}
 func (UnimplementedAuthServiceServer) testEmbeddedByValue()                     {}
@@ -681,6 +763,24 @@ func _AuthService_GetMe_Handler(srv interface{}, ctx context.Context, dec func(i
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AuthServiceServer).GetMe(ctx, req.(*GetMeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_UpdateMyProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateMyProfileRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).UpdateMyProfile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_UpdateMyProfile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).UpdateMyProfile(ctx, req.(*UpdateMyProfileRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1171,6 +1271,78 @@ func _AuthService_ListOperationLogs_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthService_ListDepartments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.ListDepartmentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).ListDepartments(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_ListDepartments_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).ListDepartments(ctx, req.(*v1.ListDepartmentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_CreateDepartment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.CreateDepartmentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).CreateDepartment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_CreateDepartment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).CreateDepartment(ctx, req.(*v1.CreateDepartmentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_UpdateDepartment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.UpdateDepartmentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).UpdateDepartment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_UpdateDepartment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).UpdateDepartment(ctx, req.(*v1.UpdateDepartmentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_DeleteDepartment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.IDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).DeleteDepartment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_DeleteDepartment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).DeleteDepartment(ctx, req.(*v1.IDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AuthService_ServiceDesc is the grpc.ServiceDesc for AuthService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1197,6 +1369,10 @@ var AuthService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetMe",
 			Handler:    _AuthService_GetMe_Handler,
+		},
+		{
+			MethodName: "UpdateMyProfile",
+			Handler:    _AuthService_UpdateMyProfile_Handler,
 		},
 		{
 			MethodName: "ChangeMyPassword",
@@ -1305,6 +1481,22 @@ var AuthService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListOperationLogs",
 			Handler:    _AuthService_ListOperationLogs_Handler,
+		},
+		{
+			MethodName: "ListDepartments",
+			Handler:    _AuthService_ListDepartments_Handler,
+		},
+		{
+			MethodName: "CreateDepartment",
+			Handler:    _AuthService_CreateDepartment_Handler,
+		},
+		{
+			MethodName: "UpdateDepartment",
+			Handler:    _AuthService_UpdateDepartment_Handler,
+		},
+		{
+			MethodName: "DeleteDepartment",
+			Handler:    _AuthService_DeleteDepartment_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

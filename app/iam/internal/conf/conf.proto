@@ -6,12 +6,18 @@ option go_package = "kratosv3-monorepo/app/iam/internal/conf;conf";
 import "google/protobuf/duration.proto";
 
 message Bootstrap {
-  Server server = 1;
-  Data data = 2;
-  Registry registry = 3;
-  Auth auth = 4;
-  Observability observability = 5;
-  Log log = 6;
+  App app = 1;
+  Server server = 2;
+  Data data = 3;
+  Registry registry = 4;
+  Auth auth = 5;
+  Observability observability = 6;
+  Log log = 7;
+}
+
+message App {
+  string name = 1;    // 注册到 Nacos 与可观测系统的唯一服务名（如 app.iam）
+  string version = 2; // 服务版本号（可被构建期 -ldflags -X main.Version 覆盖）
 }
 
 message Server {

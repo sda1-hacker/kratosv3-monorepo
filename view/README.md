@@ -1,4 +1,4 @@
-# WMS 权限与管理中枢前端 (`view/`)
+# Kratos 权限与治理中枢前端 (`view/`)
 
 基于 **Vue 3.5 + TypeScript + Pinia + Vue Router + Arco Design Vue** 构建的生产级管理后台基座，架构对标 **gin-vue-admin**，视觉体系采用 **Kami · 紙** 温润羊皮纸（`#f5f4ed`）+ 象牙白（`#faf9f5`）+ 墨蓝主色（`#1B365D`）设计语言。
 
@@ -38,7 +38,7 @@ src/
     ├── error/                  # 403 / 404 页面
     └── system/
         ├── user/index.vue      # 用户管理（新增/编辑/启停秒踢/分配角色/重置密码/软删除）
-        ├── role/index.vue      # 角色树 + WMS 数据权限 + 菜单/API 双标签授权抽屉
+        ├── role/index.vue      # 角色树 + 通用数据权限 + 菜单/API 双标签授权抽屉
         ├── menu/index.vue      # 动态目录/菜单/按钮三合一树形管理
         ├── api/index.vue       # 后端 API 资源管理（Operation 鉴权键）
         └── log/index.vue       # 操作审计日志（TraceID 复制 + 一键跳转 Jaeger）
@@ -63,9 +63,9 @@ npm run build
 
 ---
 
-## 后续扩展 WMS 业务页面规范（3 步零侵入接入）
+## 后续扩展业务页面规范（3 步零侵入接入）
 
-未来新增业务页面（例如入库管理 `views/wms/inbound/index.vue`）：
-1. 在 `src/views/wms/inbound/index.vue` 新建页面，使用 `defineOptions({ name: 'WmsInbound' })`（与菜单 `name` 一致以支持 `KeepAlive`），并在操作按钮上标注 `v-permission="'wms:inbound:create'"`；
-2. 在「系统管理 → 菜单管理」中新增目录/页面节点，将 `Component` 填为 `views/wms/inbound/index.vue`，并在其下挂接按钮权限码；
+未来新增任意业务页面（例如订单管理 `views/biz/order/index.vue`）：
+1. 在 `src/views/biz/order/index.vue` 新建页面，使用 `defineOptions({ name: 'BizOrder' })`（与菜单 `name` 一致以支持 `KeepAlive`），并在操作按钮上标注 `v-permission="'biz:order:create'"`；
+2. 在「系统管理 → 菜单管理」中新增目录/页面节点，将 `Component` 填为 `views/biz/order/index.vue`，并在其下挂接按钮权限码；
 3. 在「系统管理 → API 管理」录入后端 Operation，并在「角色管理 → 配置权限」中勾选授权即可立即生效，**无需修改任何前端路由配置文件**。

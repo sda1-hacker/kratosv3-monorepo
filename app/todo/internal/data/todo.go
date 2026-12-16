@@ -25,7 +25,7 @@ func (r *todoRepo) Create(ctx context.Context, item *biz.Todo) (*biz.Todo, error
 		SetTitle(item.Title).
 		SetDescription(item.Description).
 		SetDone(item.Done).
-		SetWarehouseID(item.WarehouseID).
+		SetScopeID(item.ScopeID).
 		SetCreatedBy(item.CreatedBy).
 		Save(ctx)
 	if err != nil {
@@ -64,8 +64,8 @@ func (r *todoRepo) List(ctx context.Context, params *biz.ListTodosParams, op *au
 		if params.Done != nil {
 			q = q.Where(enttodo.DoneEQ(*params.Done))
 		}
-		if params.WarehouseID != nil {
-			q = q.Where(enttodo.WarehouseIDEQ(*params.WarehouseID))
+		if params.ScopeID != nil {
+			q = q.Where(enttodo.ScopeIDEQ(*params.ScopeID))
 		}
 	}
 
@@ -91,16 +91,19 @@ func (r *todoRepo) List(ctx context.Context, params *biz.ListTodosParams, op *au
 }
 
 func (r *todoRepo) Update(ctx context.Context, item *biz.Todo, op *auth.Operator) (*biz.Todo, error) {
-	// 先按数据权限校验目标记录可见性，防止越权修改其他仓库/他人记录
+	// 先按数据权限校验目标记录可见性，防止越权修改其他范围/他人记录
 	if _, err := r.GetByID(ctx, item.ID, op); err != nil {
 		return nil, err
 	}
-	updated, err := r.data.db.Todo.UpdateOneID(item.ID).
+	upd := r.data.db.Todo.UpdateOneID(item.ID).
 		SetTitle(item.Title).
 		SetDescription(item.Description).
-		SetDone(item.Done).
-		SetWarehouseID(item.WarehouseID).
-		Save(ctx)
+		SetDone(item.Done)
+	// 仅在调用方显式传入有效 scope_id 时才更新归属范围，避免部分更新将原 scope_id 覆盖成 0
+	if item.ScopeID > 0 {
+		upd = upd.SetScopeID(item.ScopeID)
+	}
+	updated, err := upd.Save(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return nil, biz.ErrTodoNotFound
@@ -127,9 +130,9 @@ func (r *todoRepo) SoftDelete(ctx context.Context, id int64, op *auth.Operator) 
 	return nil
 }
 
-// applyDataScope 标准 WMS 数据权限过滤模板（后续新增业务服务直接复用此模式）：
-//   - ALL    : 不加过滤，查看全部仓库数据
-//   - CUSTOM : 仅允许查看 op.WarehouseIDs 授权仓库集合内的数据
+// applyDataScope 标准通用数据权限过滤模板（后续新增任意业务服务直接复用此模式）：
+//   - ALL    : 不加过滤，查看全部数据
+//   - CUSTOM : 仅允许查看 op.ScopeIDs 授权范围内的数据（如部门/门店/租户/仓库）
 //   - SELF   : 仅允许查看本人创建的数据（created_by = op.UserID）
 func applyDataScope(q *ent.TodoQuery, op *auth.Operator) *ent.TodoQuery {
 	if op == nil {
@@ -139,10 +142,10 @@ func applyDataScope(q *ent.TodoQuery, op *auth.Operator) *ent.TodoQuery {
 	case biz.DataScopeAll:
 		return q
 	case biz.DataScopeCustom:
-		if len(op.WarehouseIDs) == 0 {
+		if len(op.ScopeIDs) == 0 {
 			return q.Where(enttodo.IDEQ(-1))
 		}
-		return q.Where(enttodo.WarehouseIDIn(op.WarehouseIDs...))
+		return q.Where(enttodo.ScopeIDIn(op.ScopeIDs...))
 	default:
 		return q.Where(enttodo.CreatedByEQ(op.UserID))
 	}
@@ -170,7 +173,7 @@ func toBizTodo(row *ent.Todo) *biz.Todo {
 		Title:       row.Title,
 		Description: row.Description,
 		Done:        row.Done,
-		WarehouseID: row.WarehouseID,
+		ScopeID:     row.ScopeID,
 		CreatedBy:   row.CreatedBy,
 		CreatedAt:   row.CreatedAt,
 		UpdatedAt:   row.UpdatedAt,

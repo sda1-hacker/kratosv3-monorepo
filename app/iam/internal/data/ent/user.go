@@ -39,6 +39,8 @@ type User struct {
 	TokenVersion int64 `json:"token_version,omitempty"`
 	// 当前默认激活角色 ID（支持多角色切换）
 	DefaultRoleID int64 `json:"default_role_id,omitempty"`
+	// 所属部门 ID（0 表示未分配部门）
+	DeptID int64 `json:"dept_id,omitempty"`
 	// 备注
 	Remark string `json:"remark,omitempty"`
 	// 软删除时间
@@ -72,7 +74,7 @@ func (*User) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case user.FieldID, user.FieldStatus, user.FieldTokenVersion, user.FieldDefaultRoleID:
+		case user.FieldID, user.FieldStatus, user.FieldTokenVersion, user.FieldDefaultRoleID, user.FieldDeptID:
 			values[i] = new(sql.NullInt64)
 		case user.FieldUsername, user.FieldPasswordHash, user.FieldNickname, user.FieldAvatar, user.FieldPhone, user.FieldEmail, user.FieldRemark:
 			values[i] = new(sql.NullString)
@@ -165,6 +167,12 @@ func (_m *User) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.DefaultRoleID = value.Int64
 			}
+		case user.FieldDeptID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field dept_id", values[i])
+			} else if value.Valid {
+				_m.DeptID = value.Int64
+			}
 		case user.FieldRemark:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field remark", values[i])
@@ -250,6 +258,9 @@ func (_m *User) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("default_role_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DefaultRoleID))
+	builder.WriteString(", ")
+	builder.WriteString("dept_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DeptID))
 	builder.WriteString(", ")
 	builder.WriteString("remark=")
 	builder.WriteString(_m.Remark)

@@ -110,6 +110,11 @@ func DefaultRoleID(v int64) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldDefaultRoleID, v))
 }
 
+// DeptID applies equality check predicate on the "dept_id" field. It's identical to DeptIDEQ.
+func DeptID(v int64) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldDeptID, v))
+}
+
 // Remark applies equality check predicate on the "remark" field. It's identical to RemarkEQ.
 func Remark(v string) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldRemark, v))
@@ -708,6 +713,46 @@ func DefaultRoleIDLT(v int64) predicate.User {
 // DefaultRoleIDLTE applies the LTE predicate on the "default_role_id" field.
 func DefaultRoleIDLTE(v int64) predicate.User {
 	return predicate.User(sql.FieldLTE(FieldDefaultRoleID, v))
+}
+
+// DeptIDEQ applies the EQ predicate on the "dept_id" field.
+func DeptIDEQ(v int64) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldDeptID, v))
+}
+
+// DeptIDNEQ applies the NEQ predicate on the "dept_id" field.
+func DeptIDNEQ(v int64) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldDeptID, v))
+}
+
+// DeptIDIn applies the In predicate on the "dept_id" field.
+func DeptIDIn(vs ...int64) predicate.User {
+	return predicate.User(sql.FieldIn(FieldDeptID, vs...))
+}
+
+// DeptIDNotIn applies the NotIn predicate on the "dept_id" field.
+func DeptIDNotIn(vs ...int64) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldDeptID, vs...))
+}
+
+// DeptIDGT applies the GT predicate on the "dept_id" field.
+func DeptIDGT(v int64) predicate.User {
+	return predicate.User(sql.FieldGT(FieldDeptID, v))
+}
+
+// DeptIDGTE applies the GTE predicate on the "dept_id" field.
+func DeptIDGTE(v int64) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldDeptID, v))
+}
+
+// DeptIDLT applies the LT predicate on the "dept_id" field.
+func DeptIDLT(v int64) predicate.User {
+	return predicate.User(sql.FieldLT(FieldDeptID, v))
+}
+
+// DeptIDLTE applies the LTE predicate on the "dept_id" field.
+func DeptIDLTE(v int64) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldDeptID, v))
 }
 
 // RemarkEQ applies the EQ predicate on the "remark" field.

@@ -23,10 +23,12 @@ const OperationAuthServiceAssignRoleMenus = "/api.bff.v1.AuthService/AssignRoleM
 const OperationAuthServiceAssignUserRoles = "/api.bff.v1.AuthService/AssignUserRoles"
 const OperationAuthServiceChangeMyPassword = "/api.bff.v1.AuthService/ChangeMyPassword"
 const OperationAuthServiceCreateApi = "/api.bff.v1.AuthService/CreateApi"
+const OperationAuthServiceCreateDepartment = "/api.bff.v1.AuthService/CreateDepartment"
 const OperationAuthServiceCreateMenu = "/api.bff.v1.AuthService/CreateMenu"
 const OperationAuthServiceCreateRole = "/api.bff.v1.AuthService/CreateRole"
 const OperationAuthServiceCreateUser = "/api.bff.v1.AuthService/CreateUser"
 const OperationAuthServiceDeleteApi = "/api.bff.v1.AuthService/DeleteApi"
+const OperationAuthServiceDeleteDepartment = "/api.bff.v1.AuthService/DeleteDepartment"
 const OperationAuthServiceDeleteMenu = "/api.bff.v1.AuthService/DeleteMenu"
 const OperationAuthServiceDeleteRole = "/api.bff.v1.AuthService/DeleteRole"
 const OperationAuthServiceDeleteUser = "/api.bff.v1.AuthService/DeleteUser"
@@ -36,6 +38,7 @@ const OperationAuthServiceGetMyMenus = "/api.bff.v1.AuthService/GetMyMenus"
 const OperationAuthServiceGetRoleApiIDs = "/api.bff.v1.AuthService/GetRoleApiIDs"
 const OperationAuthServiceGetRoleMenuIDs = "/api.bff.v1.AuthService/GetRoleMenuIDs"
 const OperationAuthServiceListApis = "/api.bff.v1.AuthService/ListApis"
+const OperationAuthServiceListDepartments = "/api.bff.v1.AuthService/ListDepartments"
 const OperationAuthServiceListOperationLogs = "/api.bff.v1.AuthService/ListOperationLogs"
 const OperationAuthServiceListRoles = "/api.bff.v1.AuthService/ListRoles"
 const OperationAuthServiceListUsers = "/api.bff.v1.AuthService/ListUsers"
@@ -47,7 +50,9 @@ const OperationAuthServiceResetPassword = "/api.bff.v1.AuthService/ResetPassword
 const OperationAuthServiceSetUserStatus = "/api.bff.v1.AuthService/SetUserStatus"
 const OperationAuthServiceSwitchMyRole = "/api.bff.v1.AuthService/SwitchMyRole"
 const OperationAuthServiceUpdateApi = "/api.bff.v1.AuthService/UpdateApi"
+const OperationAuthServiceUpdateDepartment = "/api.bff.v1.AuthService/UpdateDepartment"
 const OperationAuthServiceUpdateMenu = "/api.bff.v1.AuthService/UpdateMenu"
+const OperationAuthServiceUpdateMyProfile = "/api.bff.v1.AuthService/UpdateMyProfile"
 const OperationAuthServiceUpdateRole = "/api.bff.v1.AuthService/UpdateRole"
 const OperationAuthServiceUpdateUser = "/api.bff.v1.AuthService/UpdateUser"
 
@@ -57,10 +62,12 @@ type AuthServiceHTTPServer interface {
 	AssignUserRoles(context.Context, *v1.AssignUserRolesRequest) (*v1.EmptyReply, error)
 	ChangeMyPassword(context.Context, *ChangeMyPasswordRequest) (*v1.EmptyReply, error)
 	CreateApi(context.Context, *v1.CreateApiRequest) (*v1.ApiInfo, error)
+	CreateDepartment(context.Context, *v1.CreateDepartmentRequest) (*v1.DepartmentInfo, error)
 	CreateMenu(context.Context, *v1.CreateMenuRequest) (*v1.MenuInfo, error)
 	CreateRole(context.Context, *v1.CreateRoleRequest) (*v1.RoleInfo, error)
 	CreateUser(context.Context, *v1.CreateUserRequest) (*v1.UserInfo, error)
 	DeleteApi(context.Context, *v1.IDRequest) (*v1.EmptyReply, error)
+	DeleteDepartment(context.Context, *v1.IDRequest) (*v1.EmptyReply, error)
 	DeleteMenu(context.Context, *v1.IDRequest) (*v1.EmptyReply, error)
 	DeleteRole(context.Context, *v1.IDRequest) (*v1.EmptyReply, error)
 	DeleteUser(context.Context, *v1.IDRequest) (*v1.EmptyReply, error)
@@ -72,6 +79,8 @@ type AuthServiceHTTPServer interface {
 	GetRoleMenuIDs(context.Context, *v1.RoleIDRequest) (*v1.IDListReply, error)
 	// ListApis === 5. 系统管理 - 后端 API 资源管理 ===
 	ListApis(context.Context, *v1.ListApisRequest) (*v1.ListApisReply, error)
+	// ListDepartments === 7. 系统管理 - 部门管理 ===
+	ListDepartments(context.Context, *v1.ListDepartmentsRequest) (*v1.DepartmentTreeReply, error)
 	// ListOperationLogs === 6. 系统管理 - 操作审计日志 ===
 	ListOperationLogs(context.Context, *v1.ListOperationLogsRequest) (*v1.ListOperationLogsReply, error)
 	// ListRoles === 3. 系统管理 - 角色管理 ===
@@ -87,7 +96,9 @@ type AuthServiceHTTPServer interface {
 	SetUserStatus(context.Context, *v1.SetUserStatusRequest) (*v1.EmptyReply, error)
 	SwitchMyRole(context.Context, *SwitchMyRoleRequest) (*v1.UserInfo, error)
 	UpdateApi(context.Context, *v1.UpdateApiRequest) (*v1.ApiInfo, error)
+	UpdateDepartment(context.Context, *v1.UpdateDepartmentRequest) (*v1.DepartmentInfo, error)
 	UpdateMenu(context.Context, *v1.UpdateMenuRequest) (*v1.MenuInfo, error)
+	UpdateMyProfile(context.Context, *UpdateMyProfileRequest) (*v1.UserInfo, error)
 	UpdateRole(context.Context, *v1.UpdateRoleRequest) (*v1.RoleInfo, error)
 	UpdateUser(context.Context, *v1.UpdateUserRequest) (*v1.UserInfo, error)
 }
@@ -99,6 +110,7 @@ func RegisterAuthServiceHTTPServer(s *http.Server, srv AuthServiceHTTPServer) {
 	r.Handle("POST", "/v1/auth/refresh", _AuthService_RefreshToken0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/auth/logout", _AuthService_Logout0_HTTP_Handler(srv))
 	r.Handle("GET", "/v1/users/me", _AuthService_GetMe0_HTTP_Handler(srv))
+	r.Handle("PUT", "/v1/users/me/profile", _AuthService_UpdateMyProfile0_HTTP_Handler(srv))
 	r.Handle("PUT", "/v1/users/me/password", _AuthService_ChangeMyPassword0_HTTP_Handler(srv))
 	r.Handle("PUT", "/v1/users/me/role", _AuthService_SwitchMyRole0_HTTP_Handler(srv))
 	r.Handle("GET", "/v1/menus/my", _AuthService_GetMyMenus0_HTTP_Handler(srv))
@@ -126,6 +138,10 @@ func RegisterAuthServiceHTTPServer(s *http.Server, srv AuthServiceHTTPServer) {
 	r.Handle("PUT", "/v1/system/apis/{id}", _AuthService_UpdateApi0_HTTP_Handler(srv))
 	r.Handle("DELETE", "/v1/system/apis/{id}", _AuthService_DeleteApi0_HTTP_Handler(srv))
 	r.Handle("GET", "/v1/system/operation-logs", _AuthService_ListOperationLogs0_HTTP_Handler(srv))
+	r.Handle("GET", "/v1/system/depts", _AuthService_ListDepartments0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/system/depts", _AuthService_CreateDepartment0_HTTP_Handler(srv))
+	r.Handle("PUT", "/v1/system/depts/{id}", _AuthService_UpdateDepartment0_HTTP_Handler(srv))
+	r.Handle("DELETE", "/v1/system/depts/{id}", _AuthService_DeleteDepartment0_HTTP_Handler(srv))
 }
 
 func _AuthService_Register0_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.Context) error {
@@ -219,6 +235,25 @@ func _AuthService_GetMe0_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.C
 			return err
 		}
 		reply := out.(*v1.GetProfileReply)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AuthService_UpdateMyProfile0_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in UpdateMyProfileRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthServiceUpdateMyProfile)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.UpdateMyProfile(ctx, req.(*UpdateMyProfileRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v1.UserInfo)
 		return ctx.Result(200, reply)
 	}
 }
@@ -781,16 +816,100 @@ func _AuthService_ListOperationLogs0_HTTP_Handler(srv AuthServiceHTTPServer) fun
 	}
 }
 
+func _AuthService_ListDepartments0_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.ListDepartmentsRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthServiceListDepartments)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ListDepartments(ctx, req.(*v1.ListDepartmentsRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v1.DepartmentTreeReply)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AuthService_CreateDepartment0_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.CreateDepartmentRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthServiceCreateDepartment)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.CreateDepartment(ctx, req.(*v1.CreateDepartmentRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v1.DepartmentInfo)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AuthService_UpdateDepartment0_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.UpdateDepartmentRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthServiceUpdateDepartment)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.UpdateDepartment(ctx, req.(*v1.UpdateDepartmentRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v1.DepartmentInfo)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AuthService_DeleteDepartment0_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in v1.IDRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthServiceDeleteDepartment)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.DeleteDepartment(ctx, req.(*v1.IDRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v1.EmptyReply)
+		return ctx.Result(200, reply)
+	}
+}
+
 type AuthServiceHTTPClient interface {
 	AssignRoleApis(ctx context.Context, req *v1.AssignRoleApisRequest, opts ...http.CallOption) (rsp *v1.EmptyReply, err error)
 	AssignRoleMenus(ctx context.Context, req *v1.AssignRoleMenusRequest, opts ...http.CallOption) (rsp *v1.EmptyReply, err error)
 	AssignUserRoles(ctx context.Context, req *v1.AssignUserRolesRequest, opts ...http.CallOption) (rsp *v1.EmptyReply, err error)
 	ChangeMyPassword(ctx context.Context, req *ChangeMyPasswordRequest, opts ...http.CallOption) (rsp *v1.EmptyReply, err error)
 	CreateApi(ctx context.Context, req *v1.CreateApiRequest, opts ...http.CallOption) (rsp *v1.ApiInfo, err error)
+	CreateDepartment(ctx context.Context, req *v1.CreateDepartmentRequest, opts ...http.CallOption) (rsp *v1.DepartmentInfo, err error)
 	CreateMenu(ctx context.Context, req *v1.CreateMenuRequest, opts ...http.CallOption) (rsp *v1.MenuInfo, err error)
 	CreateRole(ctx context.Context, req *v1.CreateRoleRequest, opts ...http.CallOption) (rsp *v1.RoleInfo, err error)
 	CreateUser(ctx context.Context, req *v1.CreateUserRequest, opts ...http.CallOption) (rsp *v1.UserInfo, err error)
 	DeleteApi(ctx context.Context, req *v1.IDRequest, opts ...http.CallOption) (rsp *v1.EmptyReply, err error)
+	DeleteDepartment(ctx context.Context, req *v1.IDRequest, opts ...http.CallOption) (rsp *v1.EmptyReply, err error)
 	DeleteMenu(ctx context.Context, req *v1.IDRequest, opts ...http.CallOption) (rsp *v1.EmptyReply, err error)
 	DeleteRole(ctx context.Context, req *v1.IDRequest, opts ...http.CallOption) (rsp *v1.EmptyReply, err error)
 	DeleteUser(ctx context.Context, req *v1.IDRequest, opts ...http.CallOption) (rsp *v1.EmptyReply, err error)
@@ -802,6 +921,8 @@ type AuthServiceHTTPClient interface {
 	GetRoleMenuIDs(ctx context.Context, req *v1.RoleIDRequest, opts ...http.CallOption) (rsp *v1.IDListReply, err error)
 	// ListApis === 5. 系统管理 - 后端 API 资源管理 ===
 	ListApis(ctx context.Context, req *v1.ListApisRequest, opts ...http.CallOption) (rsp *v1.ListApisReply, err error)
+	// ListDepartments === 7. 系统管理 - 部门管理 ===
+	ListDepartments(ctx context.Context, req *v1.ListDepartmentsRequest, opts ...http.CallOption) (rsp *v1.DepartmentTreeReply, err error)
 	// ListOperationLogs === 6. 系统管理 - 操作审计日志 ===
 	ListOperationLogs(ctx context.Context, req *v1.ListOperationLogsRequest, opts ...http.CallOption) (rsp *v1.ListOperationLogsReply, err error)
 	// ListRoles === 3. 系统管理 - 角色管理 ===
@@ -817,7 +938,9 @@ type AuthServiceHTTPClient interface {
 	SetUserStatus(ctx context.Context, req *v1.SetUserStatusRequest, opts ...http.CallOption) (rsp *v1.EmptyReply, err error)
 	SwitchMyRole(ctx context.Context, req *SwitchMyRoleRequest, opts ...http.CallOption) (rsp *v1.UserInfo, err error)
 	UpdateApi(ctx context.Context, req *v1.UpdateApiRequest, opts ...http.CallOption) (rsp *v1.ApiInfo, err error)
+	UpdateDepartment(ctx context.Context, req *v1.UpdateDepartmentRequest, opts ...http.CallOption) (rsp *v1.DepartmentInfo, err error)
 	UpdateMenu(ctx context.Context, req *v1.UpdateMenuRequest, opts ...http.CallOption) (rsp *v1.MenuInfo, err error)
+	UpdateMyProfile(ctx context.Context, req *UpdateMyProfileRequest, opts ...http.CallOption) (rsp *v1.UserInfo, err error)
 	UpdateRole(ctx context.Context, req *v1.UpdateRoleRequest, opts ...http.CallOption) (rsp *v1.RoleInfo, err error)
 	UpdateUser(ctx context.Context, req *v1.UpdateUserRequest, opts ...http.CallOption) (rsp *v1.UserInfo, err error)
 }
@@ -915,6 +1038,23 @@ func (c *AuthServiceHTTPClientImpl) CreateApi(ctx context.Context, in *v1.Create
 	return &out, nil
 }
 
+func (c *AuthServiceHTTPClientImpl) CreateDepartment(ctx context.Context, in *v1.CreateDepartmentRequest, opts ...http.CallOption) (*v1.DepartmentInfo, error) {
+	var out v1.DepartmentInfo
+	pattern := "/v1/system/depts"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationAuthServiceCreateDepartment),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 func (c *AuthServiceHTTPClientImpl) CreateMenu(ctx context.Context, in *v1.CreateMenuRequest, opts ...http.CallOption) (*v1.MenuInfo, error) {
 	var out v1.MenuInfo
 	pattern := "/v1/system/menus"
@@ -973,6 +1113,22 @@ func (c *AuthServiceHTTPClientImpl) DeleteApi(ctx context.Context, in *v1.IDRequ
 	opts = append([]http.CallOption{
 		http.Accept("application/protojson"),
 		http.Operation(OperationAuthServiceDeleteApi),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "DELETE", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *AuthServiceHTTPClientImpl) DeleteDepartment(ctx context.Context, in *v1.IDRequest, opts ...http.CallOption) (*v1.EmptyReply, error) {
+	var out v1.EmptyReply
+	pattern := "/v1/system/depts/{id}"
+	path := http.BuildPath(pattern, in, http.WithQueryParams())
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.Operation(OperationAuthServiceDeleteDepartment),
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "DELETE", path, nil, &out, opts...)
@@ -1119,6 +1275,23 @@ func (c *AuthServiceHTTPClientImpl) ListApis(ctx context.Context, in *v1.ListApi
 	opts = append([]http.CallOption{
 		http.Accept("application/protojson"),
 		http.Operation(OperationAuthServiceListApis),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListDepartments === 7. 系统管理 - 部门管理 ===
+func (c *AuthServiceHTTPClientImpl) ListDepartments(ctx context.Context, in *v1.ListDepartmentsRequest, opts ...http.CallOption) (*v1.DepartmentTreeReply, error) {
+	var out v1.DepartmentTreeReply
+	pattern := "/v1/system/depts"
+	path := http.BuildPath(pattern, in, http.WithQueryParams())
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.Operation(OperationAuthServiceListDepartments),
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
@@ -1316,6 +1489,23 @@ func (c *AuthServiceHTTPClientImpl) UpdateApi(ctx context.Context, in *v1.Update
 	return &out, nil
 }
 
+func (c *AuthServiceHTTPClientImpl) UpdateDepartment(ctx context.Context, in *v1.UpdateDepartmentRequest, opts ...http.CallOption) (*v1.DepartmentInfo, error) {
+	var out v1.DepartmentInfo
+	pattern := "/v1/system/depts/{id}"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationAuthServiceUpdateDepartment),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "PUT", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 func (c *AuthServiceHTTPClientImpl) UpdateMenu(ctx context.Context, in *v1.UpdateMenuRequest, opts ...http.CallOption) (*v1.MenuInfo, error) {
 	var out v1.MenuInfo
 	pattern := "/v1/system/menus/{id}"
@@ -1324,6 +1514,23 @@ func (c *AuthServiceHTTPClientImpl) UpdateMenu(ctx context.Context, in *v1.Updat
 		http.Accept("application/protojson"),
 		http.ContentType("application/protojson"),
 		http.Operation(OperationAuthServiceUpdateMenu),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "PUT", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *AuthServiceHTTPClientImpl) UpdateMyProfile(ctx context.Context, in *UpdateMyProfileRequest, opts ...http.CallOption) (*v1.UserInfo, error) {
+	var out v1.UserInfo
+	pattern := "/v1/users/me/profile"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationAuthServiceUpdateMyProfile),
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "PUT", path, in, &out, opts...)

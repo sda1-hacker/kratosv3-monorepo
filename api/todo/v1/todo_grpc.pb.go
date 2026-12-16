@@ -31,8 +31,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // TodoService 黄金模板业务微服务（纯 gRPC）：
-// 演示标准 CRUD、软删除、以及基于 BFF 透传 Operator 的 WMS 仓库数据权限（ALL/CUSTOM/SELF）隔离。
-// 后续新增业务服务（如 inventory / inbound / outbound）可直接复制本服务并全局替换名称即可。
+// 演示标准 CRUD、软删除、以及基于 BFF 透传 Operator 的通用数据权限（ALL/CUSTOM/SELF）隔离。
+// 后续新增业务服务（如 order / product / inventory 等）可直接复制本服务并全局替换名称即可。
 type TodoServiceClient interface {
 	CreateTodo(ctx context.Context, in *CreateTodoRequest, opts ...grpc.CallOption) (*TodoInfo, error)
 	GetTodo(ctx context.Context, in *GetTodoRequest, opts ...grpc.CallOption) (*TodoInfo, error)
@@ -104,8 +104,8 @@ func (c *todoServiceClient) DeleteTodo(ctx context.Context, in *DeleteTodoReques
 // for forward compatibility.
 //
 // TodoService 黄金模板业务微服务（纯 gRPC）：
-// 演示标准 CRUD、软删除、以及基于 BFF 透传 Operator 的 WMS 仓库数据权限（ALL/CUSTOM/SELF）隔离。
-// 后续新增业务服务（如 inventory / inbound / outbound）可直接复制本服务并全局替换名称即可。
+// 演示标准 CRUD、软删除、以及基于 BFF 透传 Operator 的通用数据权限（ALL/CUSTOM/SELF）隔离。
+// 后续新增业务服务（如 order / product / inventory 等）可直接复制本服务并全局替换名称即可。
 type TodoServiceServer interface {
 	CreateTodo(context.Context, *CreateTodoRequest) (*TodoInfo, error)
 	GetTodo(context.Context, *GetTodoRequest) (*TodoInfo, error)

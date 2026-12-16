@@ -10,22 +10,22 @@ import (
 
 const (
 	// Kratos 规范：以 x-md-global- 开头的 Metadata 会自动跨多跳 gRPC 透传！
-	MDKeyUserID       = "x-md-global-user-id"
-	MDKeyUsername     = "x-md-global-username"
-	MDKeyRoles        = "x-md-global-roles"
-	MDKeyDataScope    = "x-md-global-data-scope"
-	MDKeyWarehouseIDs = "x-md-global-warehouse-ids"
+	MDKeyUserID    = "x-md-global-user-id"
+	MDKeyUsername  = "x-md-global-username"
+	MDKeyRoles     = "x-md-global-roles"
+	MDKeyDataScope = "x-md-global-data-scope"
+	MDKeyScopeIDs  = "x-md-global-scope-ids"
 )
 
 type operatorCtxKey struct{}
 
-// Operator 当前发起请求的操作员身份与 WMS 数据权限上下文（通过 Kratos Global Metadata 跨服务透传）
+// Operator 当前发起请求的操作员身份与通用数据权限上下文（通过 Kratos Global Metadata 跨服务透传）
 type Operator struct {
-	UserID       int64    // 操作员用户 ID
-	Username     string   // 操作员登录用户名
-	Roles        []string // 操作员所有启用角色编码列表
-	DataScope    string   // 合并后的 WMS 数据权限范围：ALL（全仓库）/ CUSTOM（指定仓库）/ SELF（仅本人）
-	WarehouseIDs []int64  // 当 DataScope == "CUSTOM" 时允许访问的仓库 ID 列表
+	UserID    int64    // 操作员用户 ID
+	Username  string   // 操作员登录用户名
+	Roles     []string // 操作员所有启用角色编码列表
+	DataScope string   // 合并后的数据权限范围：ALL（全部）/ CUSTOM（指定范围 ID）/ SELF（仅本人）
+	ScopeIDs  []int64  // 当 DataScope == "CUSTOM" 时允许访问的数据范围 ID 列表（如部门/租户/门店/仓库 ID）
 }
 
 // WithOperator 在 BFF 鉴权通过后调用：
@@ -38,7 +38,7 @@ func WithOperator(ctx context.Context, op *Operator) context.Context {
 		MDKeyUsername, op.Username,
 		MDKeyRoles, strings.Join(op.Roles, ","),
 		MDKeyDataScope, op.DataScope,
-		MDKeyWarehouseIDs, joinInt64s(op.WarehouseIDs),
+		MDKeyScopeIDs, joinInt64s(op.ScopeIDs),
 	)
 	return ctx
 }
@@ -64,8 +64,8 @@ func OperatorFromContext(ctx context.Context) (*Operator, bool) {
 		UserID:       uid,
 		Username:     md.Get(MDKeyUsername),
 		Roles:        splitStrings(md.Get(MDKeyRoles)),
-		DataScope:    md.Get(MDKeyDataScope),
-		WarehouseIDs: splitInt64s(md.Get(MDKeyWarehouseIDs)),
+		DataScope: md.Get(MDKeyDataScope),
+		ScopeIDs:  splitInt64s(md.Get(MDKeyScopeIDs)),
 	}, true
 }
 

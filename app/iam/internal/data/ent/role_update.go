@@ -115,21 +115,21 @@ func (_u *RoleUpdate) SetNillableDataScope(v *string) *RoleUpdate {
 	return _u
 }
 
-// SetWarehouseIds sets the "warehouse_ids" field.
-func (_u *RoleUpdate) SetWarehouseIds(v []int64) *RoleUpdate {
-	_u.mutation.SetWarehouseIds(v)
+// SetScopeIds sets the "scope_ids" field.
+func (_u *RoleUpdate) SetScopeIds(v []int64) *RoleUpdate {
+	_u.mutation.SetScopeIds(v)
 	return _u
 }
 
-// AppendWarehouseIds appends value to the "warehouse_ids" field.
-func (_u *RoleUpdate) AppendWarehouseIds(v []int64) *RoleUpdate {
-	_u.mutation.AppendWarehouseIds(v)
+// AppendScopeIds appends value to the "scope_ids" field.
+func (_u *RoleUpdate) AppendScopeIds(v []int64) *RoleUpdate {
+	_u.mutation.AppendScopeIds(v)
 	return _u
 }
 
-// ClearWarehouseIds clears the value of the "warehouse_ids" field.
-func (_u *RoleUpdate) ClearWarehouseIds() *RoleUpdate {
-	_u.mutation.ClearWarehouseIds()
+// ClearScopeIds clears the value of the "scope_ids" field.
+func (_u *RoleUpdate) ClearScopeIds() *RoleUpdate {
+	_u.mutation.ClearScopeIds()
 	return _u
 }
 
@@ -401,16 +401,16 @@ func (_u *RoleUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.DataScope(); ok {
 		_spec.SetField(role.FieldDataScope, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.WarehouseIds(); ok {
-		_spec.SetField(role.FieldWarehouseIds, field.TypeJSON, value)
+	if value, ok := _u.mutation.ScopeIds(); ok {
+		_spec.SetField(role.FieldScopeIds, field.TypeJSON, value)
 	}
-	if value, ok := _u.mutation.AppendedWarehouseIds(); ok {
+	if value, ok := _u.mutation.AppendedScopeIds(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, role.FieldWarehouseIds, value)
+			sqljson.Append(u, role.FieldScopeIds, value)
 		})
 	}
-	if _u.mutation.WarehouseIdsCleared() {
-		_spec.ClearField(role.FieldWarehouseIds, field.TypeJSON)
+	if _u.mutation.ScopeIdsCleared() {
+		_spec.ClearField(role.FieldScopeIds, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.Sort(); ok {
 		_spec.SetField(role.FieldSort, field.TypeInt32, value)
@@ -665,21 +665,21 @@ func (_u *RoleUpdateOne) SetNillableDataScope(v *string) *RoleUpdateOne {
 	return _u
 }
 
-// SetWarehouseIds sets the "warehouse_ids" field.
-func (_u *RoleUpdateOne) SetWarehouseIds(v []int64) *RoleUpdateOne {
-	_u.mutation.SetWarehouseIds(v)
+// SetScopeIds sets the "scope_ids" field.
+func (_u *RoleUpdateOne) SetScopeIds(v []int64) *RoleUpdateOne {
+	_u.mutation.SetScopeIds(v)
 	return _u
 }
 
-// AppendWarehouseIds appends value to the "warehouse_ids" field.
-func (_u *RoleUpdateOne) AppendWarehouseIds(v []int64) *RoleUpdateOne {
-	_u.mutation.AppendWarehouseIds(v)
+// AppendScopeIds appends value to the "scope_ids" field.
+func (_u *RoleUpdateOne) AppendScopeIds(v []int64) *RoleUpdateOne {
+	_u.mutation.AppendScopeIds(v)
 	return _u
 }
 
-// ClearWarehouseIds clears the value of the "warehouse_ids" field.
-func (_u *RoleUpdateOne) ClearWarehouseIds() *RoleUpdateOne {
-	_u.mutation.ClearWarehouseIds()
+// ClearScopeIds clears the value of the "scope_ids" field.
+func (_u *RoleUpdateOne) ClearScopeIds() *RoleUpdateOne {
+	_u.mutation.ClearScopeIds()
 	return _u
 }
 
@@ -981,16 +981,16 @@ func (_u *RoleUpdateOne) sqlSave(ctx context.Context) (_node *Role, err error) {
 	if value, ok := _u.mutation.DataScope(); ok {
 		_spec.SetField(role.FieldDataScope, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.WarehouseIds(); ok {
-		_spec.SetField(role.FieldWarehouseIds, field.TypeJSON, value)
+	if value, ok := _u.mutation.ScopeIds(); ok {
+		_spec.SetField(role.FieldScopeIds, field.TypeJSON, value)
 	}
-	if value, ok := _u.mutation.AppendedWarehouseIds(); ok {
+	if value, ok := _u.mutation.AppendedScopeIds(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, role.FieldWarehouseIds, value)
+			sqljson.Append(u, role.FieldScopeIds, value)
 		})
 	}
-	if _u.mutation.WarehouseIdsCleared() {
-		_spec.ClearField(role.FieldWarehouseIds, field.TypeJSON)
+	if _u.mutation.ScopeIdsCleared() {
+		_spec.ClearField(role.FieldScopeIds, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.Sort(); ok {
 		_spec.SetField(role.FieldSort, field.TypeInt32, value)

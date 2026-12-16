@@ -59,6 +59,20 @@ func (s *AuthService) GetMe(ctx context.Context, _ *bffv1.GetMeRequest) (*iamv1.
 	return s.iam.GetProfile(ctx, &iamv1.GetProfileRequest{UserId: op.UserID})
 }
 
+func (s *AuthService) UpdateMyProfile(ctx context.Context, req *bffv1.UpdateMyProfileRequest) (*iamv1.UserInfo, error) {
+	op, err := requireOperator(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.iam.UpdateProfile(ctx, &iamv1.UpdateProfileRequest{
+		UserId:   op.UserID,
+		Nickname: req.GetNickname(),
+		Avatar:   req.GetAvatar(),
+		Phone:    req.GetPhone(),
+		Email:    req.GetEmail(),
+	})
+}
+
 func (s *AuthService) ChangeMyPassword(ctx context.Context, req *bffv1.ChangeMyPasswordRequest) (*iamv1.EmptyReply, error) {
 	op, err := requireOperator(ctx)
 	if err != nil {
@@ -194,4 +208,22 @@ func (s *AuthService) DeleteApi(ctx context.Context, req *iamv1.IDRequest) (*iam
 
 func (s *AuthService) ListOperationLogs(ctx context.Context, req *iamv1.ListOperationLogsRequest) (*iamv1.ListOperationLogsReply, error) {
 	return s.iam.ListOperationLogs(ctx, req)
+}
+
+// === 7. 部门管理 ===
+
+func (s *AuthService) ListDepartments(ctx context.Context, req *iamv1.ListDepartmentsRequest) (*iamv1.DepartmentTreeReply, error) {
+	return s.iam.ListDepartments(ctx, req)
+}
+
+func (s *AuthService) CreateDepartment(ctx context.Context, req *iamv1.CreateDepartmentRequest) (*iamv1.DepartmentInfo, error) {
+	return s.iam.CreateDepartment(ctx, req)
+}
+
+func (s *AuthService) UpdateDepartment(ctx context.Context, req *iamv1.UpdateDepartmentRequest) (*iamv1.DepartmentInfo, error) {
+	return s.iam.UpdateDepartment(ctx, req)
+}
+
+func (s *AuthService) DeleteDepartment(ctx context.Context, req *iamv1.IDRequest) (*iamv1.EmptyReply, error) {
+	return s.iam.DeleteDepartment(ctx, req)
 }

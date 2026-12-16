@@ -43,6 +43,13 @@ service AuthService {
     };
   }
 
+  rpc UpdateMyProfile (UpdateMyProfileRequest) returns (api.iam.v1.UserInfo) {
+    option (google.api.http) = {
+      put: "/v1/users/me/profile"
+      body: "*"
+    };
+  }
+
   rpc ChangeMyPassword (ChangeMyPasswordRequest) returns (api.iam.v1.EmptyReply) {
     option (google.api.http) = {
       put: "/v1/users/me/password"
@@ -224,6 +231,33 @@ service AuthService {
       get: "/v1/system/operation-logs"
     };
   }
+
+  // === 7. 系统管理 - 部门管理 ===
+  rpc ListDepartments (api.iam.v1.ListDepartmentsRequest) returns (api.iam.v1.DepartmentTreeReply) {
+    option (google.api.http) = {
+      get: "/v1/system/depts"
+    };
+  }
+
+  rpc CreateDepartment (api.iam.v1.CreateDepartmentRequest) returns (api.iam.v1.DepartmentInfo) {
+    option (google.api.http) = {
+      post: "/v1/system/depts"
+      body: "*"
+    };
+  }
+
+  rpc UpdateDepartment (api.iam.v1.UpdateDepartmentRequest) returns (api.iam.v1.DepartmentInfo) {
+    option (google.api.http) = {
+      put: "/v1/system/depts/{id}"
+      body: "*"
+    };
+  }
+
+  rpc DeleteDepartment (api.iam.v1.IDRequest) returns (api.iam.v1.EmptyReply) {
+    option (google.api.http) = {
+      delete: "/v1/system/depts/{id}"
+    };
+  }
 }
 
 message LogoutRequest {}
@@ -237,4 +271,11 @@ message ChangeMyPasswordRequest {
 
 message SwitchMyRoleRequest {
   int64 role_id = 1;
+}
+
+message UpdateMyProfileRequest {
+  string nickname = 1;
+  string avatar = 2;
+  string phone = 3;
+  string email = 4;
 }

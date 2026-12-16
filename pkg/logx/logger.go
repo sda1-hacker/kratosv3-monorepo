@@ -12,7 +12,7 @@ import (
 // Options 日志初始化配置（全部来自 config.yaml，零硬编码）
 type Options struct {
 	ServiceID      string // 实例唯一标识（通常为 主机名 或 服务名+监听端口）
-	ServiceName    string // 微服务名（如 wms.bff / wms.iam）
+	ServiceName    string // 微服务名（如 app.bff / app.iam）
 	ServiceVersion string // 版本号（如 v1.0.0）
 	Level          string // 初始日志级别：debug / info / warn / error
 	Format         string // 输出格式：text（本地开发可读）或 json（生产接 ELK/Loki）

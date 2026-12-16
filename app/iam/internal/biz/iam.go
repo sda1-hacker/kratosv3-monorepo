@@ -26,9 +26,11 @@ const (
 	MenuTypePage   int8 = 2 // 菜单页面
 	MenuTypeButton int8 = 3 // 按钮权限点
 
-	DataScopeAll    = "ALL"    // 全部仓库
-	DataScopeCustom = "CUSTOM" // 指定仓库
-	DataScopeSelf   = "SELF"   // 仅本人单据
+	DataScopeAll          = "ALL"            // 全部数据
+	DataScopeDeptAndChild = "DEPT_AND_CHILD" // 本部门及以下部门数据
+	DataScopeDept         = "DEPT"           // 仅本部门数据
+	DataScopeCustom       = "CUSTOM"         // 指定部门集合
+	DataScopeSelf         = "SELF"           // 仅本人数据
 )
 
 var (
@@ -43,12 +45,14 @@ var (
 	ErrMenuNotFound      = kerrors.NotFound(iamv1.ErrorReason_MENU_NOT_FOUND.String(), "菜单不存在")
 	ErrApiNotFound       = kerrors.NotFound(iamv1.ErrorReason_API_NOT_FOUND.String(), "API 资源不存在")
 	ErrApiAlreadyExists  = kerrors.Conflict(iamv1.ErrorReason_API_ALREADY_EXISTS.String(), "API Operation 已存在")
+	ErrDeptNotFound      = kerrors.NotFound(iamv1.ErrorReason_INVALID_ARGUMENT.String(), "部门不存在")
 	ErrInvalidArgument   = kerrors.BadRequest(iamv1.ErrorReason_INVALID_ARGUMENT.String(), "参数不合法")
 )
 
 // 基础自服务接口：只要登录且 Token 未被吊销，任何角色都能调用自己的个人中心接口
 var selfServiceOperations = map[string]struct{}{
 	bffv1.OperationAuthServiceGetMe:            {},
+	bffv1.OperationAuthServiceUpdateMyProfile:  {},
 	bffv1.OperationAuthServiceLogout:           {},
 	bffv1.OperationAuthServiceChangeMyPassword: {},
 	bffv1.OperationAuthServiceSwitchMyRole:     {},
@@ -69,21 +73,38 @@ type User struct {
 	Status        int8      // 账号状态：1-正常启用，0-已禁用（禁用同时递增 TokenVersion 实现秒踢）
 	TokenVersion  int64     // Token 版本号（登出/禁用/改密/删号时递增，配合 Redis 使所有旧 JWT 立即失效）
 	DefaultRoleID int64     // 当前默认激活的角色 ID（支持多角色用户在前端切换角色视角）
+	DeptID        int64     // 所属部门 ID（0 表示未分配部门）
+	DeptName      string    // 所属部门名称（查询展示字段）
 	Remark        string    // 备注说明
 	RoleIDs       []int64   // 关联的角色 ID 集合（来自 user_roles 关联表）
-	Roles         []string  // 关联的角色编码集合（如 ["super_admin", "warehouse_operator"]）
+	Roles         []string  // 关联的角色编码集合（如 ["super_admin", "operator"]）
 	CreatedAt     time.Time // 创建时间
 }
 
-// Role 角色领域实体（对标 gin-vue-admin SysAuthority，支持父子角色树与 WMS 仓库数据权限）
+// Department 组织/部门树形实体（对应数据库 departments 表）
+type Department struct {
+	ID       int64         // 主键 ID
+	ParentID int64         // 父部门 ID（0 表示顶级组织）
+	Name     string        // 部门名称
+	Code     string        // 部门编码（如 HQ / RD / OPS）
+	Leader   string        // 部门负责人
+	Phone    string        // 联系电话
+	Email    string        // 联系邮箱
+	Sort     int32         // 同级排序权重（升序）
+	Status   int8          // 状态：1-启用，0-禁用
+	Remark   string        // 备注说明
+	Children []*Department // 子部门节点列表（内存中组装）
+}
+
+// Role 角色领域实体（对标 gin-vue-admin SysAuthority，支持父子角色树与通用资源范围数据权限）
 type Role struct {
 	ID            int64   // 主键 ID
 	ParentID      int64   // 父角色 ID（0 表示顶级角色，用于组装树形角色层级）
-	Code          string  // 角色唯一编码（如 super_admin / warehouse_operator，用于代码级超级管理员识别）
+	Code          string  // 角色唯一编码（如 super_admin / operator，用于代码级超级管理员识别）
 	Name          string  // 角色中文名称
 	DefaultRouter string  // 登录后前端默认跳转的首页路由（如 /dashboard 或 /system/user）
-	DataScope     string  // WMS 数据权限范围：ALL-全部仓库 / CUSTOM-指定仓库集合 / SELF-仅本人单据
-	WarehouseIDs  []int64 // 当 DataScope == "CUSTOM" 时，该角色被授权访问的仓库 ID 列表
+	DataScope     string  // 数据权限范围：ALL-全部数据 / CUSTOM-指定范围ID集合 / SELF-仅本人数据
+	ScopeIDs      []int64 // 当 DataScope == "CUSTOM" 时，该角色被授权访问的数据范围 ID 列表（如部门/租户/门店/仓库 ID）
 	Sort          int32   // 同级排序权重（升序排列，值越小越靠前）
 	Status        int8    // 角色状态：1-启用，0-禁用（禁用角色不参与鉴权与菜单合并）
 	Remark        string  // 角色职责描述
@@ -146,16 +167,23 @@ type AuthCheckResult struct {
 	Allowed      bool     // 是否放行请求
 	DenyReason   string   // 拒绝原因码："TOKEN_REVOKED"（被踢/改密/禁用，返回 401）或 "PERMISSION_DENIED"（无接口权限，返回 403）
 	Roles        []string // 当前用户所有启用中的角色编码
-	DataScope    string   // 多角色合并后的 WMS 数据权限范围（ALL > CUSTOM > SELF）
-	WarehouseIDs []int64  // 当 DataScope == "CUSTOM" 时合并去重后的授权仓库 ID 集合
+	DataScope  string   // 多角色合并后的通用数据权限范围（ALL > CUSTOM > SELF）
+	ScopeIDs   []int64  // 当 DataScope == "CUSTOM" 时合并去重后的授权范围 ID 集合
 }
 
 // ListUsersParams 用户分页列表查询参数
 type ListUsersParams struct {
 	Keyword  string // 模糊搜索关键词（同时匹配用户名、昵称、手机号）
 	Status   *int8  // 可选状态过滤：nil 表示不过滤，1-仅启用，0-仅禁用
+	DeptID   *int64 // 可选按部门 ID 筛选（包含该部门及其全部子部门）
 	Page     int    // 页码（从 1 开始，默认 1）
 	PageSize int    // 每页条数（默认 20，最大 200）
+}
+
+// ListDepartmentsParams 部门查询参数
+type ListDepartmentsParams struct {
+	Keyword string // 模糊搜索关键词（匹配部门名称或编码；非空时返回扁平列表）
+	Status  *int8  // 可选状态过滤：nil 表示不过滤，1-启用，0-禁用
 }
 
 // ListRolesParams 角色列表查询参数
@@ -187,6 +215,7 @@ type IamRepo interface {
 	// 用户 CRUD
 	CreateUser(ctx context.Context, u *User, roleIDs []int64) (*User, error)
 	UpdateUser(ctx context.Context, u *User) (*User, error)
+	UpdateUserProfile(ctx context.Context, u *User) (*User, error)
 	SoftDeleteUser(ctx context.Context, id int64) error
 	UpdateUserStatus(ctx context.Context, id int64, status int8) error
 	UpdateUserPassword(ctx context.Context, id int64, passwordHash string) error
@@ -236,6 +265,15 @@ type IamRepo interface {
 	// 操作审计日志
 	CreateOperationLog(ctx context.Context, l *OperationLog) error
 	ListOperationLogs(ctx context.Context, params *ListOperationLogsParams) ([]*OperationLog, int64, error)
+
+	// 部门 / 组织管理
+	FindDepartmentByID(ctx context.Context, id int64) (*Department, error)
+	ListDepartments(ctx context.Context, params *ListDepartmentsParams) ([]*Department, error)
+	CreateDepartment(ctx context.Context, d *Department) (*Department, error)
+	UpdateDepartment(ctx context.Context, d *Department) (*Department, error)
+	DeleteDepartment(ctx context.Context, id int64) error
+	CountDepartmentChildren(ctx context.Context, deptID int64) (int, error)
+	CountDepartmentUsers(ctx context.Context, deptID int64) (int, error)
 }
 
 type IamUseCase struct {
@@ -371,20 +409,61 @@ func (uc *IamUseCase) Logout(ctx context.Context, userID int64) error {
 	return uc.repo.BumpTokenVersion(ctx, userID)
 }
 
-func (uc *IamUseCase) GetProfile(ctx context.Context, userID int64) (*User, []*Menu, []string, []string, error) {
+func (uc *IamUseCase) GetProfile(ctx context.Context, userID int64) (*User, []*Menu, []string, []string, string, error) {
 	u, err := uc.repo.FindUserByID(ctx, userID)
 	if err != nil {
-		return nil, nil, nil, nil, err
+		return nil, nil, nil, nil, "", err
 	}
 	menus, permsCodes, err := uc.GetUserMenuTree(ctx, userID)
 	if err != nil {
-		return nil, nil, nil, nil, err
+		return nil, nil, nil, nil, "", err
 	}
-	ops, err := uc.collectUserOperations(ctx, u.RoleIDs)
+	roles, err := uc.repo.GetUserRoles(ctx, userID)
 	if err != nil {
-		return nil, nil, nil, nil, err
+		return nil, nil, nil, nil, "", err
 	}
-	return u, menus, permsCodes, ops, nil
+	// 仅统计启用中的角色权限，同时解析默认激活角色的首页路由（default_router）
+	activeRoleIDs := make([]int64, 0, len(roles))
+	var defaultRouter string
+	for _, r := range roles {
+		if r.Status != 1 {
+			continue
+		}
+		activeRoleIDs = append(activeRoleIDs, r.ID)
+		if r.ID == u.DefaultRoleID && r.DefaultRouter != "" {
+			defaultRouter = r.DefaultRouter
+		}
+	}
+	if defaultRouter == "" {
+		for _, r := range roles {
+			if r.Status == 1 && r.DefaultRouter != "" {
+				defaultRouter = r.DefaultRouter
+				break
+			}
+		}
+	}
+	if defaultRouter == "" {
+		defaultRouter = "/dashboard"
+	}
+	ops, err := uc.collectUserOperations(ctx, activeRoleIDs)
+	if err != nil {
+		return nil, nil, nil, nil, "", err
+	}
+	return u, menus, permsCodes, ops, defaultRouter, nil
+}
+
+// UpdateProfile 个人自服务资料修改（仅允许修改本人昵称/头像/手机/邮箱，不触碰部门与管理员备注）
+func (uc *IamUseCase) UpdateProfile(ctx context.Context, userID int64, nickname, avatar, phone, email string) (*User, error) {
+	if userID <= 0 {
+		return nil, ErrInvalidArgument
+	}
+	return uc.repo.UpdateUserProfile(ctx, &User{
+		ID:       userID,
+		Nickname: strings.TrimSpace(nickname),
+		Avatar:   strings.TrimSpace(avatar),
+		Phone:    strings.TrimSpace(phone),
+		Email:    strings.TrimSpace(email),
+	})
 }
 
 func (uc *IamUseCase) ChangePassword(ctx context.Context, userID int64, oldPwd, newPwd string) error {
@@ -414,6 +493,13 @@ func (uc *IamUseCase) SwitchRole(ctx context.Context, userID, roleID int64) (*Us
 	if !slices.Contains(u.RoleIDs, roleID) {
 		return nil, kerrors.Forbidden(iamv1.ErrorReason_PERMISSION_DENIED.String(), "您未拥有该角色，无法切换")
 	}
+	role, err := uc.repo.FindRoleByID(ctx, roleID)
+	if err != nil {
+		return nil, err
+	}
+	if role.Status != 1 {
+		return nil, kerrors.Forbidden(iamv1.ErrorReason_PERMISSION_DENIED.String(), "该角色已被禁用，无法切换")
+	}
 	return uc.repo.UpdateUserDefaultRole(ctx, userID, roleID)
 }
 
@@ -441,23 +527,25 @@ func (uc *IamUseCase) CheckAuth(ctx context.Context, userID, tokenVersion int64,
 		roleCodes = append(roleCodes, r.Code)
 		roleIDs = append(roleIDs, r.ID)
 	}
-	dataScope, warehouseIDs := mergeDataScope(roles)
-
-	// 1. 个人自服务接口或超级管理员直接放行
-	if _, ok := selfServiceOperations[operation]; ok {
-		return &AuthCheckResult{Allowed: true, Roles: roleCodes, DataScope: dataScope, WarehouseIDs: warehouseIDs}, nil
-	}
+	// 1. 超级管理员直接放行（拥有全部数据权限）
 	if slices.Contains(roleCodes, SuperAdminRoleCode) {
 		return &AuthCheckResult{Allowed: true, Roles: roleCodes, DataScope: DataScopeAll}, nil
 	}
 
-	// 2. 动态 RBAC：检查角色绑定的 Kratos Operation 列表（Redis 缓存）
+	dataScope, scopeIDs := uc.resolveDataScope(ctx, userID, roles)
+
+	// 2. 个人自服务接口登录即放行
+	if _, ok := selfServiceOperations[operation]; ok {
+		return &AuthCheckResult{Allowed: true, Roles: roleCodes, DataScope: dataScope, ScopeIDs: scopeIDs}, nil
+	}
+
+	// 3. 动态 RBAC：检查角色绑定的 Kratos Operation 列表（Redis 缓存）
 	ops, err := uc.collectUserOperations(ctx, roleIDs)
 	if err != nil {
 		return nil, err
 	}
 	if slices.Contains(ops, operation) {
-		return &AuthCheckResult{Allowed: true, Roles: roleCodes, DataScope: dataScope, WarehouseIDs: warehouseIDs}, nil
+		return &AuthCheckResult{Allowed: true, Roles: roleCodes, DataScope: dataScope, ScopeIDs: scopeIDs}, nil
 	}
 	return &AuthCheckResult{Allowed: false, DenyReason: "PERMISSION_DENIED", Roles: roleCodes}, nil
 }
@@ -484,12 +572,22 @@ func (uc *IamUseCase) CreateUser(ctx context.Context, u *User, rawPassword strin
 	if u.Status != 0 {
 		u.Status = 1
 	}
+	if u.DeptID > 0 {
+		if _, err := uc.repo.FindDepartmentByID(ctx, u.DeptID); err != nil {
+			return nil, err
+		}
+	}
 	return uc.repo.CreateUser(ctx, u, roleIDs)
 }
 
 func (uc *IamUseCase) UpdateUser(ctx context.Context, u *User) (*User, error) {
 	if u.ID <= 0 {
 		return nil, ErrInvalidArgument
+	}
+	if u.DeptID > 0 {
+		if _, err := uc.repo.FindDepartmentByID(ctx, u.DeptID); err != nil {
+			return nil, err
+		}
 	}
 	return uc.repo.UpdateUser(ctx, u)
 }
@@ -566,6 +664,29 @@ func (uc *IamUseCase) AssignUserRoles(ctx context.Context, userID int64, roleIDs
 	if userID <= 0 {
 		return ErrInvalidArgument
 	}
+	// 生产护栏：禁止从最后一名启用中的超级管理员身上移除 super_admin 角色，防止全系统锁死
+	u, err := uc.repo.FindUserByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if slices.Contains(u.Roles, SuperAdminRoleCode) {
+		roles, err := uc.repo.ListRoles(ctx, nil)
+		if err != nil {
+			return err
+		}
+		var superAdminRoleID int64
+		for _, r := range roles {
+			if r.Code == SuperAdminRoleCode {
+				superAdminRoleID = r.ID
+				break
+			}
+		}
+		if superAdminRoleID > 0 && !slices.Contains(roleIDs, superAdminRoleID) {
+			if err := uc.ensureNotLastSuperAdmin(ctx, userID); err != nil {
+				return err
+			}
+		}
+	}
 	return uc.repo.AssignUserRoles(ctx, userID, roleIDs)
 }
 
@@ -605,9 +726,13 @@ func (uc *IamUseCase) UpdateRole(ctx context.Context, r *Role) (*Role, error) {
 	if err != nil {
 		return nil, err
 	}
-	// 生产护栏：内置 super_admin 角色不可禁用
-	if existing.Code == SuperAdminRoleCode && r.Status == 0 {
-		return nil, kerrors.Forbidden(iamv1.ErrorReason_PERMISSION_DENIED.String(), "系统内置超级管理员角色不可禁用")
+	// 生产护栏：内置 super_admin 角色不可禁用，且数据权限锁定为 ALL
+	if existing.Code == SuperAdminRoleCode {
+		if r.Status == 0 {
+			return nil, kerrors.Forbidden(iamv1.ErrorReason_PERMISSION_DENIED.String(), "系统内置超级管理员角色不可禁用")
+		}
+		r.DataScope = DataScopeAll
+		r.ScopeIDs = nil
 	}
 	// 生产护栏：角色树防环校验（不能挂到自身或自己的子孙角色下）
 	if r.ParentID != 0 {
@@ -662,6 +787,13 @@ func (uc *IamUseCase) GetRoleMenuIDs(ctx context.Context, roleID int64) ([]int64
 }
 
 func (uc *IamUseCase) AssignRoleMenus(ctx context.Context, roleID int64, menuIDs []int64) error {
+	existing, err := uc.repo.FindRoleByID(ctx, roleID)
+	if err != nil {
+		return err
+	}
+	if existing.Code == SuperAdminRoleCode {
+		return kerrors.Forbidden(iamv1.ErrorReason_PERMISSION_DENIED.String(), "内置超级管理员默认拥有全部权限，无需单独配置")
+	}
 	return uc.repo.AssignRoleMenus(ctx, roleID, menuIDs)
 }
 
@@ -670,6 +802,13 @@ func (uc *IamUseCase) GetRoleApiIDs(ctx context.Context, roleID int64) ([]int64,
 }
 
 func (uc *IamUseCase) AssignRoleApis(ctx context.Context, roleID int64, apiIDs []int64) error {
+	existing, err := uc.repo.FindRoleByID(ctx, roleID)
+	if err != nil {
+		return err
+	}
+	if existing.Code == SuperAdminRoleCode {
+		return kerrors.Forbidden(iamv1.ErrorReason_PERMISSION_DENIED.String(), "内置超级管理员默认拥有全部权限，无需单独配置")
+	}
 	return uc.repo.AssignRoleApis(ctx, roleID, apiIDs)
 }
 
@@ -936,12 +1075,210 @@ func wouldCreateCycle(targetID, newParentID int64, parentOf map[int64]int64) boo
 	return false
 }
 
+// === 8. 部门 / 组织管理 ===
+
+func (uc *IamUseCase) ListDepartments(ctx context.Context, params *ListDepartmentsParams) ([]*Department, error) {
+	flat, err := uc.repo.ListDepartments(ctx, params)
+	if err != nil {
+		return nil, err
+	}
+	if params != nil && (params.Keyword != "" || params.Status != nil) {
+		return flat, nil
+	}
+	return BuildDepartmentTree(flat), nil
+}
+
+func (uc *IamUseCase) CreateDepartment(ctx context.Context, d *Department) (*Department, error) {
+	d.Name = strings.TrimSpace(d.Name)
+	d.Code = strings.TrimSpace(d.Code)
+	if d.Name == "" {
+		return nil, kerrors.BadRequest(iamv1.ErrorReason_INVALID_ARGUMENT.String(), "部门名称不能为空")
+	}
+	if d.ParentID > 0 {
+		if _, err := uc.repo.FindDepartmentByID(ctx, d.ParentID); err != nil {
+			return nil, err
+		}
+	}
+	if d.Status != 0 {
+		d.Status = 1
+	}
+	return uc.repo.CreateDepartment(ctx, d)
+}
+
+func (uc *IamUseCase) UpdateDepartment(ctx context.Context, d *Department) (*Department, error) {
+	d.Name = strings.TrimSpace(d.Name)
+	d.Code = strings.TrimSpace(d.Code)
+	if d.ID <= 0 || d.Name == "" {
+		return nil, ErrInvalidArgument
+	}
+	if _, err := uc.repo.FindDepartmentByID(ctx, d.ID); err != nil {
+		return nil, err
+	}
+	// 生产护栏：部门树防环校验（不能挂到自身或自己的子孙部门下）
+	if d.ParentID != 0 {
+		allDepts, err := uc.repo.ListDepartments(ctx, nil)
+		if err != nil {
+			return nil, err
+		}
+		parentMap := make(map[int64]int64, len(allDepts))
+		for _, item := range allDepts {
+			parentMap[item.ID] = item.ParentID
+		}
+		if wouldCreateCycle(d.ID, d.ParentID, parentMap) {
+			return nil, kerrors.BadRequest(iamv1.ErrorReason_INVALID_ARGUMENT.String(), "上级部门不能设置为自身或其下级子部门")
+		}
+	}
+	return uc.repo.UpdateDepartment(ctx, d)
+}
+
+func (uc *IamUseCase) DeleteDepartment(ctx context.Context, id int64) error {
+	if id <= 0 {
+		return ErrInvalidArgument
+	}
+	if _, err := uc.repo.FindDepartmentByID(ctx, id); err != nil {
+		return err
+	}
+	childCount, err := uc.repo.CountDepartmentChildren(ctx, id)
+	if err != nil {
+		return err
+	}
+	if childCount > 0 {
+		return kerrors.BadRequest(iamv1.ErrorReason_INVALID_ARGUMENT.String(), "该部门下仍存在子部门，请先删除或迁移子部门")
+	}
+	userCount, err := uc.repo.CountDepartmentUsers(ctx, id)
+	if err != nil {
+		return err
+	}
+	if userCount > 0 {
+		return kerrors.BadRequest(iamv1.ErrorReason_INVALID_ARGUMENT.String(), "该部门下仍有关联用户，请先调整用户所属部门")
+	}
+	return uc.repo.DeleteDepartment(ctx, id)
+}
+
+// resolveDataScope 结合用户的部门归属与部门树，将多角色数据权限统一解析为下游微服务可直接消费的
+// ALL / CUSTOM(scope_ids) / SELF 协议（使下游业务无需直接耦合 departments 表）。
+func (uc *IamUseCase) resolveDataScope(ctx context.Context, userID int64, roles []*Role) (string, []int64) {
+	if len(roles) == 0 {
+		return DataScopeSelf, nil
+	}
+	var (
+		needDept          bool
+		needDeptAndChild  bool
+		hasDeptBasedScope bool
+		scopeSet          = make(map[int64]struct{})
+	)
+	for _, r := range roles {
+		if r.Status != 1 {
+			continue
+		}
+		if r.Code == SuperAdminRoleCode || r.DataScope == DataScopeAll {
+			return DataScopeAll, nil
+		}
+		switch r.DataScope {
+		case DataScopeCustom:
+			hasDeptBasedScope = true
+			for _, sid := range r.ScopeIDs {
+				if sid > 0 {
+					scopeSet[sid] = struct{}{}
+				}
+			}
+		case DataScopeDeptAndChild:
+			hasDeptBasedScope = true
+			needDeptAndChild = true
+		case DataScopeDept:
+			hasDeptBasedScope = true
+			needDept = true
+		}
+	}
+
+	if !hasDeptBasedScope {
+		return DataScopeSelf, nil
+	}
+
+	if needDept || needDeptAndChild {
+		if u, err := uc.repo.FindUserByID(ctx, userID); err == nil && u != nil && u.DeptID > 0 {
+			scopeSet[u.DeptID] = struct{}{}
+			if needDeptAndChild {
+				if allDepts, derr := uc.repo.ListDepartments(ctx, nil); derr == nil {
+					for _, cid := range collectDeptDescendants(u.DeptID, allDepts) {
+						scopeSet[cid] = struct{}{}
+					}
+				}
+			}
+		}
+	}
+
+	if len(scopeSet) == 0 {
+		return DataScopeSelf, nil
+	}
+	ids := make([]int64, 0, len(scopeSet))
+	for sid := range scopeSet {
+		ids = append(ids, sid)
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	return DataScopeCustom, ids
+}
+
+// BuildDepartmentTree 将扁平部门列表组装为父子树形结构
+func BuildDepartmentTree(flat []*Department) []*Department {
+	nodeMap := make(map[int64]*Department, len(flat))
+	clones := make([]*Department, 0, len(flat))
+	for _, d := range flat {
+		cp := *d
+		cp.Children = nil
+		nodeMap[cp.ID] = &cp
+		clones = append(clones, &cp)
+	}
+	sort.Slice(clones, func(i, j int) bool {
+		if clones[i].Sort != clones[j].Sort {
+			return clones[i].Sort < clones[j].Sort
+		}
+		return clones[i].ID < clones[j].ID
+	})
+
+	var roots []*Department
+	for _, node := range clones {
+		if parent, ok := nodeMap[node.ParentID]; ok && node.ParentID != 0 && node.ParentID != node.ID {
+			parent.Children = append(parent.Children, node)
+		} else {
+			roots = append(roots, node)
+		}
+	}
+	return roots
+}
+
+// collectDeptDescendants 从部门列表中收集 rootDeptID 自身及其全部子孙部门 ID
+func collectDeptDescendants(rootDeptID int64, all []*Department) []int64 {
+	childrenOf := make(map[int64][]int64, len(all))
+	for _, d := range all {
+		if d.ParentID > 0 && d.ParentID != d.ID {
+			childrenOf[d.ParentID] = append(childrenOf[d.ParentID], d.ID)
+		}
+	}
+	visited := map[int64]struct{}{rootDeptID: {}}
+	queue := []int64{rootDeptID}
+	res := []int64{rootDeptID}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		for _, childID := range childrenOf[cur] {
+			if _, ok := visited[childID]; ok {
+				continue
+			}
+			visited[childID] = struct{}{}
+			res = append(res, childID)
+			queue = append(queue, childID)
+		}
+	}
+	return res
+}
+
 // mergeDataScope 合并用户多角色的数据权限（取并集：ALL > CUSTOM > SELF）
 func mergeDataScope(roles []*Role) (string, []int64) {
 	if len(roles) == 0 {
 		return DataScopeSelf, nil
 	}
-	whSet := make(map[int64]struct{})
+	scopeSet := make(map[int64]struct{})
 	hasCustom := false
 	for _, r := range roles {
 		if r.Status != 1 {
@@ -952,15 +1289,15 @@ func mergeDataScope(roles []*Role) (string, []int64) {
 		}
 		if r.DataScope == DataScopeCustom {
 			hasCustom = true
-			for _, wid := range r.WarehouseIDs {
-				whSet[wid] = struct{}{}
+			for _, sid := range r.ScopeIDs {
+				scopeSet[sid] = struct{}{}
 			}
 		}
 	}
 	if hasCustom {
-		ids := make([]int64, 0, len(whSet))
-		for wid := range whSet {
-			ids = append(ids, wid)
+		ids := make([]int64, 0, len(scopeSet))
+		for sid := range scopeSet {
+			ids = append(ids, sid)
 		}
 		sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 		return DataScopeCustom, ids

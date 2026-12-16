@@ -159,6 +159,20 @@ func (_c *UserCreate) SetNillableDefaultRoleID(v *int64) *UserCreate {
 	return _c
 }
 
+// SetDeptID sets the "dept_id" field.
+func (_c *UserCreate) SetDeptID(v int64) *UserCreate {
+	_c.mutation.SetDeptID(v)
+	return _c
+}
+
+// SetNillableDeptID sets the "dept_id" field if the given value is not nil.
+func (_c *UserCreate) SetNillableDeptID(v *int64) *UserCreate {
+	if v != nil {
+		_c.SetDeptID(*v)
+	}
+	return _c
+}
+
 // SetRemark sets the "remark" field.
 func (_c *UserCreate) SetRemark(v string) *UserCreate {
 	_c.mutation.SetRemark(v)
@@ -279,6 +293,10 @@ func (_c *UserCreate) defaults() {
 		v := user.DefaultDefaultRoleID
 		_c.mutation.SetDefaultRoleID(v)
 	}
+	if _, ok := _c.mutation.DeptID(); !ok {
+		v := user.DefaultDeptID
+		_c.mutation.SetDeptID(v)
+	}
 	if _, ok := _c.mutation.Remark(); !ok {
 		v := user.DefaultRemark
 		_c.mutation.SetRemark(v)
@@ -349,6 +367,9 @@ func (_c *UserCreate) check() error {
 	}
 	if _, ok := _c.mutation.DefaultRoleID(); !ok {
 		return &ValidationError{Name: "default_role_id", err: errors.New(`ent: missing required field "User.default_role_id"`)}
+	}
+	if _, ok := _c.mutation.DeptID(); !ok {
+		return &ValidationError{Name: "dept_id", err: errors.New(`ent: missing required field "User.dept_id"`)}
 	}
 	if _, ok := _c.mutation.Remark(); !ok {
 		return &ValidationError{Name: "remark", err: errors.New(`ent: missing required field "User.remark"`)}
@@ -433,6 +454,10 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.DefaultRoleID(); ok {
 		_spec.SetField(user.FieldDefaultRoleID, field.TypeInt64, value)
 		_node.DefaultRoleID = value
+	}
+	if value, ok := _c.mutation.DeptID(); ok {
+		_spec.SetField(user.FieldDeptID, field.TypeInt64, value)
+		_node.DeptID = value
 	}
 	if value, ok := _c.mutation.Remark(); ok {
 		_spec.SetField(user.FieldRemark, field.TypeString, value)

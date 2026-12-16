@@ -1,5 +1,5 @@
 # 从 view 目录或通过根 Makefile 构建：
-#   docker build -f view/Dockerfile -t wms-view:v1.0.0 ./view
+#   docker build -f view/Dockerfile -t kratos-view:v1.0.0 ./view
 FROM node:24-alpine AS builder
 
 WORKDIR /app

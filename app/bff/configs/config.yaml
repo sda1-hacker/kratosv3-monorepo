@@ -1,3 +1,7 @@
+app:
+  name: ${APP_NAME:app.bff}
+  version: ${APP_VERSION:v1.0.0}
+
 server:
   http:
     addr: 0.0.0.0:8000
@@ -36,7 +40,7 @@ registry:
   nacos:
     addr: ${NACOS_ADDR:127.0.0.1}
     port: 8848
-    namespace_id: "kratos"
+    namespace_id: "${NACOS_NAMESPACE:}"
     group: "DEFAULT_GROUP"
     dynamic_data_id: "bff-dynamic.yaml"
     timeout_ms: 5000
@@ -46,17 +50,17 @@ registry:
 
 clients:
   iam:
-    service_name: "wms.iam"
+    service_name: "app.iam"
     timeout: 2s
   todo:
-    service_name: "wms.todo"
+    service_name: "app.todo"
     timeout: 2s
 
 auth:
-  jwt_secret: ${JWT_SECRET:wms-dev-jwt-secret-change-in-prod}
+  jwt_secret: ${JWT_SECRET:kratos-dev-jwt-secret-change-in-prod}
 
 observability:
-  enabled: true
+  enabled: false
   otlp_endpoint: ${OTLP_ENDPOINT:127.0.0.1:4317}
   sample_ratio: 1.0
 

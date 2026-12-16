@@ -22,7 +22,7 @@ import (
 // Injectors from wire.go:
 
 // wireApp init kratos application bundle with real readiness probe.
-func wireApp(confServer *conf.Server, confData *conf.Data, registry *conf.Registry, auth *conf.Auth, logger *slog.Logger) (*appBundle, func(), error) {
+func wireApp(app *conf.App, confServer *conf.Server, confData *conf.Data, registry *conf.Registry, auth *conf.Auth, logger *slog.Logger) (*appBundle, func(), error) {
 	dataData, cleanup, err := data.NewData(confData, logger)
 	if err != nil {
 		return nil, nil, err
@@ -30,7 +30,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, registry *conf.Regist
 	iamRepo := data.NewIamRepo(dataData, logger)
 	iamUseCase := biz.NewIamUseCase(iamRepo, auth, logger)
 	iamService := service.NewIamService(iamUseCase)
-	grpcServer := server.NewGRPCServer(confServer, iamService, logger)
+	grpcServer := server.NewGRPCServer(app, confServer, iamService, logger)
 	registrar, cleanup2, err := server.NewRegistrar(registry, logger)
 	if err != nil {
 		cleanup()

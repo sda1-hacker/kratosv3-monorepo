@@ -18,6 +18,6 @@ import (
 )
 
 // wireApp init kratos application bundle with real readiness probe.
-func wireApp(*conf.Server, *conf.Data, *conf.Registry, *conf.Auth, *slog.Logger) (*appBundle, func(), error) {
+func wireApp(*conf.App, *conf.Server, *conf.Data, *conf.Registry, *conf.Auth, *slog.Logger) (*appBundle, func(), error) {
 	panic(wire.Build(server.ProviderSet, data.ProviderSet, biz.ProviderSet, service.ProviderSet, newAppBundle))
 }

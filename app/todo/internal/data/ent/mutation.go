@@ -30,23 +30,23 @@ const (
 // TodoMutation represents an operation that mutates the Todo nodes in the graph.
 type TodoMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *int64
-	created_at      *time.Time
-	updated_at      *time.Time
-	title           *string
-	description     *string
-	_done           *bool
-	warehouse_id    *int64
-	addwarehouse_id *int64
-	created_by      *int64
-	addcreated_by   *int64
-	deleted_at      *time.Time
-	clearedFields   map[string]struct{}
-	done            bool
-	oldValue        func(context.Context) (*Todo, error)
-	predicates      []predicate.Todo
+	op            Op
+	typ           string
+	id            *int64
+	created_at    *time.Time
+	updated_at    *time.Time
+	title         *string
+	description   *string
+	_done         *bool
+	scope_id      *int64
+	addscope_id   *int64
+	created_by    *int64
+	addcreated_by *int64
+	deleted_at    *time.Time
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*Todo, error)
+	predicates    []predicate.Todo
 }
 
 var _ ent.Mutation = (*TodoMutation)(nil)
@@ -333,60 +333,60 @@ func (m *TodoMutation) ResetDone() {
 	m._done = nil
 }
 
-// SetWarehouseID sets the "warehouse_id" field.
-func (m *TodoMutation) SetWarehouseID(i int64) {
-	m.warehouse_id = &i
-	m.addwarehouse_id = nil
+// SetScopeID sets the "scope_id" field.
+func (m *TodoMutation) SetScopeID(i int64) {
+	m.scope_id = &i
+	m.addscope_id = nil
 }
 
-// WarehouseID returns the value of the "warehouse_id" field in the mutation.
-func (m *TodoMutation) WarehouseID() (r int64, exists bool) {
-	v := m.warehouse_id
+// ScopeID returns the value of the "scope_id" field in the mutation.
+func (m *TodoMutation) ScopeID() (r int64, exists bool) {
+	v := m.scope_id
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldWarehouseID returns the old "warehouse_id" field's value of the Todo entity.
+// OldScopeID returns the old "scope_id" field's value of the Todo entity.
 // If the Todo object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TodoMutation) OldWarehouseID(ctx context.Context) (v int64, err error) {
+func (m *TodoMutation) OldScopeID(ctx context.Context) (v int64, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldWarehouseID is only allowed on UpdateOne operations")
+		return v, errors.New("OldScopeID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldWarehouseID requires an ID field in the mutation")
+		return v, errors.New("OldScopeID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldWarehouseID: %w", err)
+		return v, fmt.Errorf("querying old value for OldScopeID: %w", err)
 	}
-	return oldValue.WarehouseID, nil
+	return oldValue.ScopeID, nil
 }
 
-// AddWarehouseID adds i to the "warehouse_id" field.
-func (m *TodoMutation) AddWarehouseID(i int64) {
-	if m.addwarehouse_id != nil {
-		*m.addwarehouse_id += i
+// AddScopeID adds i to the "scope_id" field.
+func (m *TodoMutation) AddScopeID(i int64) {
+	if m.addscope_id != nil {
+		*m.addscope_id += i
 	} else {
-		m.addwarehouse_id = &i
+		m.addscope_id = &i
 	}
 }
 
-// AddedWarehouseID returns the value that was added to the "warehouse_id" field in this mutation.
-func (m *TodoMutation) AddedWarehouseID() (r int64, exists bool) {
-	v := m.addwarehouse_id
+// AddedScopeID returns the value that was added to the "scope_id" field in this mutation.
+func (m *TodoMutation) AddedScopeID() (r int64, exists bool) {
+	v := m.addscope_id
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ResetWarehouseID resets all changes to the "warehouse_id" field.
-func (m *TodoMutation) ResetWarehouseID() {
-	m.warehouse_id = nil
-	m.addwarehouse_id = nil
+// ResetScopeID resets all changes to the "scope_id" field.
+func (m *TodoMutation) ResetScopeID() {
+	m.scope_id = nil
+	m.addscope_id = nil
 }
 
 // SetCreatedBy sets the "created_by" field.
@@ -544,8 +544,8 @@ func (m *TodoMutation) Fields() []string {
 	if m._done != nil {
 		fields = append(fields, todo.FieldDone)
 	}
-	if m.warehouse_id != nil {
-		fields = append(fields, todo.FieldWarehouseID)
+	if m.scope_id != nil {
+		fields = append(fields, todo.FieldScopeID)
 	}
 	if m.created_by != nil {
 		fields = append(fields, todo.FieldCreatedBy)
@@ -571,8 +571,8 @@ func (m *TodoMutation) Field(name string) (ent.Value, bool) {
 		return m.Description()
 	case todo.FieldDone:
 		return m.Done()
-	case todo.FieldWarehouseID:
-		return m.WarehouseID()
+	case todo.FieldScopeID:
+		return m.ScopeID()
 	case todo.FieldCreatedBy:
 		return m.CreatedBy()
 	case todo.FieldDeletedAt:
@@ -596,8 +596,8 @@ func (m *TodoMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldDescription(ctx)
 	case todo.FieldDone:
 		return m.OldDone(ctx)
-	case todo.FieldWarehouseID:
-		return m.OldWarehouseID(ctx)
+	case todo.FieldScopeID:
+		return m.OldScopeID(ctx)
 	case todo.FieldCreatedBy:
 		return m.OldCreatedBy(ctx)
 	case todo.FieldDeletedAt:
@@ -646,12 +646,12 @@ func (m *TodoMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetDone(v)
 		return nil
-	case todo.FieldWarehouseID:
+	case todo.FieldScopeID:
 		v, ok := value.(int64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetWarehouseID(v)
+		m.SetScopeID(v)
 		return nil
 	case todo.FieldCreatedBy:
 		v, ok := value.(int64)
@@ -675,8 +675,8 @@ func (m *TodoMutation) SetField(name string, value ent.Value) error {
 // this mutation.
 func (m *TodoMutation) AddedFields() []string {
 	var fields []string
-	if m.addwarehouse_id != nil {
-		fields = append(fields, todo.FieldWarehouseID)
+	if m.addscope_id != nil {
+		fields = append(fields, todo.FieldScopeID)
 	}
 	if m.addcreated_by != nil {
 		fields = append(fields, todo.FieldCreatedBy)
@@ -689,8 +689,8 @@ func (m *TodoMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *TodoMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
-	case todo.FieldWarehouseID:
-		return m.AddedWarehouseID()
+	case todo.FieldScopeID:
+		return m.AddedScopeID()
 	case todo.FieldCreatedBy:
 		return m.AddedCreatedBy()
 	}
@@ -702,12 +702,12 @@ func (m *TodoMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *TodoMutation) AddField(name string, value ent.Value) error {
 	switch name {
-	case todo.FieldWarehouseID:
+	case todo.FieldScopeID:
 		v, ok := value.(int64)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.AddWarehouseID(v)
+		m.AddScopeID(v)
 		return nil
 	case todo.FieldCreatedBy:
 		v, ok := value.(int64)
@@ -767,8 +767,8 @@ func (m *TodoMutation) ResetField(name string) error {
 	case todo.FieldDone:
 		m.ResetDone()
 		return nil
-	case todo.FieldWarehouseID:
-		m.ResetWarehouseID()
+	case todo.FieldScopeID:
+		m.ResetScopeID()
 		return nil
 	case todo.FieldCreatedBy:
 		m.ResetCreatedBy()

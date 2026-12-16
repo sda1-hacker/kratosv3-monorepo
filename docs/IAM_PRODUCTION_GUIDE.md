@@ -1,6 +1,6 @@
 # Kratos v3 生产级微服务 IAM + BFF 框架架构与源码指南
 
-> 本文档对应当前仓库 `kratosv3-monorepo`，是一套对标 **gin-vue-admin（GVA）** 权限与菜单模型、基于 **Kratos v3 + Ent + Redis + Nacos + OpenTelemetry + Prometheus** 构建的微服务脚手架，面向 WMS（仓储管理系统）等企业级中后台业务。
+> 本文档对应当前仓库 `kratosv3-monorepo`，是一套对标 **gin-vue-admin（GVA）** 权限与菜单模型、基于 **Kratos v3 + Ent + Redis + Nacos + OpenTelemetry + Prometheus** 构建的通用生产级微服务脚手架，适用于 SaaS、ERP、CRM、电商后台、OA、WMS 等各类企业级中后台系统。
 
 ---
 
@@ -8,7 +8,7 @@
 
 ```mermaid
 flowchart LR
-    FE["Vue3 / React 前端管理后台"] -->|HTTP/JSON + JWT| BFF["app/bff (wms.bff :8000)"]
+    FE["Vue3 / React 前端管理后台"] -->|HTTP/JSON + JWT| BFF["app/bff (app.bff :8000)"]
 
     subgraph BFF_MW["BFF 网关洋葱中间件链"]
         direction TB
@@ -22,7 +22,7 @@ flowchart LR
         M1 --> M2 --> M3 --> M4 --> M5 --> M6 --> M7
     end
 
-    BFF -->|gRPC + P2C 负载均衡 + 熔断| IAM["app/iam (wms.iam :9000)"]
+    BFF -->|gRPC + P2C 负载均衡 + 熔断| IAM["app/iam (app.iam :9000)"]
     BFF -.->|可选 Redis 集群限流| REDIS[("Redis 7")]
     BFF -.->|服务发现 & 动态配置热更新| NACOS["Nacos (:8848 / :9848)"]
     IAM -.->|服务注册 & 心跳| NACOS
@@ -40,8 +40,8 @@ flowchart LR
 
 | 模块 | 定位 | 关键职责 |
 | :--- | :--- | :--- |
-| **`app/bff`** | 统一 HTTP API 网关 / BFF 聚合层 | 对外提供 RESTful API、CORS、`X-Trace-Id` 回传、脱敏访问日志、**双模式（单机内存 + Redis Lua 集群）两段式动态路由限流**、防代理头 IP 伪造、Nacos 业务热开关、JWT 验签、远程 `iam.CheckAuth`、跨服务身份与仓库数据权限透传、写操作异步审计日志、`/healthz` & `/readyz` 探针。 |
-| **`app/iam`** | 身份认证与权限中心（纯 gRPC） | 账号生命周期管理（软删除自动释放用户名唯一索引）、bcrypt 密码安全、**Redis 防分布式爆破账号锁定**、JWT 签发/刷新、**动态 RBAC（角色树 + 菜单树 + 按钮权限码 + API 资源）**、**生产防误操作护栏**（防自删自禁、超管保护、树形防环、删除前引用校验）、Redis 秒踢与权限缓存、WMS 数据权限合并、审计日志落库、`/healthz` & `/readyz` 真实依赖探针。无状态纯运行态，不在启动期执行 DDL/Seed。 |
+| **`app/bff`** | 统一 HTTP API 网关 / BFF 聚合层 | 对外提供 RESTful API、CORS、`X-Trace-Id` 回传、脱敏访问日志、**双模式（单机内存 + Redis Lua 集群）两段式动态路由限流**、防代理头 IP 伪造、Nacos 业务热开关、JWT 验签、远程 `iam.CheckAuth`、跨服务身份与通用数据权限透传、写操作异步审计日志、`/healthz` & `/readyz` 探针。 |
+| **`app/iam`** | 身份认证与权限中心（纯 gRPC） | 账号生命周期管理（软删除自动释放用户名唯一索引）、bcrypt 密码安全、**Redis 防分布式爆破账号锁定**、JWT 签发/刷新、**动态 RBAC（角色树 + 菜单树 + 按钮权限码 + API 资源）**、**生产防误操作护栏**（防自删自禁、超管保护、树形防环、删除前引用校验）、Redis 秒踢与权限缓存、通用数据权限合并、审计日志落库、`/healthz` & `/readyz` 真实依赖探针。无状态纯运行态，不在启动期执行 DDL/Seed。 |
 | **`pkg/`** | Monorepo 共享底座 | 统一封装日志（`logx`）、可观测性（`otelx`）、Nacos 注册发现与 gRPC 拨号（`registry`）、Nacos 动态配置热更新容器（`configx`）、跨服务身份/数据权限透传（`auth`）、CORS / 脱敏访问日志 / `X-Trace-Id` / 双模式动态限流（`middleware`）。 |
 
 ---
@@ -66,7 +66,7 @@ flowchart LR
 - `server.cors`：跨域白名单、允许方法与请求头
 - `data.redis`：可选 Redis 配置（`enabled: true` 时启用集群级分布式限流；关闭或 Redis 断连时自动降级为单机内存令牌桶，绝不阻塞启动）
 - `registry.nacos`：含 `dynamic_data_id`（默认 `bff-dynamic.yaml`）
-- `clients.iam`：`service_name`（默认 `wms.iam`）与 gRPC 调用 `timeout`
+- `clients.iam`：`service_name`（默认 `app.iam`）与 gRPC 调用 `timeout`
 - `auth`、`observability`、`log`：与 IAM 同构
 
 ### 2.2 Nacos 动态热更新配置（零重启即时生效）
@@ -78,13 +78,13 @@ flowchart LR
 ```yaml
 dynamic:
   maintenance_mode: false
-  maintenance_message: "WMS 系统例行升级维护中，请 5 分钟后再试"
+  maintenance_message: "系统例行升级维护中，请 5 分钟后再试"
   allow_register: true
   log_level: "info"         # 运行期无锁热切 debug / info / warn / error
   rate_limit:
     enabled: true
     default_mode: "local"   # 全局默认模式："local"（单机防 OOM）或 "redis"（Redis+Lua 分布式集群）
-    key_prefix: "wms:rl"
+    key_prefix: "app:rl"
     rules:
       # 1. 登录接口：按客户端 IP 隔离 + Redis 集群统一计数
       - operation: "/api.bff.v1.AuthService/Login"
@@ -125,7 +125,7 @@ dynamic:
 | Ent Schema | 对标 GVA 表 | 核心设计亮点 |
 | :--- | :--- | :--- |
 | **`user.go`** | `SysUser` | 软删除（`deleted_at`，删除时自动归档用户名 `name__del_<ts>` 释放唯一索引）、个人资料、`default_role_id`（多角色切换）、`token_version`（登出/禁用/改密/删号递增秒踢）。 |
-| **`role.go`** | `SysAuthority` | 角色树（`parent_id`）、默认首页（`default_router`）、**WMS 仓库数据权限**（`data_scope`: `ALL`/`CUSTOM`/`SELF` + `warehouse_ids` JSON 数组），关联 `users` / `menus` / `apis`。 |
+| **`role.go`** | `SysAuthority` | 角色树（`parent_id`）、默认首页（`default_router`）、**通用数据权限范围**（`data_scope`: `ALL`/`CUSTOM`/`SELF` + `scope_ids` JSON 数组），关联 `users` / `menus` / `apis`。 |
 | **`menu.go`** | `SysBaseMenu` + `MenuBtn` | 三合一树形结构（`1-目录 / 2-菜单页面 / 3-按钮`），前端 Vue Router 路由字段与按钮权限码（`perms_code`）统一管理。 |
 | **`api.go`** | `SysApi` | 以 **Kratos Operation**（如 `/api.bff.v1.AuthService/DeleteUser`）为唯一鉴权键，附带 `group`/`method`/`path`/`description` 供前端分组勾选。 |
 | **`operation_log.go`** | `SysOperationRecord` | 记录写操作人、接口、客户端 IP、状态码、耗时、错误摘要与 **`trace_id`**（直达 Jaeger）。 |
@@ -141,14 +141,14 @@ dynamic:
 | Redis Key | 存储内容 | 主动淘汰时机 |
 | :--- | :--- | :--- |
 | `iam:user:ver:{uid}` | 当前 `token_version`（禁用/软删返回 `-1` 触发秒踢） | 登出、禁用用户、软删用户、改密/重置密码 |
-| `iam:user:roles:{uid}` | 用户关联角色 JSON（含 `status`/`data_scope`/`warehouse_ids`） | 分配用户角色、编辑/删除角色（同步清理该角色所有关联用户） |
+| `iam:user:roles:{uid}` | 用户关联角色 JSON（含 `status`/`data_scope`/`scope_ids`） | 分配用户角色、编辑/删除角色（同步清理该角色所有关联用户） |
 | `iam:role:ops:{roleID}` | 角色授权的后端 `Operation` 集合（空权限写入 `__EMPTY__` 防缓存穿透） | 给角色重新分配 API、删除角色、删除 API |
 | `iam:login:fail:{user}` / `iam:login:lock:{user}` | 连续失败计数 / 账号锁定标记 | 登录成功、管理员重置密码、TTL 自然到期 |
 
-### 3.3 WMS 多角色数据权限合并与跨服务透传
-1. `mergeDataScope` 按 **`ALL > CUSTOM（多角色仓库 ID 并集去重）> SELF`** 合并权限；
-2. BFF 在 `CheckAuth` 通过后，通过 `pkg/auth.WithOperator` 写入 `x-md-global-user-id`、`x-md-global-username`、`x-md-global-roles`、`x-md-global-data-scope`、`x-md-global-warehouse-ids`；
-3. 任意下游微服务（如未来的库存、入库、出库服务）只需一行 `op, ok := auth.OperatorFromContext(ctx)`，即可直接获取当前操作员身份与仓库隔离范围。
+### 3.3 多角色通用数据权限合并与跨服务透传
+1. `mergeDataScope` 按 **`ALL > CUSTOM（多角色 scope_ids 并集去重）> SELF`** 合并权限；
+2. BFF 在 `CheckAuth` 通过后，通过 `pkg/auth.WithOperator` 写入 `x-md-global-user-id`、`x-md-global-username`、`x-md-global-roles`、`x-md-global-data-scope`、`x-md-global-scope-ids`；
+3. 任意下游业务微服务（如订单、商品、库存、审批等）只需一行 `op, ok := auth.OperatorFromContext(ctx)`，即可直接获取当前操作员身份与数据范围（可按业务映射为部门 ID、租户 ID、门店 ID 或仓库 ID）。
 
 ---
 
@@ -160,7 +160,7 @@ dynamic:
 3. **Prometheus Metrics + 脱敏访问日志（`AccessLogMiddleware`）**：统计 QPS/状态码/延迟直方图，记录不含请求体密码的结构化访问日志（自动携带 `trace_id`，受 Nacos `log_level` 实时控制）。
 4. **全站 BBR + 鉴权前动态限流（`PreAuthMiddleware`）**：按 `trust_proxy` 安全提取客户端 IP，执行 Nacos 中所有 `global`/`ip` 规则（支持单机内存防 OOM 与 Redis+Lua 集群双模式）。
 5. **Nacos 动态开关（`dynamicSwitchMiddleware`）**：检查维护模式（503）与注册开关（403）。
-6. **白名单分流 → JWT 验签 → 远程 `iam.CheckAuth` → Metadata 透传**：走 Nacos 服务发现 + P2C 负载均衡 + 客户端熔断调用 IAM，放行后注入 `Operator`（含仓库数据权限）。
+6. **白名单分流 → JWT 验签 → 远程 `iam.CheckAuth` → Metadata 透传**：走 Nacos 服务发现 + P2C 负载均衡 + 客户端熔断调用 IAM，放行后注入 `Operator`（含通用数据权限）。
 7. **鉴权后动态限流（`PostAuthMiddleware`）**：执行 Nacos 中所有 `scope: "user"` 规则，按 `user_id` 隔离配额。
 8. **写操作异步审计日志（`auditLogMiddleware`）**：对 `POST`/`PUT`/`PATCH`/`DELETE` 通过容量 128 的有界信号量 + 独立 2s 超时上下文异步上报 `iam.CreateOperationLog`（含耗时、状态码、错误摘要与 `trace_id`），绝不阻塞主业务。
 9. **BFF Service → IAM gRPC（带 `AccessLogMiddleware` + `mdmw.Server()`）→ IAM Biz（含安全护栏）→ IAM Data（Ent + Redis）**。
@@ -171,8 +171,8 @@ dynamic:
 
 | 服务 | 存活探针（Liveness） | 就绪探针（Readiness，真实依赖探测） | 指标端点 |
 | :--- | :--- | :--- | :--- |
-| **`wms.bff` (:8000)** | `GET /healthz`（确认进程存活） | `GET /readyz`（实时检查 Nacos 中 `wms.iam` 存在健康实例 + 若启用 Redis 则 Ping Redis，异常返回 `503`） | `GET /metrics` |
-| **`wms.iam` (:9100)** | `GET /healthz`（确认进程存活） | `GET /readyz`（实时 Ping MySQL + Redis，任一断连返回 `503`；运维端口独立监听不注册到 Nacos 且退出时优雅关闭） | `GET /metrics` |
+| **`app.bff` (:8000)** | `GET /healthz`（确认进程存活） | `GET /readyz`（实时检查 Nacos 中 `app.iam` 存在健康实例 + 若启用 Redis 则 Ping Redis，异常返回 `503`） | `GET /metrics` |
+| **`app.iam` (:9100)** | `GET /healthz`（确认进程存活） | `GET /readyz`（实时 Ping MySQL + Redis，任一断连返回 `503`；运维端口独立监听不注册到 Nacos 且退出时优雅关闭） | `GET /metrics` |
 
 ---
 
@@ -183,7 +183,7 @@ dynamic:
    - `pkg/otelx/otel.go`：OpenTelemetry Tracing + Prometheus Metrics 统一初始化
    - `pkg/registry/nacos.go` & `pkg/registry/grpc.go`：Nacos 注册/发现、全局 P2C 负载均衡、标准 gRPC 拨号（熔断 + 超时 + 元数据透传）
    - `pkg/configx/nacos.go`：官方 Kratos Nacos Config 接入 + 泛型 `DynamicHolder[T]`（带 `onChange` 回调）
-   - `pkg/auth/jwt.go` & `pkg/auth/operator.go`：JWT 双 Token 与跨服务 `Operator`（含仓库数据权限）透传
+   - `pkg/auth/jwt.go` & `pkg/auth/operator.go`：JWT 双 Token 与跨服务 `Operator`（含通用数据权限）透传
    - `pkg/middleware/cors.go`、`logging.go`、`ratelimit.go`：CORS、脱敏访问日志、`X-Trace-Id` 响应头、双模式动态路由限流器
 2. **契约定义 `api/`**
    - `api/iam/v1/iam.proto` & `api/iam/v1/error_reason.proto`：IAM 全量 7 组 gRPC 契约与错误码
@@ -205,12 +205,12 @@ dynamic:
 ## 7. 本地启动、联调与常用命令
 
 ### 7.1 初始化数据库与启动依赖中间件（MySQL SQL + Nacos + Redis + Jaeger + Prometheus）
-1. 先在 MySQL 中创建数据库 `kratos_wms`，并执行版本化幂等 SQL（仅需执行一次，重复执行也完全安全）：
+1. 先在 MySQL 中创建数据库 `kratos_base`，并执行版本化幂等 SQL（仅需执行一次，重复执行也完全安全）：
 
 ```bash
-mysql -u root -p123456 -e "CREATE DATABASE IF NOT EXISTS kratos_wms DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-mysql -u root -p123456 kratos_wms < deploy/sql/001_iam_schema.sql
-mysql -u root -p123456 kratos_wms < deploy/sql/002_iam_seed.sql
+mysql -u root -p123456 -e "CREATE DATABASE IF NOT EXISTS kratos_base DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql -u root -p123456 kratos_base < deploy/sql/001_iam_schema.sql
+mysql -u root -p123456 kratos_base < deploy/sql/002_iam_seed.sql
 ```
 
 > **为什么用静态 SQL 而不是服务启动自动建表/Seed？**
@@ -293,7 +293,7 @@ wire ./app/iam/cmd/iam ./app/bff/cmd/bff
 - **视觉体系（Kami · 紙 × Arco Design Vue）**：`view/src/styles/kami-tokens.css` 与 `arco-kami.css` 将 Arco 主色统一覆写为墨蓝 `#1B365D`，底色采用羊皮纸 `#f5f4ed` 与象牙白 `#faf9f5`，表格采用极细水平线与充足行高、零竖向网格噪点。
 - **单飞无感 Token 刷新与链路报错透出**：`view/src/utils/request.ts` 在遇到 401（且非 `TOKEN_REVOKED` 秒踢）时自动通过队列单飞调用 `POST /v1/auth/refresh` 换新并重试原请求；遇到 4xx/5xx 自动读取后端 `X-Trace-Id` 响应头并附在错误提示中。
 - **GVA 风格动态路由与按钮指令**：`view/src/router/dynamic.ts` 基于 Vite `import.meta.glob` 自动将 `GET /v1/users/me` 返回的菜单树挂载为懒加载子路由；`v-permission` 指令依据 `permsCodes` 自动裁剪无权限按钮。
-- **全量页面闭环**：登录/注册、工作台、个人中心（角色切换/改密）、用户管理、角色管理（含父子角色树、WMS 仓库数据权限、菜单树 + 分组 API 权限双标签抽屉）、动态菜单管理、API 资源管理、操作审计日志（支持 TraceID 复制与一键跳转 Jaeger）。
+- **全量页面闭环**：登录/注册、工作台、个人中心（角色切换/改密）、用户管理、角色管理（含父子角色树、通用数据权限范围、菜单树 + 分组 API 权限双标签抽屉）、动态菜单管理、API 资源管理、操作审计日志（支持 TraceID 复制与一键跳转 Jaeger）。
 
 ```bash
 cd view

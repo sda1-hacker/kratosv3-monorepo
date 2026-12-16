@@ -8,7 +8,7 @@
 dynamic:
   # 1. 全站维护开关：设为 true 后，BFF 将直接拦截全部请求并返回 503
   maintenance_mode: false
-  maintenance_message: "WMS 系统例行升级维护中，请 5 分钟后再试"
+  maintenance_message: "系统例行升级维护中，请 5 分钟后再试"
 
   # 2. 注册开关：设为 false 后，精准拦截 /v1/auth/register 并返回 403
   allow_register: true
@@ -23,7 +23,7 @@ dynamic:
   rate_limit:
     enabled: true
     default_mode: "local"
-    key_prefix: "wms:rl"
+    key_prefix: "app:rl"
     rules:
       # 登录接口：按客户端 IP 隔离，开启 Redis 集群分布式限流（多 BFF 实例共享同一 IP 计数）
       - operation: "/api.bff.v1.AuthService/Login"

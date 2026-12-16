@@ -36,6 +36,8 @@ const (
 	FieldTokenVersion = "token_version"
 	// FieldDefaultRoleID holds the string denoting the default_role_id field in the database.
 	FieldDefaultRoleID = "default_role_id"
+	// FieldDeptID holds the string denoting the dept_id field in the database.
+	FieldDeptID = "dept_id"
 	// FieldRemark holds the string denoting the remark field in the database.
 	FieldRemark = "remark"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
@@ -65,6 +67,7 @@ var Columns = []string{
 	FieldStatus,
 	FieldTokenVersion,
 	FieldDefaultRoleID,
+	FieldDeptID,
 	FieldRemark,
 	FieldDeletedAt,
 }
@@ -118,6 +121,8 @@ var (
 	DefaultTokenVersion int64
 	// DefaultDefaultRoleID holds the default value on creation for the "default_role_id" field.
 	DefaultDefaultRoleID int64
+	// DefaultDeptID holds the default value on creation for the "dept_id" field.
+	DefaultDeptID int64
 	// DefaultRemark holds the default value on creation for the "remark" field.
 	DefaultRemark string
 	// RemarkValidator is a validator for the "remark" field. It is called by the builders before save.
@@ -185,6 +190,11 @@ func ByTokenVersion(opts ...sql.OrderTermOption) OrderOption {
 // ByDefaultRoleID orders the results by the default_role_id field.
 func ByDefaultRoleID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDefaultRoleID, opts...).ToFunc()
+}
+
+// ByDeptID orders the results by the dept_id field.
+func ByDeptID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDeptID, opts...).ToFunc()
 }
 
 // ByRemark orders the results by the remark field.

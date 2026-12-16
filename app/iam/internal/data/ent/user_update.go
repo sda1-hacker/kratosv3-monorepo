@@ -182,6 +182,27 @@ func (_u *UserUpdate) AddDefaultRoleID(v int64) *UserUpdate {
 	return _u
 }
 
+// SetDeptID sets the "dept_id" field.
+func (_u *UserUpdate) SetDeptID(v int64) *UserUpdate {
+	_u.mutation.ResetDeptID()
+	_u.mutation.SetDeptID(v)
+	return _u
+}
+
+// SetNillableDeptID sets the "dept_id" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableDeptID(v *int64) *UserUpdate {
+	if v != nil {
+		_u.SetDeptID(*v)
+	}
+	return _u
+}
+
+// AddDeptID adds value to the "dept_id" field.
+func (_u *UserUpdate) AddDeptID(v int64) *UserUpdate {
+	_u.mutation.AddDeptID(v)
+	return _u
+}
+
 // SetRemark sets the "remark" field.
 func (_u *UserUpdate) SetRemark(v string) *UserUpdate {
 	_u.mutation.SetRemark(v)
@@ -383,6 +404,12 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedDefaultRoleID(); ok {
 		_spec.AddField(user.FieldDefaultRoleID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.DeptID(); ok {
+		_spec.SetField(user.FieldDeptID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedDeptID(); ok {
+		_spec.AddField(user.FieldDeptID, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Remark(); ok {
 		_spec.SetField(user.FieldRemark, field.TypeString, value)
@@ -608,6 +635,27 @@ func (_u *UserUpdateOne) SetNillableDefaultRoleID(v *int64) *UserUpdateOne {
 // AddDefaultRoleID adds value to the "default_role_id" field.
 func (_u *UserUpdateOne) AddDefaultRoleID(v int64) *UserUpdateOne {
 	_u.mutation.AddDefaultRoleID(v)
+	return _u
+}
+
+// SetDeptID sets the "dept_id" field.
+func (_u *UserUpdateOne) SetDeptID(v int64) *UserUpdateOne {
+	_u.mutation.ResetDeptID()
+	_u.mutation.SetDeptID(v)
+	return _u
+}
+
+// SetNillableDeptID sets the "dept_id" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableDeptID(v *int64) *UserUpdateOne {
+	if v != nil {
+		_u.SetDeptID(*v)
+	}
+	return _u
+}
+
+// AddDeptID adds value to the "dept_id" field.
+func (_u *UserUpdateOne) AddDeptID(v int64) *UserUpdateOne {
+	_u.mutation.AddDeptID(v)
 	return _u
 }
 
@@ -842,6 +890,12 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	}
 	if value, ok := _u.mutation.AddedDefaultRoleID(); ok {
 		_spec.AddField(user.FieldDefaultRoleID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.DeptID(); ok {
+		_spec.SetField(user.FieldDeptID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedDeptID(); ok {
+		_spec.AddField(user.FieldDeptID, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Remark(); ok {
 		_spec.SetField(user.FieldRemark, field.TypeString, value)

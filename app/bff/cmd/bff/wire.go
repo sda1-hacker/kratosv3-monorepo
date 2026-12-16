@@ -18,6 +18,7 @@ import (
 )
 
 func wireApp(
+	*conf.App,
 	*conf.Server,
 	*conf.Registry,
 	*conf.Clients,

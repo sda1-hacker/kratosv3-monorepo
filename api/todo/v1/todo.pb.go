@@ -63,8 +63,8 @@ type TodoInfo struct {
 	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
 	Done          bool                   `protobuf:"varint,4,opt,name=done,proto3" json:"done,omitempty"`
-	WarehouseId   int64                  `protobuf:"varint,5,opt,name=warehouse_id,json=warehouseId,proto3" json:"warehouse_id,omitempty"` // 示例业务隔离字段：所属仓库 ID（演示 WMS CUSTOM 数据权限过滤）
-	CreatedBy     int64                  `protobuf:"varint,6,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`       // 创建人 user_id（演示 SELF 数据权限过滤）
+	ScopeId       int64                  `protobuf:"varint,5,opt,name=scope_id,json=scopeId,proto3" json:"scope_id,omitempty"`       // 通用数据权限范围 ID（可按业务映射为部门 ID / 门店 ID / 租户 ID / 仓库 ID）
+	CreatedBy     int64                  `protobuf:"varint,6,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"` // 创建人 user_id（演示 SELF 数据权限过滤）
 	CreatedAt     string                 `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     string                 `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -129,9 +129,9 @@ func (x *TodoInfo) GetDone() bool {
 	return false
 }
 
-func (x *TodoInfo) GetWarehouseId() int64 {
+func (x *TodoInfo) GetScopeId() int64 {
 	if x != nil {
-		return x.WarehouseId
+		return x.ScopeId
 	}
 	return 0
 }
@@ -161,7 +161,7 @@ type CreateTodoRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Title         string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
 	Description   string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
-	WarehouseId   int64                  `protobuf:"varint,3,opt,name=warehouse_id,json=warehouseId,proto3" json:"warehouse_id,omitempty"`
+	ScopeId       int64                  `protobuf:"varint,3,opt,name=scope_id,json=scopeId,proto3" json:"scope_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -210,9 +210,9 @@ func (x *CreateTodoRequest) GetDescription() string {
 	return ""
 }
 
-func (x *CreateTodoRequest) GetWarehouseId() int64 {
+func (x *CreateTodoRequest) GetScopeId() int64 {
 	if x != nil {
-		return x.WarehouseId
+		return x.ScopeId
 	}
 	return 0
 }
@@ -265,7 +265,7 @@ type ListTodosRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Keyword       string                 `protobuf:"bytes,1,opt,name=keyword,proto3" json:"keyword,omitempty"`
 	Done          *bool                  `protobuf:"varint,2,opt,name=done,proto3,oneof" json:"done,omitempty"`
-	WarehouseId   *int64                 `protobuf:"varint,3,opt,name=warehouse_id,json=warehouseId,proto3,oneof" json:"warehouse_id,omitempty"`
+	ScopeId       *int64                 `protobuf:"varint,3,opt,name=scope_id,json=scopeId,proto3,oneof" json:"scope_id,omitempty"`
 	Page          int32                  `protobuf:"varint,4,opt,name=page,proto3" json:"page,omitempty"`
 	PageSize      int32                  `protobuf:"varint,5,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -316,9 +316,9 @@ func (x *ListTodosRequest) GetDone() bool {
 	return false
 }
 
-func (x *ListTodosRequest) GetWarehouseId() int64 {
-	if x != nil && x.WarehouseId != nil {
-		return *x.WarehouseId
+func (x *ListTodosRequest) GetScopeId() int64 {
+	if x != nil && x.ScopeId != nil {
+		return *x.ScopeId
 	}
 	return 0
 }
@@ -395,7 +395,7 @@ type UpdateTodoRequest struct {
 	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
 	Done          bool                   `protobuf:"varint,4,opt,name=done,proto3" json:"done,omitempty"`
-	WarehouseId   int64                  `protobuf:"varint,5,opt,name=warehouse_id,json=warehouseId,proto3" json:"warehouse_id,omitempty"`
+	ScopeId       int64                  `protobuf:"varint,5,opt,name=scope_id,json=scopeId,proto3" json:"scope_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -458,9 +458,9 @@ func (x *UpdateTodoRequest) GetDone() bool {
 	return false
 }
 
-func (x *UpdateTodoRequest) GetWarehouseId() int64 {
+func (x *UpdateTodoRequest) GetScopeId() int64 {
 	if x != nil {
-		return x.WarehouseId
+		return x.ScopeId
 	}
 	return 0
 }
@@ -515,42 +515,42 @@ const file_todo_v1_todo_proto_rawDesc = "" +
 	"\n" +
 	"\x12todo/v1/todo.proto\x12\vapi.todo.v1\"\f\n" +
 	"\n" +
-	"EmptyReply\"\xe6\x01\n" +
+	"EmptyReply\"\xde\x01\n" +
 	"\bTodoInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x12\n" +
-	"\x04done\x18\x04 \x01(\bR\x04done\x12!\n" +
-	"\fwarehouse_id\x18\x05 \x01(\x03R\vwarehouseId\x12\x1d\n" +
+	"\x04done\x18\x04 \x01(\bR\x04done\x12\x19\n" +
+	"\bscope_id\x18\x05 \x01(\x03R\ascopeId\x12\x1d\n" +
 	"\n" +
 	"created_by\x18\x06 \x01(\x03R\tcreatedBy\x12\x1d\n" +
 	"\n" +
 	"created_at\x18\a \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\b \x01(\tR\tupdatedAt\"n\n" +
+	"updated_at\x18\b \x01(\tR\tupdatedAt\"f\n" +
 	"\x11CreateTodoRequest\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12 \n" +
-	"\vdescription\x18\x02 \x01(\tR\vdescription\x12!\n" +
-	"\fwarehouse_id\x18\x03 \x01(\x03R\vwarehouseId\" \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x19\n" +
+	"\bscope_id\x18\x03 \x01(\x03R\ascopeId\" \n" +
 	"\x0eGetTodoRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\"\xb8\x01\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"\xac\x01\n" +
 	"\x10ListTodosRequest\x12\x18\n" +
 	"\akeyword\x18\x01 \x01(\tR\akeyword\x12\x17\n" +
-	"\x04done\x18\x02 \x01(\bH\x00R\x04done\x88\x01\x01\x12&\n" +
-	"\fwarehouse_id\x18\x03 \x01(\x03H\x01R\vwarehouseId\x88\x01\x01\x12\x12\n" +
+	"\x04done\x18\x02 \x01(\bH\x00R\x04done\x88\x01\x01\x12\x1e\n" +
+	"\bscope_id\x18\x03 \x01(\x03H\x01R\ascopeId\x88\x01\x01\x12\x12\n" +
 	"\x04page\x18\x04 \x01(\x05R\x04page\x12\x1b\n" +
 	"\tpage_size\x18\x05 \x01(\x05R\bpageSizeB\a\n" +
-	"\x05_doneB\x0f\n" +
-	"\r_warehouse_id\"S\n" +
+	"\x05_doneB\v\n" +
+	"\t_scope_id\"S\n" +
 	"\x0eListTodosReply\x12+\n" +
 	"\x05items\x18\x01 \x03(\v2\x15.api.todo.v1.TodoInfoR\x05items\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total\"\x92\x01\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"\x8a\x01\n" +
 	"\x11UpdateTodoRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x12\n" +
-	"\x04done\x18\x04 \x01(\bR\x04done\x12!\n" +
-	"\fwarehouse_id\x18\x05 \x01(\x03R\vwarehouseId\"#\n" +
+	"\x04done\x18\x04 \x01(\bR\x04done\x12\x19\n" +
+	"\bscope_id\x18\x05 \x01(\x03R\ascopeId\"#\n" +
 	"\x11DeleteTodoRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id2\xe6\x02\n" +
 	"\vTodoService\x12C\n" +

@@ -55,16 +55,16 @@ build: build-iam build-bff build-todo build-view
 
 # 构建生产 Docker 镜像
 docker-iam:
-	docker build --build-arg VERSION=$(VERSION) -f app/iam/Dockerfile -t wms-iam:$(VERSION) .
+	docker build --build-arg VERSION=$(VERSION) -f app/iam/Dockerfile -t kratos-iam:$(VERSION) .
 
 docker-bff:
-	docker build --build-arg VERSION=$(VERSION) -f app/bff/Dockerfile -t wms-bff:$(VERSION) .
+	docker build --build-arg VERSION=$(VERSION) -f app/bff/Dockerfile -t kratos-bff:$(VERSION) .
 
 docker-todo:
-	docker build --build-arg VERSION=$(VERSION) -f app/todo/Dockerfile -t wms-todo:$(VERSION) .
+	docker build --build-arg VERSION=$(VERSION) -f app/todo/Dockerfile -t kratos-todo:$(VERSION) .
 
 docker-view:
-	docker build -f view/Dockerfile -t wms-view:$(VERSION) ./view
+	docker build -f view/Dockerfile -t kratos-view:$(VERSION) ./view
 
 # 显示全部可用命令
 help:

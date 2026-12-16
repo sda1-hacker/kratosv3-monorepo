@@ -2,8 +2,7 @@
   <div class="kami-page">
     <div class="kami-page-header">
       <div class="kami-page-header-left">
-        <h1 class="kami-h1">操作审计日志</h1>
-        <p class="kami-subtext">自动异步记录所有 POST / PUT / PATCH / DELETE 写操作，支持按 OpenTelemetry TraceID 一键追溯 Jaeger 调用链</p>
+        <h1 class="kami-h1">操作日志</h1>
       </div>
     </div>
 
@@ -56,41 +55,43 @@
         :loading="loading"
         :pagination="false"
         row-key="id"
-        :scroll="{ x: 1120 }"
+        :scroll="{ x: 1060 }"
       >
         <template #columns>
-          <a-table-column title="操作时间" :width="168">
+          <a-table-column title="操作时间" :width="164">
             <template #cell="{ record }">
               <span class="kami-meta kami-num">{{ formatTime(record.createdAt) }}</span>
             </template>
           </a-table-column>
 
-          <a-table-column title="操作员" :width="125">
+          <a-table-column title="操作员" :width="112">
             <template #cell="{ record }">
               <div>{{ record.username || '匿名' }}</div>
-              <div v-if="record.operatorId && record.operatorId !== '0'" class="kami-meta kami-num">
+              <div v-if="record.operatorId && record.operatorId > 0" class="kami-meta kami-num">
                 UID: {{ record.operatorId }}
               </div>
             </template>
           </a-table-column>
 
-          <a-table-column title="请求接口" :width="260">
+          <a-table-column title="请求接口" :width="264">
             <template #cell="{ record }">
-              <span class="kami-tag kami-tag-neutral" style="margin-right: 6px">
-                {{ record.method }}
+              <span class="kami-endpoint">
+                <span class="kami-tag kami-tag-neutral">{{ record.method }}</span>
+                <code class="kami-code" :title="record.path">{{ record.path }}</code>
               </span>
-              <code class="kami-code">{{ record.path }}</code>
-              <div class="kami-meta" style="margin-top: 2px">{{ record.operation }}</div>
+              <div class="kami-meta" style="margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap" :title="record.operation">
+                {{ record.operation }}
+              </div>
             </template>
           </a-table-column>
 
-          <a-table-column title="客户端 IP" data-index="clientIp" :width="128">
+          <a-table-column title="客户端 IP" data-index="clientIp" :width="122">
             <template #cell="{ record }">
               <span class="kami-num kami-meta">{{ record.clientIp || '—' }}</span>
             </template>
           </a-table-column>
 
-          <a-table-column title="状态" :width="84">
+          <a-table-column title="状态" :width="76">
             <template #cell="{ record }">
               <span
                 class="kami-tag kami-num"
@@ -101,13 +102,13 @@
             </template>
           </a-table-column>
 
-          <a-table-column title="耗时" :width="84">
+          <a-table-column title="耗时" :width="76">
             <template #cell="{ record }">
               <span class="kami-num kami-meta">{{ record.latencyMs || 0 }} ms</span>
             </template>
           </a-table-column>
 
-          <a-table-column title="TraceID" :width="175">
+          <a-table-column title="TraceID" :width="166">
             <template #cell="{ record }">
               <a-space v-if="record.traceId" size="mini">
                 <code class="kami-code clickable" @click="copyTrace(record.traceId)">
@@ -126,9 +127,9 @@
             </template>
           </a-table-column>
 
-          <a-table-column title="详情" fixed="right" :width="72">
+          <a-table-column title="操作" fixed="right" :width="80">
             <template #cell="{ record }">
-              <a-button type="text" size="mini" @click="openDetail(record)">查看</a-button>
+              <a-button type="text" size="mini" @click="openDetail(record)">详情</a-button>
             </template>
           </a-table-column>
         </template>
@@ -164,13 +165,13 @@
         <a-descriptions-item label="HTTP 路径">
           <code class="kami-code">{{ activeLog.method }} {{ activeLog.path }}</code>
         </a-descriptions-item>
-        <a-descriptions-item label="Kratos Operation">
+        <a-descriptions-item label="接口标识">
           <code class="kami-code">{{ activeLog.operation }}</code>
         </a-descriptions-item>
         <a-descriptions-item label="响应状态 / 耗时">
           {{ activeLog.statusCode || 200 }} · {{ activeLog.latencyMs || 0 }} ms
         </a-descriptions-item>
-        <a-descriptions-item label="OpenTelemetry TraceID">
+        <a-descriptions-item label="TraceID">
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
             <code class="kami-code">{{ activeLog.traceId || '—' }}</code>
             <a-button
@@ -246,10 +247,10 @@ async function fetchList() {
     const res = await listOperationLogsApi({
       username: query.username.trim() || undefined,
       operation: query.operation.trim() || undefined,
-      trace_id: query.traceId.trim() || undefined,
-      status_code: query.statusCode,
+      traceId: query.traceId.trim() || undefined,
+      statusCode: query.statusCode,
       page: pagination.page,
-      page_size: pagination.pageSize,
+      pageSize: pagination.pageSize,
     })
     rows.value = res.items || []
     pagination.total = toNum(res.total, 0)

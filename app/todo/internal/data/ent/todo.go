@@ -27,8 +27,8 @@ type Todo struct {
 	Description string `json:"description,omitempty"`
 	// 是否已完成
 	Done bool `json:"done,omitempty"`
-	// 所属仓库 ID（用于 WMS CUSTOM 数据权限隔离）
-	WarehouseID int64 `json:"warehouse_id,omitempty"`
+	// 所属数据范围 ID（用于 CUSTOM 数据权限隔离，如部门/租户/门店/仓库 ID）
+	ScopeID int64 `json:"scope_id,omitempty"`
 	// 创建人 user_id（用于 SELF 数据权限隔离）
 	CreatedBy int64 `json:"created_by,omitempty"`
 	// 软删除时间
@@ -43,7 +43,7 @@ func (*Todo) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case todo.FieldDone:
 			values[i] = new(sql.NullBool)
-		case todo.FieldID, todo.FieldWarehouseID, todo.FieldCreatedBy:
+		case todo.FieldID, todo.FieldScopeID, todo.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
 		case todo.FieldTitle, todo.FieldDescription:
 			values[i] = new(sql.NullString)
@@ -100,11 +100,11 @@ func (_m *Todo) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Done = value.Bool
 			}
-		case todo.FieldWarehouseID:
+		case todo.FieldScopeID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field warehouse_id", values[i])
+				return fmt.Errorf("unexpected type %T for field scope_id", values[i])
 			} else if value.Valid {
-				_m.WarehouseID = value.Int64
+				_m.ScopeID = value.Int64
 			}
 		case todo.FieldCreatedBy:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -170,8 +170,8 @@ func (_m *Todo) String() string {
 	builder.WriteString("done=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Done))
 	builder.WriteString(", ")
-	builder.WriteString("warehouse_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.WarehouseID))
+	builder.WriteString("scope_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ScopeID))
 	builder.WriteString(", ")
 	builder.WriteString("created_by=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CreatedBy))

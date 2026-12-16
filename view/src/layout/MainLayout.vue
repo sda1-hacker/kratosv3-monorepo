@@ -5,8 +5,8 @@
       <div class="brand-area" @click="router.push(userStore.getFirstAccessiblePath())">
         <div class="brand-seal">紙</div>
         <div v-if="!appStore.sidebarCollapsed" class="brand-copy">
-          <div class="brand-title">WMS 中枢</div>
-          <div class="brand-sub">Kratos v3 · IAM Base</div>
+          <div class="brand-title">Kratos 中枢</div>
+          <div class="brand-sub">Microservices · IAM Base</div>
         </div>
       </div>
 
@@ -14,7 +14,6 @@
         <a-menu
           :collapsed="appStore.sidebarCollapsed"
           :selected-keys="[activeMenuKey]"
-          :default-open-keys="defaultOpenKeys"
           auto-open-selected
           @menu-item-click="handleMenuClick"
         >
@@ -23,7 +22,7 @@
       </div>
 
       <div class="sider-footer">
-        <span v-if="!appStore.sidebarCollapsed" class="kami-meta">v1.0.0 · 生产底座</span>
+        <span v-if="!appStore.sidebarCollapsed" class="kami-meta">v1.0.0</span>
         <a-button type="text" size="mini" @click="appStore.toggleSidebar()">
           <template #icon>
             <icon-menu-unfold v-if="appStore.sidebarCollapsed" />
@@ -39,11 +38,10 @@
       placement="left"
       :width="240"
       :footer="false"
-      title="WMS 中枢导航"
+      title="中枢导航"
     >
       <a-menu
         :selected-keys="[activeMenuKey]"
-        :default-open-keys="defaultOpenKeys"
         auto-open-selected
         @menu-item-click="handleMobileMenuClick"
       >
@@ -65,7 +63,7 @@
           </a-button>
 
           <a-breadcrumb>
-            <a-breadcrumb-item>WMS</a-breadcrumb-item>
+            <a-breadcrumb-item>控制台</a-breadcrumb-item>
             <a-breadcrumb-item v-for="crumb in breadcrumbs" :key="crumb">
               {{ crumb }}
             </a-breadcrumb-item>
@@ -165,12 +163,6 @@ const refreshing = ref(false)
 
 const activeMenuKey = computed(() => route.path)
 
-const defaultOpenKeys = computed(() =>
-  userStore.menus
-    .filter((m) => m.type === 1)
-    .map((m) => m.path || m.id),
-)
-
 const avatarInitial = computed(() => {
   const name = userStore.user?.nickname || userStore.user?.username || 'A'
   return name.slice(0, 1).toUpperCase()
@@ -178,8 +170,19 @@ const avatarInitial = computed(() => {
 
 const primaryRoleLabel = computed(() => {
   const roles = userStore.user?.roles || []
-  if (roles.includes('super_admin')) return '超级管理员'
-  return roles[0] || ''
+  const roleIds = userStore.user?.roleIds || []
+  const defId = Number(userStore.user?.defaultRoleId || 0)
+  let activeCode = ''
+  if (defId > 0) {
+    const idx = roleIds.findIndex((id) => Number(id) === defId)
+    if (idx >= 0 && roles[idx]) {
+      activeCode = roles[idx]
+    }
+  }
+  if (!activeCode) {
+    activeCode = roles.includes('super_admin') ? 'super_admin' : roles[0] || ''
+  }
+  return activeCode === 'super_admin' ? '超级管理员' : activeCode
 })
 
 /** 根据后端菜单树解析当前页面面包屑路径 */
@@ -341,7 +344,7 @@ async function handleLogout() {
   justify-content: space-between;
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 20;
 }
 
 .header-left,

@@ -7,7 +7,7 @@ import {
   switchMyRoleApi,
   type LoginPayload,
 } from '@/api/auth'
-import type { EntityID, MenuInfo, UserInfo } from '@/types/iam'
+import type { MenuInfo, UserInfo } from '@/types/iam'
 import { clearTokens, getAccessToken, setTokens } from '@/utils/token'
 
 export const useUserStore = defineStore('user', () => {
@@ -15,6 +15,7 @@ export const useUserStore = defineStore('user', () => {
   const menus = ref<MenuInfo[]>([])
   const permsCodes = ref<string[]>([])
   const apiOperations = ref<string[]>([])
+  const defaultRouter = ref<string>('')
   const routesLoaded = ref(false)
   const registeredRouteNames = ref<string[]>([])
 
@@ -31,8 +32,23 @@ export const useUserStore = defineStore('user', () => {
     return owned.has(code)
   }
 
-  /** 查找第一个可跳转的叶子页面路径（用于登录后的默认首页） */
+  function hasAccessiblePath(nodes: MenuInfo[], targetPath: string): boolean {
+    for (const node of nodes) {
+      if (node.type === 2 && node.path === targetPath) {
+        return true
+      }
+      if (node.children?.length && hasAccessiblePath(node.children, targetPath)) {
+        return true
+      }
+    }
+    return false
+  }
+
+  /** 优先跳转当前默认角色配置的 defaultRouter（若在已授权菜单中），否则回退到首个可访问页面 */
   function getFirstAccessiblePath(): string {
+    if (defaultRouter.value && hasAccessiblePath(menus.value, defaultRouter.value)) {
+      return defaultRouter.value
+    }
     const walk = (nodes: MenuInfo[]): string => {
       for (const node of nodes) {
         if (node.hidden) continue
@@ -63,10 +79,11 @@ export const useUserStore = defineStore('user', () => {
     menus.value = res.menus || []
     permsCodes.value = res.permsCodes || []
     apiOperations.value = res.apiOperations || []
+    defaultRouter.value = res.defaultRouter || ''
     return res
   }
 
-  async function switchRole(roleId: EntityID) {
+  async function switchRole(roleId: number) {
     const updated = await switchMyRoleApi(roleId)
     user.value = updated
     await fetchProfile()
@@ -89,6 +106,7 @@ export const useUserStore = defineStore('user', () => {
     menus.value = []
     permsCodes.value = []
     apiOperations.value = []
+    defaultRouter.value = ''
     routesLoaded.value = false
     registeredRouteNames.value = []
   }
@@ -98,6 +116,7 @@ export const useUserStore = defineStore('user', () => {
     menus,
     permsCodes,
     apiOperations,
+    defaultRouter,
     routesLoaded,
     registeredRouteNames,
     isLoggedIn,

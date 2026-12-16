@@ -43,7 +43,7 @@ func NewIamClient(c *conf.Clients, d kregistry.Discovery, logger *slog.Logger) (
 	iamCfg := c.GetIam()
 	serviceName := iamCfg.GetServiceName()
 	if serviceName == "" {
-		serviceName = "wms.iam"
+		serviceName = "app.iam"
 	}
 	conn, cleanup, err := pkgreg.DialGRPC(
 		context.Background(),
@@ -64,7 +64,7 @@ func NewTodoClient(c *conf.Clients, d kregistry.Discovery, logger *slog.Logger) 
 	todoCfg := c.GetTodo()
 	serviceName := todoCfg.GetServiceName()
 	if serviceName == "" {
-		serviceName = "wms.todo"
+		serviceName = "app.todo"
 	}
 	conn, cleanup, err := pkgreg.DialGRPC(
 		context.Background(),
@@ -83,15 +83,16 @@ func NewTodoClient(c *conf.Clients, d kregistry.Discovery, logger *slog.Logger) 
 func NewReadyChecker(c *conf.Clients, d kregistry.Discovery, rdb *redis.Client) ReadyChecker {
 	serviceName := c.GetIam().GetServiceName()
 	if serviceName == "" {
-		serviceName = "wms.iam"
+		serviceName = "app.iam"
 	}
+	targetName := pkgreg.GRPCServiceName(serviceName)
 	return func(ctx context.Context) error {
-		instances, err := d.GetService(ctx, serviceName)
+		instances, err := d.GetService(ctx, targetName)
 		if err != nil {
-			return fmt.Errorf("nacos discovery %s failed: %w", serviceName, err)
+			return fmt.Errorf("nacos discovery %s failed: %w", targetName, err)
 		}
 		if len(instances) == 0 {
-			return fmt.Errorf("no healthy instances registered for %s", serviceName)
+			return fmt.Errorf("no healthy instances registered for %s", targetName)
 		}
 		if rdb != nil {
 			if err := rdb.Ping(ctx).Err(); err != nil {

@@ -3,10 +3,13 @@
     <div class="kami-page-header">
       <div class="kami-page-header-left">
         <h1 class="kami-h1">API 资源管理</h1>
-        <p class="kami-subtext">维护后端受控接口资源，以 Kratos Operation 作为全局唯一动态 RBAC 鉴权键</p>
       </div>
       <div class="kami-page-actions">
-        <a-button v-permission="'iam:api:create'" type="primary" @click="openCreate">
+        <a-button type="secondary" @click="toggleExpandAll">
+          {{ allExpanded ? '全部收起' : '全部展开' }}
+        </a-button>
+        <a-button type="secondary" :loading="loading" @click="fetchList">刷新</a-button>
+        <a-button v-permission="'iam:api:create'" type="primary" @click="openCreate('')">
           <template #icon><icon-plus /></template>
           新增 API
         </a-button>
@@ -16,78 +19,104 @@
     <div class="kami-panel">
       <div class="kami-filter-bar">
         <div class="kami-filter-inputs">
-          <a-input
+          <a-select
             v-model="query.group"
-            placeholder="按分组精确筛选（如 用户管理）"
-            style="width: 210px"
+            placeholder="全部分组"
+            style="width: 180px"
             allow-clear
-            @press-enter="handleSearch"
-          />
+            allow-search
+            @change="fetchList"
+          >
+            <a-option v-for="g in groupOptions" :key="g" :value="g">{{ g }}</a-option>
+          </a-select>
           <a-input
             v-model="query.keyword"
-            placeholder="搜索 Operation / 路径 / 描述"
+            placeholder="搜索路径 / Operation / 说明"
             style="width: 240px"
             allow-clear
-            @press-enter="handleSearch"
+            @press-enter="fetchList"
           />
-          <a-button type="primary" @click="handleSearch">查询</a-button>
+          <a-button type="primary" @click="fetchList">查询</a-button>
           <a-button type="secondary" @click="handleReset">重置</a-button>
         </div>
-        <span class="kami-meta kami-num">共 {{ pagination.total }} 条 API 资源</span>
+        <span class="kami-meta kami-num">
+          共 {{ treeRows.length }} 个分组 · {{ totalApis }} 条接口
+        </span>
       </div>
 
       <a-table
-        :data="rows"
+        v-model:expanded-keys="expandedKeys"
+        :data="treeRows"
         :loading="loading"
         :pagination="false"
-        row-key="id"
-        :scroll="{ x: 1020 }"
+        row-key="rowKey"
+        :scroll="{ x: 1060 }"
       >
         <template #columns>
-          <a-table-column title="分组" data-index="group" :width="120">
+          <a-table-column title="分组 / 接口说明" :width="240">
             <template #cell="{ record }">
-              <span class="kami-tag">{{ record.group }}</span>
+              <a-space v-if="record.isGroup" size="small">
+                <icon-folder style="color: var(--kami-brand)" />
+                <span style="font-weight: 500">{{ record.group }}</span>
+                <span class="kami-tag kami-tag-neutral kami-num">
+                  {{ record.children?.length || 0 }}
+                </span>
+              </a-space>
+              <span v-else>{{ record.description || '—' }}</span>
             </template>
           </a-table-column>
 
-          <a-table-column title="HTTP 接口" :width="260">
+          <a-table-column title="HTTP 接口" :width="280">
             <template #cell="{ record }">
-              <span class="kami-tag" :class="methodTagClass(record.method)" style="margin-right: 6px">
-                {{ record.method || 'POST' }}
+              <span v-if="!record.isGroup" class="kami-endpoint">
+                <span class="kami-tag method-badge" :class="methodTagClass(record.method)">
+                  {{ record.method || 'POST' }}
+                </span>
+                <code class="kami-code" :title="record.path">{{ record.path || '—' }}</code>
               </span>
-              <code class="kami-code">{{ record.path || '—' }}</code>
+              <span v-else class="kami-meta">—</span>
             </template>
           </a-table-column>
 
-          <a-table-column title="Kratos Operation（鉴权键）" data-index="operation" :width="320">
+          <a-table-column title="接口标识 (Operation)" :width="390">
             <template #cell="{ record }">
-              <code class="kami-code clickable-code" @click="copyText(record.operation)">
+              <code
+                v-if="!record.isGroup && record.operation"
+                class="kami-code clickable-code"
+                title="点击复制"
+                @click="copyText(record.operation)"
+              >
                 {{ record.operation }}
               </code>
+              <span v-else class="kami-meta">—</span>
             </template>
           </a-table-column>
 
-          <a-table-column title="中文说明" data-index="description">
+          <a-table-column title="操作" fixed="right" :width="150">
             <template #cell="{ record }">
-              {{ record.description || '—' }}
-            </template>
-          </a-table-column>
-
-          <a-table-column title="操作" fixed="right" :width="130">
-            <template #cell="{ record }">
-              <a-space size="mini">
+              <template v-if="record.isGroup">
+                <a-button
+                  v-permission="'iam:api:create'"
+                  type="text"
+                  size="mini"
+                  @click="openCreate(record.group)"
+                >
+                  新增接口
+                </a-button>
+              </template>
+              <a-space v-else :size="2">
                 <a-button
                   v-permission="'iam:api:update'"
                   type="text"
                   size="mini"
-                  @click="openEdit(record)"
+                  @click="openEdit(record.raw!)"
                 >
                   编辑
                 </a-button>
                 <a-popconfirm
                   v-permission="'iam:api:delete'"
-                  content="确认删除该 API？将同步清除关联角色的 Redis 权限缓存。"
-                  @ok="handleDelete(record.id)"
+                  content="确认删除该 API 资源？"
+                  @ok="handleDelete(record.raw!.id)"
                 >
                   <a-button type="text" status="danger" size="mini">删除</a-button>
                 </a-popconfirm>
@@ -96,18 +125,6 @@
           </a-table-column>
         </template>
       </a-table>
-
-      <div class="pagination-wrap">
-        <a-pagination
-          v-model:current="pagination.page"
-          v-model:page-size="pagination.pageSize"
-          :total="pagination.total"
-          show-total
-          show-page-size
-          @change="fetchList"
-          @page-size-change="handlePageSizeChange"
-        />
-      </div>
     </div>
 
     <!-- 新增 / 编辑 API 弹窗 -->
@@ -118,15 +135,26 @@
       width="540px"
       @before-ok="handleSubmit"
     >
-      <a-form :model="apiForm" layout="vertical">
+      <a-form ref="apiFormRef" :model="apiForm" :rules="apiFormRules" layout="vertical">
         <a-row :gutter="12">
-          <a-col :span="12">
-            <a-form-item label="业务分组" required>
-              <a-input v-model="apiForm.group" placeholder="如 用户管理 / 库存管理" />
+          <a-col :span="14">
+            <a-form-item
+              field="group"
+              label="业务分组"
+              extra="可选择已有分组，或直接输入新分组名称（最多 50 字）"
+            >
+              <a-select
+                v-model="apiForm.group"
+                allow-create
+                allow-search
+                placeholder="如 用户管理 / 角色管理"
+              >
+                <a-option v-for="g in groupOptions" :key="g" :value="g">{{ g }}</a-option>
+              </a-select>
             </a-form-item>
           </a-col>
-          <a-col :span="12">
-            <a-form-item label="HTTP 方法" required>
+          <a-col :span="10">
+            <a-form-item field="method" label="HTTP 方法">
               <a-select v-model="apiForm.method">
                 <a-option value="GET">GET</a-option>
                 <a-option value="POST">POST</a-option>
@@ -138,20 +166,30 @@
           </a-col>
         </a-row>
 
-        <a-form-item label="Kratos Operation（全局唯一鉴权标识）" required>
+        <a-form-item
+          field="operation"
+          label="接口标识 (Operation)"
+          :extra="isEdit ? '接口标识创建后不可修改' : '格式：/package.Service/Method，例如：/api.bff.v1.AuthService/ListUsers'"
+        >
           <a-input
             v-model="apiForm.operation"
             :disabled="isEdit"
+            :max-length="128"
             placeholder="例如：/api.bff.v1.AuthService/ListUsers"
           />
         </a-form-item>
 
-        <a-form-item label="HTTP 路由路径（展示用）">
-          <a-input v-model="apiForm.path" placeholder="例如：/v1/system/users" />
+        <a-form-item field="path" label="HTTP 路径" extra="须以 / 开头，例如：/v1/system/users">
+          <a-input v-model="apiForm.path" :max-length="128" placeholder="例如：/v1/system/users" />
         </a-form-item>
 
-        <a-form-item label="接口中文说明">
-          <a-input v-model="apiForm.description" placeholder="简明说明该接口职责" />
+        <a-form-item field="description" label="说明">
+          <a-input
+            v-model="apiForm.description"
+            :max-length="128"
+            show-word-limit
+            placeholder="选填，简述接口用途"
+          />
         </a-form-item>
       </a-form>
     </a-modal>
@@ -159,32 +197,41 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { Message } from '@arco-design/web-vue'
-import { createApiApi, deleteApiApi, listApisApi, updateApiApi } from '@/api/system'
+import type { FieldRule, FormInstance } from '@arco-design/web-vue'
+import { createApiApi, deleteApiApi, listAllApisApi, updateApiApi } from '@/api/system'
 import type { ApiInfo } from '@/types/iam'
-import { toNum } from '@/types/iam'
 
 defineOptions({ name: 'SystemApi' })
 
+interface ApiTreeRow {
+  rowKey: string
+  isGroup: boolean
+  group: string
+  method?: string
+  path?: string
+  operation?: string
+  description?: string
+  raw?: ApiInfo
+  children?: ApiTreeRow[]
+}
+
 const loading = ref(false)
 const submitting = ref(false)
-const rows = ref<ApiInfo[]>([])
+const allApis = ref<ApiInfo[]>([])
+const allKnownGroups = ref<string[]>([])
+const expandedKeys = ref<string[]>([])
 
-const query = reactive({
-  group: '',
+const query = reactive<{ group?: string; keyword: string }>({
+  group: undefined,
   keyword: '',
 })
 
-const pagination = reactive({
-  page: 1,
-  pageSize: 20,
-  total: 0,
-})
-
+const apiFormRef = ref<FormInstance>()
 const formVisible = ref(false)
 const isEdit = ref(false)
-const editingId = ref('')
+const editingId = ref(0)
 const apiForm = reactive({
   group: '',
   operation: '',
@@ -192,6 +239,77 @@ const apiForm = reactive({
   path: '',
   description: '',
 })
+
+const apiFormRules = computed<Record<string, FieldRule[]>>(() => ({
+  group: [
+    { required: true, message: '请选择或输入业务分组' },
+    { maxLength: 50, message: '分组名称不能超过 50 个字符' },
+  ],
+  method: [{ required: true, message: '请选择 HTTP 方法' }],
+  operation: isEdit.value
+    ? []
+    : [
+        { required: true, message: '请输入接口标识 (Operation)' },
+        {
+          match: /^\/[a-zA-Z0-9._-]+\/[a-zA-Z0-9_]+$/,
+          message: '格式须为 /package.Service/Method，例如：/api.bff.v1.AuthService/ListUsers',
+        },
+      ],
+  path: [
+    { required: true, message: '请输入 HTTP 路径' },
+    {
+      validator: (val: string, cb: (msg?: string) => void) => {
+        const v = (val || '').trim()
+        if (v && !v.startsWith('/')) cb('HTTP 路径必须以 / 开头')
+        else cb()
+      },
+    },
+  ],
+  description: [{ maxLength: 128, message: '说明不能超过 128 个字符' }],
+}))
+
+const groupOptions = computed(() => {
+  const set = new Set<string>(allKnownGroups.value)
+  for (const a of allApis.value) {
+    if (a.group) set.add(a.group)
+  }
+  return Array.from(set)
+})
+
+const treeRows = computed<ApiTreeRow[]>(() => {
+  const map = new Map<string, ApiInfo[]>()
+  for (const api of allApis.value) {
+    const g = api.group || '未分组'
+    if (!map.has(g)) map.set(g, [])
+    map.get(g)!.push(api)
+  }
+  return Array.from(map.entries()).map(([groupName, items]) => ({
+    rowKey: `group::${groupName}`,
+    isGroup: true,
+    group: groupName,
+    children: items.map((item) => ({
+      rowKey: `api::${item.id}`,
+      isGroup: false,
+      group: groupName,
+      method: item.method,
+      path: item.path,
+      operation: item.operation,
+      description: item.description,
+      raw: item,
+    })),
+  }))
+})
+
+const totalApis = computed(() => allApis.value.length)
+const allExpanded = computed(() => treeRows.value.length > 0 && expandedKeys.value.length >= treeRows.value.length)
+
+function toggleExpandAll() {
+  if (allExpanded.value) {
+    expandedKeys.value = []
+  } else {
+    expandedKeys.value = treeRows.value.map((r) => r.rowKey)
+  }
+}
 
 function methodTagClass(method?: string): string {
   switch ((method || '').toUpperCase()) {
@@ -210,46 +328,47 @@ function methodTagClass(method?: string): string {
 async function fetchList() {
   loading.value = true
   try {
-    const res = await listApisApi({
-      group: query.group.trim() || undefined,
+    const res = await listAllApisApi({
+      group: query.group?.trim() || undefined,
       keyword: query.keyword.trim() || undefined,
-      page: pagination.page,
-      page_size: pagination.pageSize,
     })
-    rows.value = res.items || []
-    pagination.total = toNum(res.total, 0)
+    allApis.value = res.items || []
+    // 无筛选时同步刷新完整分组选项
+    if (!query.group && !query.keyword.trim()) {
+      const set = new Set<string>()
+      for (const item of allApis.value) {
+        if (item.group) set.add(item.group)
+      }
+      allKnownGroups.value = Array.from(set)
+    }
+    // 若用户正在按分组或关键词筛选则自动展开匹配分组，否则保持默认收起
+    if (query.group || query.keyword.trim()) {
+      expandedKeys.value = treeRows.value.map((r) => r.rowKey)
+    } else {
+      expandedKeys.value = []
+    }
   } finally {
     loading.value = false
   }
 }
 
-function handleSearch() {
-  pagination.page = 1
-  fetchList()
-}
-
 function handleReset() {
-  query.group = ''
+  query.group = undefined
   query.keyword = ''
-  handleSearch()
-}
-
-function handlePageSizeChange(size: number) {
-  pagination.pageSize = size
-  pagination.page = 1
   fetchList()
 }
 
-function openCreate() {
+function openCreate(defaultGroup: string) {
   isEdit.value = false
-  editingId.value = ''
+  editingId.value = 0
   Object.assign(apiForm, {
-    group: '',
+    group: defaultGroup || '',
     operation: '',
     method: 'POST',
     path: '',
     description: '',
   })
+  apiFormRef.value?.clearValidate()
   formVisible.value = true
 }
 
@@ -263,14 +382,13 @@ function openEdit(a: ApiInfo) {
     path: a.path || '',
     description: a.description || '',
   })
+  apiFormRef.value?.clearValidate()
   formVisible.value = true
 }
 
 async function handleSubmit(): Promise<boolean> {
-  if (!apiForm.group.trim() || (!isEdit.value && !apiForm.operation.trim())) {
-    Message.warning('请填写业务分组和 Operation')
-    return false
-  }
+  const errors = await apiFormRef.value?.validate()
+  if (errors) return false
   submitting.value = true
   try {
     if (isEdit.value) {
@@ -300,7 +418,7 @@ async function handleSubmit(): Promise<boolean> {
   }
 }
 
-async function handleDelete(id: string) {
+async function handleDelete(id: number) {
   await deleteApiApi(id)
   Message.success('API 资源已删除')
   await fetchList()
@@ -321,10 +439,9 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.pagination-wrap {
-  margin-top: 16px;
-  display: flex;
-  justify-content: flex-end;
+.method-badge {
+  min-width: 56px;
+  justify-content: center;
 }
 
 .clickable-code {

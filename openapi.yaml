@@ -181,6 +181,87 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/api.iam.v1.EmptyReply'
+    /v1/system/depts:
+        get:
+            tags:
+                - AuthService
+            description: === 7. 系统管理 - 部门管理 ===
+            operationId: AuthService_ListDepartments
+            parameters:
+                - name: keyword
+                  in: query
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.DepartmentTreeReply'
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_CreateDepartment
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.CreateDepartmentRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.DepartmentInfo'
+    /v1/system/depts/{id}:
+        put:
+            tags:
+                - AuthService
+            operationId: AuthService_UpdateDepartment
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.iam.v1.UpdateDepartmentRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.DepartmentInfo'
+        delete:
+            tags:
+                - AuthService
+            operationId: AuthService_DeleteDepartment
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.EmptyReply'
     /v1/system/menus:
         post:
             tags:
@@ -483,6 +564,10 @@ paths:
                   schema:
                     type: integer
                     format: int32
+                - name: deptId
+                  in: query
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: OK
@@ -634,7 +719,7 @@ paths:
                   in: query
                   schema:
                     type: boolean
-                - name: warehouseId
+                - name: scopeId
                   in: query
                   schema:
                     type: string
@@ -760,6 +845,24 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/api.iam.v1.EmptyReply'
+    /v1/users/me/profile:
+        put:
+            tags:
+                - AuthService
+            operationId: AuthService_UpdateMyProfile
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.bff.v1.UpdateMyProfileRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.UserInfo'
     /v1/users/me/role:
         put:
             tags:
@@ -794,6 +897,17 @@ components:
             type: object
             properties:
                 roleId:
+                    type: string
+        api.bff.v1.UpdateMyProfileRequest:
+            type: object
+            properties:
+                nickname:
+                    type: string
+                avatar:
+                    type: string
+                phone:
+                    type: string
+                email:
                     type: string
         api.iam.v1.ApiInfo:
             type: object
@@ -850,6 +964,29 @@ components:
                     type: string
                 description:
                     type: string
+        api.iam.v1.CreateDepartmentRequest:
+            type: object
+            properties:
+                parentId:
+                    type: string
+                name:
+                    type: string
+                code:
+                    type: string
+                leader:
+                    type: string
+                phone:
+                    type: string
+                email:
+                    type: string
+                sort:
+                    type: integer
+                    format: int32
+                status:
+                    type: integer
+                    format: int32
+                remark:
+                    type: string
         api.iam.v1.CreateMenuRequest:
             type: object
             properties:
@@ -895,7 +1032,7 @@ components:
                     type: string
                 dataScope:
                     type: string
-                warehouseIds:
+                scopeIds:
                     type: array
                     items:
                         type: string
@@ -926,6 +1063,44 @@ components:
                     type: array
                     items:
                         type: string
+                deptId:
+                    type: string
+        api.iam.v1.DepartmentInfo:
+            type: object
+            properties:
+                id:
+                    type: string
+                parentId:
+                    type: string
+                name:
+                    type: string
+                code:
+                    type: string
+                leader:
+                    type: string
+                phone:
+                    type: string
+                email:
+                    type: string
+                sort:
+                    type: integer
+                    format: int32
+                status:
+                    type: integer
+                    format: int32
+                remark:
+                    type: string
+                children:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.iam.v1.DepartmentInfo'
+        api.iam.v1.DepartmentTreeReply:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.iam.v1.DepartmentInfo'
         api.iam.v1.EmptyReply:
             type: object
             properties: {}
@@ -946,6 +1121,8 @@ components:
                     type: array
                     items:
                         type: string
+                defaultRouter:
+                    type: string
         api.iam.v1.IDListReply:
             type: object
             properties:
@@ -1125,7 +1302,7 @@ components:
                     type: string
                 dataScope:
                     type: string
-                warehouseIds:
+                scopeIds:
                     type: array
                     items:
                         type: string
@@ -1168,6 +1345,31 @@ components:
                 path:
                     type: string
                 description:
+                    type: string
+        api.iam.v1.UpdateDepartmentRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                parentId:
+                    type: string
+                name:
+                    type: string
+                code:
+                    type: string
+                leader:
+                    type: string
+                phone:
+                    type: string
+                email:
+                    type: string
+                sort:
+                    type: integer
+                    format: int32
+                status:
+                    type: integer
+                    format: int32
+                remark:
                     type: string
         api.iam.v1.UpdateMenuRequest:
             type: object
@@ -1216,7 +1418,7 @@ components:
                     type: string
                 dataScope:
                     type: string
-                warehouseIds:
+                scopeIds:
                     type: array
                     items:
                         type: string
@@ -1242,6 +1444,8 @@ components:
                 email:
                     type: string
                 remark:
+                    type: string
+                deptId:
                     type: string
         api.iam.v1.UserInfo:
             type: object
@@ -1275,6 +1479,10 @@ components:
                         type: string
                 createdAt:
                     type: string
+                deptId:
+                    type: string
+                deptName:
+                    type: string
             description: === 核心领域视图对象 ===
         api.iam.v1.UserMenuTreeReply:
             type: object
@@ -1294,7 +1502,7 @@ components:
                     type: string
                 description:
                     type: string
-                warehouseId:
+                scopeId:
                     type: string
         api.todo.v1.EmptyReply:
             type: object
@@ -1319,7 +1527,7 @@ components:
                     type: string
                 done:
                     type: boolean
-                warehouseId:
+                scopeId:
                     type: string
                 createdBy:
                     type: string
@@ -1338,7 +1546,7 @@ components:
                     type: string
                 done:
                     type: boolean
-                warehouseId:
+                scopeId:
                     type: string
 tags:
     - name: AuthService

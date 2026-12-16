@@ -1,5 +1,5 @@
 # 从仓库根目录构建：
-#   docker build -f app/todo/Dockerfile -t wms-todo:v1.0.0 .
+#   docker build -f app/todo/Dockerfile -t kratos-todo:v1.0.0 .
 FROM golang:1.27-alpine AS builder
 
 ARG VERSION=v1.0.0

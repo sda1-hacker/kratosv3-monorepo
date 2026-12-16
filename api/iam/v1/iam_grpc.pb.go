@@ -24,6 +24,7 @@ const (
 	IamService_RefreshToken_FullMethodName       = "/api.iam.v1.IamService/RefreshToken"
 	IamService_Logout_FullMethodName             = "/api.iam.v1.IamService/Logout"
 	IamService_GetProfile_FullMethodName         = "/api.iam.v1.IamService/GetProfile"
+	IamService_UpdateProfile_FullMethodName      = "/api.iam.v1.IamService/UpdateProfile"
 	IamService_ChangePassword_FullMethodName     = "/api.iam.v1.IamService/ChangePassword"
 	IamService_SwitchRole_FullMethodName         = "/api.iam.v1.IamService/SwitchRole"
 	IamService_CheckAuth_FullMethodName          = "/api.iam.v1.IamService/CheckAuth"
@@ -53,6 +54,10 @@ const (
 	IamService_DeleteApi_FullMethodName          = "/api.iam.v1.IamService/DeleteApi"
 	IamService_CreateOperationLog_FullMethodName = "/api.iam.v1.IamService/CreateOperationLog"
 	IamService_ListOperationLogs_FullMethodName  = "/api.iam.v1.IamService/ListOperationLogs"
+	IamService_ListDepartments_FullMethodName    = "/api.iam.v1.IamService/ListDepartments"
+	IamService_CreateDepartment_FullMethodName   = "/api.iam.v1.IamService/CreateDepartment"
+	IamService_UpdateDepartment_FullMethodName   = "/api.iam.v1.IamService/UpdateDepartment"
+	IamService_DeleteDepartment_FullMethodName   = "/api.iam.v1.IamService/DeleteDepartment"
 )
 
 // IamServiceClient is the client API for IamService service.
@@ -65,9 +70,10 @@ type IamServiceClient interface {
 	RefreshToken(ctx context.Context, in *RefreshTokenRequest, opts ...grpc.CallOption) (*RefreshTokenReply, error)
 	Logout(ctx context.Context, in *LogoutRequest, opts ...grpc.CallOption) (*LogoutReply, error)
 	GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*GetProfileReply, error)
+	UpdateProfile(ctx context.Context, in *UpdateProfileRequest, opts ...grpc.CallOption) (*UserInfo, error)
 	ChangePassword(ctx context.Context, in *ChangePasswordRequest, opts ...grpc.CallOption) (*EmptyReply, error)
 	SwitchRole(ctx context.Context, in *SwitchRoleRequest, opts ...grpc.CallOption) (*UserInfo, error)
-	// === 2. 网关核心鉴权（Redis 秒踢校验 + 动态 API 权限 + WMS 数据权限返回）===
+	// === 2. 网关核心鉴权（Redis 秒踢校验 + 动态 API 权限 + 通用数据权限返回）===
 	CheckAuth(ctx context.Context, in *CheckAuthRequest, opts ...grpc.CallOption) (*CheckAuthReply, error)
 	// === 3. 用户管理 ===
 	ListUsers(ctx context.Context, in *ListUsersRequest, opts ...grpc.CallOption) (*ListUsersReply, error)
@@ -100,6 +106,11 @@ type IamServiceClient interface {
 	// === 7. 操作审计日志 ===
 	CreateOperationLog(ctx context.Context, in *CreateOperationLogRequest, opts ...grpc.CallOption) (*EmptyReply, error)
 	ListOperationLogs(ctx context.Context, in *ListOperationLogsRequest, opts ...grpc.CallOption) (*ListOperationLogsReply, error)
+	// === 8. 部门 / 组织管理 ===
+	ListDepartments(ctx context.Context, in *ListDepartmentsRequest, opts ...grpc.CallOption) (*DepartmentTreeReply, error)
+	CreateDepartment(ctx context.Context, in *CreateDepartmentRequest, opts ...grpc.CallOption) (*DepartmentInfo, error)
+	UpdateDepartment(ctx context.Context, in *UpdateDepartmentRequest, opts ...grpc.CallOption) (*DepartmentInfo, error)
+	DeleteDepartment(ctx context.Context, in *IDRequest, opts ...grpc.CallOption) (*EmptyReply, error)
 }
 
 type iamServiceClient struct {
@@ -154,6 +165,16 @@ func (c *iamServiceClient) GetProfile(ctx context.Context, in *GetProfileRequest
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetProfileReply)
 	err := c.cc.Invoke(ctx, IamService_GetProfile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) UpdateProfile(ctx context.Context, in *UpdateProfileRequest, opts ...grpc.CallOption) (*UserInfo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UserInfo)
+	err := c.cc.Invoke(ctx, IamService_UpdateProfile_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -450,6 +471,46 @@ func (c *iamServiceClient) ListOperationLogs(ctx context.Context, in *ListOperat
 	return out, nil
 }
 
+func (c *iamServiceClient) ListDepartments(ctx context.Context, in *ListDepartmentsRequest, opts ...grpc.CallOption) (*DepartmentTreeReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DepartmentTreeReply)
+	err := c.cc.Invoke(ctx, IamService_ListDepartments_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) CreateDepartment(ctx context.Context, in *CreateDepartmentRequest, opts ...grpc.CallOption) (*DepartmentInfo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DepartmentInfo)
+	err := c.cc.Invoke(ctx, IamService_CreateDepartment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) UpdateDepartment(ctx context.Context, in *UpdateDepartmentRequest, opts ...grpc.CallOption) (*DepartmentInfo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DepartmentInfo)
+	err := c.cc.Invoke(ctx, IamService_UpdateDepartment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *iamServiceClient) DeleteDepartment(ctx context.Context, in *IDRequest, opts ...grpc.CallOption) (*EmptyReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyReply)
+	err := c.cc.Invoke(ctx, IamService_DeleteDepartment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // IamServiceServer is the server API for IamService service.
 // All implementations must embed UnimplementedIamServiceServer
 // for forward compatibility.
@@ -460,9 +521,10 @@ type IamServiceServer interface {
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenReply, error)
 	Logout(context.Context, *LogoutRequest) (*LogoutReply, error)
 	GetProfile(context.Context, *GetProfileRequest) (*GetProfileReply, error)
+	UpdateProfile(context.Context, *UpdateProfileRequest) (*UserInfo, error)
 	ChangePassword(context.Context, *ChangePasswordRequest) (*EmptyReply, error)
 	SwitchRole(context.Context, *SwitchRoleRequest) (*UserInfo, error)
-	// === 2. 网关核心鉴权（Redis 秒踢校验 + 动态 API 权限 + WMS 数据权限返回）===
+	// === 2. 网关核心鉴权（Redis 秒踢校验 + 动态 API 权限 + 通用数据权限返回）===
 	CheckAuth(context.Context, *CheckAuthRequest) (*CheckAuthReply, error)
 	// === 3. 用户管理 ===
 	ListUsers(context.Context, *ListUsersRequest) (*ListUsersReply, error)
@@ -495,6 +557,11 @@ type IamServiceServer interface {
 	// === 7. 操作审计日志 ===
 	CreateOperationLog(context.Context, *CreateOperationLogRequest) (*EmptyReply, error)
 	ListOperationLogs(context.Context, *ListOperationLogsRequest) (*ListOperationLogsReply, error)
+	// === 8. 部门 / 组织管理 ===
+	ListDepartments(context.Context, *ListDepartmentsRequest) (*DepartmentTreeReply, error)
+	CreateDepartment(context.Context, *CreateDepartmentRequest) (*DepartmentInfo, error)
+	UpdateDepartment(context.Context, *UpdateDepartmentRequest) (*DepartmentInfo, error)
+	DeleteDepartment(context.Context, *IDRequest) (*EmptyReply, error)
 	mustEmbedUnimplementedIamServiceServer()
 }
 
@@ -519,6 +586,9 @@ func (UnimplementedIamServiceServer) Logout(context.Context, *LogoutRequest) (*L
 }
 func (UnimplementedIamServiceServer) GetProfile(context.Context, *GetProfileRequest) (*GetProfileReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetProfile not implemented")
+}
+func (UnimplementedIamServiceServer) UpdateProfile(context.Context, *UpdateProfileRequest) (*UserInfo, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateProfile not implemented")
 }
 func (UnimplementedIamServiceServer) ChangePassword(context.Context, *ChangePasswordRequest) (*EmptyReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method ChangePassword not implemented")
@@ -606,6 +676,18 @@ func (UnimplementedIamServiceServer) CreateOperationLog(context.Context, *Create
 }
 func (UnimplementedIamServiceServer) ListOperationLogs(context.Context, *ListOperationLogsRequest) (*ListOperationLogsReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListOperationLogs not implemented")
+}
+func (UnimplementedIamServiceServer) ListDepartments(context.Context, *ListDepartmentsRequest) (*DepartmentTreeReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListDepartments not implemented")
+}
+func (UnimplementedIamServiceServer) CreateDepartment(context.Context, *CreateDepartmentRequest) (*DepartmentInfo, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateDepartment not implemented")
+}
+func (UnimplementedIamServiceServer) UpdateDepartment(context.Context, *UpdateDepartmentRequest) (*DepartmentInfo, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateDepartment not implemented")
+}
+func (UnimplementedIamServiceServer) DeleteDepartment(context.Context, *IDRequest) (*EmptyReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteDepartment not implemented")
 }
 func (UnimplementedIamServiceServer) mustEmbedUnimplementedIamServiceServer() {}
 func (UnimplementedIamServiceServer) testEmbeddedByValue()                    {}
@@ -714,6 +796,24 @@ func _IamService_GetProfile_Handler(srv interface{}, ctx context.Context, dec fu
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(IamServiceServer).GetProfile(ctx, req.(*GetProfileRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_UpdateProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateProfileRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).UpdateProfile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_UpdateProfile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).UpdateProfile(ctx, req.(*UpdateProfileRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1240,6 +1340,78 @@ func _IamService_ListOperationLogs_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _IamService_ListDepartments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListDepartmentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).ListDepartments(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_ListDepartments_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).ListDepartments(ctx, req.(*ListDepartmentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_CreateDepartment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateDepartmentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).CreateDepartment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_CreateDepartment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).CreateDepartment(ctx, req.(*CreateDepartmentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_UpdateDepartment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateDepartmentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).UpdateDepartment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_UpdateDepartment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).UpdateDepartment(ctx, req.(*UpdateDepartmentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IamService_DeleteDepartment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).DeleteDepartment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_DeleteDepartment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).DeleteDepartment(ctx, req.(*IDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // IamService_ServiceDesc is the grpc.ServiceDesc for IamService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1266,6 +1438,10 @@ var IamService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetProfile",
 			Handler:    _IamService_GetProfile_Handler,
+		},
+		{
+			MethodName: "UpdateProfile",
+			Handler:    _IamService_UpdateProfile_Handler,
 		},
 		{
 			MethodName: "ChangePassword",
@@ -1382,6 +1558,22 @@ var IamService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListOperationLogs",
 			Handler:    _IamService_ListOperationLogs_Handler,
+		},
+		{
+			MethodName: "ListDepartments",
+			Handler:    _IamService_ListDepartments_Handler,
+		},
+		{
+			MethodName: "CreateDepartment",
+			Handler:    _IamService_CreateDepartment_Handler,
+		},
+		{
+			MethodName: "UpdateDepartment",
+			Handler:    _IamService_UpdateDepartment_Handler,
+		},
+		{
+			MethodName: "DeleteDepartment",
+			Handler:    _IamService_DeleteDepartment_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

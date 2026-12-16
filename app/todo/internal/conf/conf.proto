@@ -6,11 +6,17 @@ option go_package = "kratosv3-monorepo/app/todo/internal/conf;conf";
 import "google/protobuf/duration.proto";
 
 message Bootstrap {
-  Server server = 1;
-  Data data = 2;
-  Registry registry = 3;
-  Observability observability = 4;
-  Log log = 5;
+  App app = 1;
+  Server server = 2;
+  Data data = 3;
+  Registry registry = 4;
+  Observability observability = 5;
+  Log log = 6;
+}
+
+message App {
+  string name = 1;    // 注册到 Nacos 与可观测系统的唯一服务名（复制模板建新服务时改此处即可，如 app.order）
+  string version = 2; // 服务版本号
 }
 
 message Server {

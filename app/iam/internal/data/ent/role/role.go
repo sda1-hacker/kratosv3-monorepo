@@ -28,8 +28,8 @@ const (
 	FieldDefaultRouter = "default_router"
 	// FieldDataScope holds the string denoting the data_scope field in the database.
 	FieldDataScope = "data_scope"
-	// FieldWarehouseIds holds the string denoting the warehouse_ids field in the database.
-	FieldWarehouseIds = "warehouse_ids"
+	// FieldScopeIds holds the string denoting the scope_ids field in the database.
+	FieldScopeIds = "scope_ids"
 	// FieldSort holds the string denoting the sort field in the database.
 	FieldSort = "sort"
 	// FieldStatus holds the string denoting the status field in the database.
@@ -71,7 +71,7 @@ var Columns = []string{
 	FieldName,
 	FieldDefaultRouter,
 	FieldDataScope,
-	FieldWarehouseIds,
+	FieldScopeIds,
 	FieldSort,
 	FieldStatus,
 	FieldRemark,

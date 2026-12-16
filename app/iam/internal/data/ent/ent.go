@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"kratosv3-monorepo/app/iam/internal/data/ent/api"
+	"kratosv3-monorepo/app/iam/internal/data/ent/department"
 	"kratosv3-monorepo/app/iam/internal/data/ent/menu"
 	"kratosv3-monorepo/app/iam/internal/data/ent/operationlog"
 	"kratosv3-monorepo/app/iam/internal/data/ent/role"
@@ -78,6 +79,7 @@ func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			api.Table:          api.ValidColumn,
+			department.Table:   department.ValidColumn,
 			menu.Table:         menu.ValidColumn,
 			operationlog.Table: operationlog.ValidColumn,
 			role.Table:         role.ValidColumn,

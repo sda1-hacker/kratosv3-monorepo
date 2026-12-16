@@ -1,12 +1,12 @@
 /**
- * IAM & BFF 前后端契约类型定义（100% 对齐 api/iam/v1/iam.proto 与 api/bff/v1/auth.proto）
- * 说明：Kratos v3 protojson 会将 int64 序列化为字符串（如 "1"），并可能省略零值字段，
- *       因此 ID 统一使用 EntityID（string | number），消费处通过 toId / toNum 规范化处理。
+ * IAM & BFF 前后端契约类型定义（100% 对齐 Kratos v3 encoding/json 序列化协议）
+ * 说明：
+ *   1. Kratos v3 默认使用 Go 标准库 encoding/json：底层传输为 snake_case 键名 + 原生 JSON number；
+ *   2. src/utils/request.ts 在网络边界自动完成 snake_case <-> camelCase 键名转换，
+ *      因此前端业务代码全程使用自然流畅的 camelCase 与 number ID。
  */
 
-export type EntityID = string | number
-
-export type DataScope = 'ALL' | 'CUSTOM' | 'SELF'
+export type DataScope = 'ALL' | 'DEPT_AND_CHILD' | 'DEPT' | 'CUSTOM' | 'SELF'
 
 /** 菜单节点类型：1-目录 2-菜单页面 3-按钮权限点 */
 export type MenuNodeType = 1 | 2 | 3
@@ -19,29 +19,46 @@ export interface TokenPair {
 
 /** 用户视图对象（对应 proto UserInfo） */
 export interface UserInfo {
-  id: string
+  id: number
   username: string
   nickname?: string
   avatar?: string
   phone?: string
   email?: string
   status?: number // 1-正常 0-禁用
-  defaultRoleId?: string
+  defaultRoleId?: number
+  deptId?: number
+  deptName?: string
   remark?: string
   roles?: string[]
-  roleIds?: string[]
+  roleIds?: number[]
   createdAt?: string
+}
+
+/** 组织 / 部门树节点（对应 proto DepartmentInfo） */
+export interface DepartmentInfo {
+  id: number
+  parentId?: number
+  name: string
+  code?: string
+  leader?: string
+  phone?: string
+  email?: string
+  sort?: number
+  status?: number // 1-启用 0-禁用
+  remark?: string
+  children?: DepartmentInfo[]
 }
 
 /** 角色树节点对象（对应 proto RoleInfo） */
 export interface RoleInfo {
-  id: string
-  parentId?: string
+  id: number
+  parentId?: number
   code: string
   name: string
   defaultRouter?: string
   dataScope?: DataScope | string
-  warehouseIds?: string[]
+  scopeIds?: number[]
   sort?: number
   status?: number // 1-启用 0-禁用
   remark?: string
@@ -50,8 +67,8 @@ export interface RoleInfo {
 
 /** 动态菜单与按钮树节点（对应 proto MenuInfo） */
 export interface MenuInfo {
-  id: string
-  parentId?: string
+  id: number
+  parentId?: number
   type?: MenuNodeType | number // 1-目录 2-菜单 3-按钮
   name?: string
   path?: string
@@ -69,7 +86,7 @@ export interface MenuInfo {
 
 /** 后端 API 资源（对应 proto ApiInfo） */
 export interface ApiInfo {
-  id: string
+  id: number
   group: string
   operation: string
   method?: string
@@ -79,15 +96,15 @@ export interface ApiInfo {
 
 /** 操作审计日志（对应 proto OperationLogInfo） */
 export interface OperationLogInfo {
-  id: string
-  operatorId?: string
+  id: number
+  operatorId?: number
   username?: string
   operation: string
   method?: string
   path?: string
   clientIp?: string
   statusCode?: number
-  latencyMs?: string | number
+  latencyMs?: number
   errorMessage?: string
   traceId?: string
   createdAt?: string
@@ -108,6 +125,7 @@ export interface GetProfileReply {
   menus?: MenuInfo[]
   permsCodes?: string[]
   apiOperations?: string[]
+  defaultRouter?: string
 }
 
 export interface UserMenuTreeReply {
@@ -118,7 +136,7 @@ export interface UserMenuTreeReply {
 /** 列表与通用响应 */
 export interface PagedReply<T> {
   items?: T[]
-  total?: string | number
+  total?: number
 }
 
 export interface ListReply<T> {
@@ -126,7 +144,7 @@ export interface ListReply<T> {
 }
 
 export interface IDListReply {
-  ids?: string[]
+  ids?: number[]
 }
 
 /** Kratos 标准错误体 */
@@ -137,14 +155,8 @@ export interface KratosErrorResponse {
   metadata?: Record<string, string>
 }
 
-/** 将 protojson 的 int64（string/number/undefined）统一转为字符串 ID */
-export function toIdStr(v: EntityID | undefined | null): string {
-  if (v === undefined || v === null || v === '') return '0'
-  return String(v)
-}
-
-/** 将 protojson 的 int64/int32 统一转为数字 */
-export function toNum(v: EntityID | undefined | null, fallback = 0): number {
+/** 安全转为数字（兼容缺省/零值省略） */
+export function toNum(v: string | number | undefined | null, fallback = 0): number {
   if (v === undefined || v === null || v === '') return fallback
   const n = Number(v)
   return Number.isNaN(n) ? fallback : n

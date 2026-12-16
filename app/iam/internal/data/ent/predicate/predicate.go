@@ -9,6 +9,9 @@ import (
 // Api is the predicate function for api builders.
 type Api func(*sql.Selector)
 
+// Department is the predicate function for department builders.
+type Department func(*sql.Selector)
+
 // Menu is the predicate function for menu builders.
 type Menu func(*sql.Selector)
 

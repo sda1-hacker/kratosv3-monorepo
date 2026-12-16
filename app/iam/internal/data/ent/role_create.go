@@ -105,9 +105,9 @@ func (_c *RoleCreate) SetNillableDataScope(v *string) *RoleCreate {
 	return _c
 }
 
-// SetWarehouseIds sets the "warehouse_ids" field.
-func (_c *RoleCreate) SetWarehouseIds(v []int64) *RoleCreate {
-	_c.mutation.SetWarehouseIds(v)
+// SetScopeIds sets the "scope_ids" field.
+func (_c *RoleCreate) SetScopeIds(v []int64) *RoleCreate {
+	_c.mutation.SetScopeIds(v)
 	return _c
 }
 
@@ -390,9 +390,9 @@ func (_c *RoleCreate) createSpec() (*Role, *sqlgraph.CreateSpec) {
 		_spec.SetField(role.FieldDataScope, field.TypeString, value)
 		_node.DataScope = value
 	}
-	if value, ok := _c.mutation.WarehouseIds(); ok {
-		_spec.SetField(role.FieldWarehouseIds, field.TypeJSON, value)
-		_node.WarehouseIds = value
+	if value, ok := _c.mutation.ScopeIds(); ok {
+		_spec.SetField(role.FieldScopeIds, field.TypeJSON, value)
+		_node.ScopeIds = value
 	}
 	if value, ok := _c.mutation.Sort(); ok {
 		_spec.SetField(role.FieldSort, field.TypeInt32, value)

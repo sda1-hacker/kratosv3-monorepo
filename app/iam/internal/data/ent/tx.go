@@ -14,6 +14,8 @@ type Tx struct {
 	config
 	// Api is the client for interacting with the Api builders.
 	Api *APIClient
+	// Department is the client for interacting with the Department builders.
+	Department *DepartmentClient
 	// Menu is the client for interacting with the Menu builders.
 	Menu *MenuClient
 	// OperationLog is the client for interacting with the OperationLog builders.
@@ -154,6 +156,7 @@ func (tx *Tx) Client() *Client {
 
 func (tx *Tx) init() {
 	tx.Api = NewAPIClient(tx.config)
+	tx.Department = NewDepartmentClient(tx.config)
 	tx.Menu = NewMenuClient(tx.config)
 	tx.OperationLog = NewOperationLogClient(tx.config)
 	tx.Role = NewRoleClient(tx.config)

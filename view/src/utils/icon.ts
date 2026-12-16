@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 import {
   IconApps,
+  IconBranch,
   IconCheckCircle,
   IconCode,
   IconCommand,
@@ -34,6 +35,7 @@ const ICON_MAP: Record<string, Component> = {
   Document: IconFile,
   File: IconFile,
   Folder: IconFolder,
+  Branch: IconBranch,
   Apps: IconApps,
   Storage: IconStorage,
   Lock: IconLock,

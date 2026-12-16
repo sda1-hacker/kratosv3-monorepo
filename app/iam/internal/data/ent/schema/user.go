@@ -28,6 +28,7 @@ func (User) Fields() []ent.Field {
 		field.Int8("status").Default(1).Comment("状态: 1-正常 0-禁用"),
 		field.Int64("token_version").Default(1).Comment("Token 版本号，递增即秒踢所有旧 Token"),
 		field.Int64("default_role_id").Default(0).Comment("当前默认激活角色 ID（支持多角色切换）"),
+		field.Int64("dept_id").Default(0).Comment("所属部门 ID（0 表示未分配部门）"),
 		field.String("remark").Default("").MaxLen(255).Comment("备注"),
 		field.Time("deleted_at").Optional().Nillable().Comment("软删除时间"),
 	}
@@ -43,5 +44,6 @@ func (User) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("deleted_at"),
 		index.Fields("status"),
+		index.Fields("dept_id"),
 	}
 }

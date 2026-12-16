@@ -15,6 +15,6 @@ import (
 	"github.com/google/wire"
 )
 
-func wireApp(*conf.Server, *conf.Data, *conf.Registry, *slog.Logger) (*appBundle, func(), error) {
+func wireApp(*conf.App, *conf.Server, *conf.Data, *conf.Registry, *slog.Logger) (*appBundle, func(), error) {
 	panic(wire.Build(server.ProviderSet, data.ProviderSet, biz.ProviderSet, service.ProviderSet, newAppBundle))
 }

@@ -22,7 +22,7 @@ func (s *TodoService) CreateTodo(ctx context.Context, req *todov1.CreateTodoRequ
 	item, err := s.uc.Create(ctx, &biz.Todo{
 		Title:       req.GetTitle(),
 		Description: req.GetDescription(),
-		WarehouseID: req.GetWarehouseId(),
+		ScopeID:     req.GetScopeId(),
 	})
 	if err != nil {
 		return nil, err
@@ -48,9 +48,9 @@ func (s *TodoService) ListTodos(ctx context.Context, req *todov1.ListTodosReques
 		d := req.GetDone()
 		params.Done = &d
 	}
-	if req.WarehouseId != nil {
-		wid := req.GetWarehouseId()
-		params.WarehouseID = &wid
+	if req.ScopeId != nil {
+		sid := req.GetScopeId()
+		params.ScopeID = &sid
 	}
 
 	items, total, err := s.uc.List(ctx, params)
@@ -70,7 +70,7 @@ func (s *TodoService) UpdateTodo(ctx context.Context, req *todov1.UpdateTodoRequ
 		Title:       req.GetTitle(),
 		Description: req.GetDescription(),
 		Done:        req.GetDone(),
-		WarehouseID: req.GetWarehouseId(),
+		ScopeID:     req.GetScopeId(),
 	})
 	if err != nil {
 		return nil, err
@@ -94,7 +94,7 @@ func toProtoTodo(t *biz.Todo) *todov1.TodoInfo {
 		Title:       t.Title,
 		Description: t.Description,
 		Done:        t.Done,
-		WarehouseId: t.WarehouseID,
+		ScopeId:     t.ScopeID,
 		CreatedBy:   t.CreatedBy,
 		CreatedAt:   t.CreatedAt.Format(time.RFC3339),
 		UpdatedAt:   t.UpdatedAt.Format(time.RFC3339),

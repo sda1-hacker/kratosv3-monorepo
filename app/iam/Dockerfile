@@ -1,5 +1,5 @@
 # 从仓库根目录构建：
-#   docker build -f app/iam/Dockerfile -t wms-iam:v1.0.0 .
+#   docker build -f app/iam/Dockerfile -t kratos-iam:v1.0.0 .
 FROM golang:1.27-alpine AS builder
 
 ARG VERSION=v1.0.0

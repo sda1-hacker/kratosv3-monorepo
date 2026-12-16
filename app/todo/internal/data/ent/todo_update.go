@@ -76,24 +76,24 @@ func (_u *TodoUpdate) SetNillableDone(v *bool) *TodoUpdate {
 	return _u
 }
 
-// SetWarehouseID sets the "warehouse_id" field.
-func (_u *TodoUpdate) SetWarehouseID(v int64) *TodoUpdate {
-	_u.mutation.ResetWarehouseID()
-	_u.mutation.SetWarehouseID(v)
+// SetScopeID sets the "scope_id" field.
+func (_u *TodoUpdate) SetScopeID(v int64) *TodoUpdate {
+	_u.mutation.ResetScopeID()
+	_u.mutation.SetScopeID(v)
 	return _u
 }
 
-// SetNillableWarehouseID sets the "warehouse_id" field if the given value is not nil.
-func (_u *TodoUpdate) SetNillableWarehouseID(v *int64) *TodoUpdate {
+// SetNillableScopeID sets the "scope_id" field if the given value is not nil.
+func (_u *TodoUpdate) SetNillableScopeID(v *int64) *TodoUpdate {
 	if v != nil {
-		_u.SetWarehouseID(*v)
+		_u.SetScopeID(*v)
 	}
 	return _u
 }
 
-// AddWarehouseID adds value to the "warehouse_id" field.
-func (_u *TodoUpdate) AddWarehouseID(v int64) *TodoUpdate {
-	_u.mutation.AddWarehouseID(v)
+// AddScopeID adds value to the "scope_id" field.
+func (_u *TodoUpdate) AddScopeID(v int64) *TodoUpdate {
+	_u.mutation.AddScopeID(v)
 	return _u
 }
 
@@ -218,11 +218,11 @@ func (_u *TodoUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Done(); ok {
 		_spec.SetField(todo.FieldDone, field.TypeBool, value)
 	}
-	if value, ok := _u.mutation.WarehouseID(); ok {
-		_spec.SetField(todo.FieldWarehouseID, field.TypeInt64, value)
+	if value, ok := _u.mutation.ScopeID(); ok {
+		_spec.SetField(todo.FieldScopeID, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.AddedWarehouseID(); ok {
-		_spec.AddField(todo.FieldWarehouseID, field.TypeInt64, value)
+	if value, ok := _u.mutation.AddedScopeID(); ok {
+		_spec.AddField(todo.FieldScopeID, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.CreatedBy(); ok {
 		_spec.SetField(todo.FieldCreatedBy, field.TypeInt64, value)
@@ -304,24 +304,24 @@ func (_u *TodoUpdateOne) SetNillableDone(v *bool) *TodoUpdateOne {
 	return _u
 }
 
-// SetWarehouseID sets the "warehouse_id" field.
-func (_u *TodoUpdateOne) SetWarehouseID(v int64) *TodoUpdateOne {
-	_u.mutation.ResetWarehouseID()
-	_u.mutation.SetWarehouseID(v)
+// SetScopeID sets the "scope_id" field.
+func (_u *TodoUpdateOne) SetScopeID(v int64) *TodoUpdateOne {
+	_u.mutation.ResetScopeID()
+	_u.mutation.SetScopeID(v)
 	return _u
 }
 
-// SetNillableWarehouseID sets the "warehouse_id" field if the given value is not nil.
-func (_u *TodoUpdateOne) SetNillableWarehouseID(v *int64) *TodoUpdateOne {
+// SetNillableScopeID sets the "scope_id" field if the given value is not nil.
+func (_u *TodoUpdateOne) SetNillableScopeID(v *int64) *TodoUpdateOne {
 	if v != nil {
-		_u.SetWarehouseID(*v)
+		_u.SetScopeID(*v)
 	}
 	return _u
 }
 
-// AddWarehouseID adds value to the "warehouse_id" field.
-func (_u *TodoUpdateOne) AddWarehouseID(v int64) *TodoUpdateOne {
-	_u.mutation.AddWarehouseID(v)
+// AddScopeID adds value to the "scope_id" field.
+func (_u *TodoUpdateOne) AddScopeID(v int64) *TodoUpdateOne {
+	_u.mutation.AddScopeID(v)
 	return _u
 }
 
@@ -476,11 +476,11 @@ func (_u *TodoUpdateOne) sqlSave(ctx context.Context) (_node *Todo, err error) {
 	if value, ok := _u.mutation.Done(); ok {
 		_spec.SetField(todo.FieldDone, field.TypeBool, value)
 	}
-	if value, ok := _u.mutation.WarehouseID(); ok {
-		_spec.SetField(todo.FieldWarehouseID, field.TypeInt64, value)
+	if value, ok := _u.mutation.ScopeID(); ok {
+		_spec.SetField(todo.FieldScopeID, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.AddedWarehouseID(); ok {
-		_spec.AddField(todo.FieldWarehouseID, field.TypeInt64, value)
+	if value, ok := _u.mutation.AddedScopeID(); ok {
+		_spec.AddField(todo.FieldScopeID, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.CreatedBy(); ok {
 		_spec.SetField(todo.FieldCreatedBy, field.TypeInt64, value)

@@ -79,9 +79,9 @@ func Done(v bool) predicate.Todo {
 	return predicate.Todo(sql.FieldEQ(FieldDone, v))
 }
 
-// WarehouseID applies equality check predicate on the "warehouse_id" field. It's identical to WarehouseIDEQ.
-func WarehouseID(v int64) predicate.Todo {
-	return predicate.Todo(sql.FieldEQ(FieldWarehouseID, v))
+// ScopeID applies equality check predicate on the "scope_id" field. It's identical to ScopeIDEQ.
+func ScopeID(v int64) predicate.Todo {
+	return predicate.Todo(sql.FieldEQ(FieldScopeID, v))
 }
 
 // CreatedBy applies equality check predicate on the "created_by" field. It's identical to CreatedByEQ.
@@ -314,44 +314,44 @@ func DoneNEQ(v bool) predicate.Todo {
 	return predicate.Todo(sql.FieldNEQ(FieldDone, v))
 }
 
-// WarehouseIDEQ applies the EQ predicate on the "warehouse_id" field.
-func WarehouseIDEQ(v int64) predicate.Todo {
-	return predicate.Todo(sql.FieldEQ(FieldWarehouseID, v))
+// ScopeIDEQ applies the EQ predicate on the "scope_id" field.
+func ScopeIDEQ(v int64) predicate.Todo {
+	return predicate.Todo(sql.FieldEQ(FieldScopeID, v))
 }
 
-// WarehouseIDNEQ applies the NEQ predicate on the "warehouse_id" field.
-func WarehouseIDNEQ(v int64) predicate.Todo {
-	return predicate.Todo(sql.FieldNEQ(FieldWarehouseID, v))
+// ScopeIDNEQ applies the NEQ predicate on the "scope_id" field.
+func ScopeIDNEQ(v int64) predicate.Todo {
+	return predicate.Todo(sql.FieldNEQ(FieldScopeID, v))
 }
 
-// WarehouseIDIn applies the In predicate on the "warehouse_id" field.
-func WarehouseIDIn(vs ...int64) predicate.Todo {
-	return predicate.Todo(sql.FieldIn(FieldWarehouseID, vs...))
+// ScopeIDIn applies the In predicate on the "scope_id" field.
+func ScopeIDIn(vs ...int64) predicate.Todo {
+	return predicate.Todo(sql.FieldIn(FieldScopeID, vs...))
 }
 
-// WarehouseIDNotIn applies the NotIn predicate on the "warehouse_id" field.
-func WarehouseIDNotIn(vs ...int64) predicate.Todo {
-	return predicate.Todo(sql.FieldNotIn(FieldWarehouseID, vs...))
+// ScopeIDNotIn applies the NotIn predicate on the "scope_id" field.
+func ScopeIDNotIn(vs ...int64) predicate.Todo {
+	return predicate.Todo(sql.FieldNotIn(FieldScopeID, vs...))
 }
 
-// WarehouseIDGT applies the GT predicate on the "warehouse_id" field.
-func WarehouseIDGT(v int64) predicate.Todo {
-	return predicate.Todo(sql.FieldGT(FieldWarehouseID, v))
+// ScopeIDGT applies the GT predicate on the "scope_id" field.
+func ScopeIDGT(v int64) predicate.Todo {
+	return predicate.Todo(sql.FieldGT(FieldScopeID, v))
 }
 
-// WarehouseIDGTE applies the GTE predicate on the "warehouse_id" field.
-func WarehouseIDGTE(v int64) predicate.Todo {
-	return predicate.Todo(sql.FieldGTE(FieldWarehouseID, v))
+// ScopeIDGTE applies the GTE predicate on the "scope_id" field.
+func ScopeIDGTE(v int64) predicate.Todo {
+	return predicate.Todo(sql.FieldGTE(FieldScopeID, v))
 }
 
-// WarehouseIDLT applies the LT predicate on the "warehouse_id" field.
-func WarehouseIDLT(v int64) predicate.Todo {
-	return predicate.Todo(sql.FieldLT(FieldWarehouseID, v))
+// ScopeIDLT applies the LT predicate on the "scope_id" field.
+func ScopeIDLT(v int64) predicate.Todo {
+	return predicate.Todo(sql.FieldLT(FieldScopeID, v))
 }
 
-// WarehouseIDLTE applies the LTE predicate on the "warehouse_id" field.
-func WarehouseIDLTE(v int64) predicate.Todo {
-	return predicate.Todo(sql.FieldLTE(FieldWarehouseID, v))
+// ScopeIDLTE applies the LTE predicate on the "scope_id" field.
+func ScopeIDLTE(v int64) predicate.Todo {
+	return predicate.Todo(sql.FieldLTE(FieldScopeID, v))
 }
 
 // CreatedByEQ applies the EQ predicate on the "created_by" field.

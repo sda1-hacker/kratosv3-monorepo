@@ -1,13 +1,13 @@
 -- ============================================================================
--- WMS IAM 核心表结构初始化脚本（MySQL 8.0+ / utf8mb4）
+-- Kratos Base IAM 核心表结构初始化脚本（MySQL 8.0+ / utf8mb4）
 -- 说明：
 --   1. 与 app/iam/internal/data/ent/schema/*.go 定义 100% 对齐，供生产/测试环境人工或 CI/CD 执行
 --   2. 幂等安全（全部使用 CREATE TABLE IF NOT EXISTS），支持重复执行
 --   3. 分布式多副本部署时严禁在业务进程内自动执行 DDL，应由 DBA / 发布流水线 / K8s Job 先行执行本脚本
 --
 -- 用法示例：
---   mysql -u root -p123456 kratos_wms < deploy/sql/001_iam_schema.sql
---   mysql -u root -p123456 kratos_wms < deploy/sql/002_iam_seed.sql
+--   mysql -u root -p123456 kratos_base < deploy/sql/001_iam_schema.sql
+--   mysql -u root -p123456 kratos_base < deploy/sql/002_iam_seed.sql
 -- ============================================================================
 
 SET NAMES utf8mb4;
@@ -27,26 +27,65 @@ CREATE TABLE IF NOT EXISTS `users` (
     `status`          TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1-正常 0-禁用',
     `token_version`   BIGINT       NOT NULL DEFAULT 1 COMMENT 'Token 版本号，递增即秒踢所有旧 JWT',
     `default_role_id` BIGINT       NOT NULL DEFAULT 0 COMMENT '当前默认激活角色 ID（支持多角色切换）',
+    `dept_id`         BIGINT       NOT NULL DEFAULT 0 COMMENT '所属部门 ID（0 表示未分配部门）',
     `remark`          VARCHAR(255) NOT NULL DEFAULT '' COMMENT '备注',
     `deleted_at`      DATETIME(3)  NULL DEFAULT NULL COMMENT '软删除时间',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_users_username` (`username`),
     KEY `user_updated_at` (`updated_at`),
     KEY `user_deleted_at` (`deleted_at`),
-    KEY `user_status` (`status`)
+    KEY `user_status` (`status`),
+    KEY `user_dept_id` (`dept_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='IAM 用户表';
 
--- 2. 角色表（对标 gin-vue-admin SysAuthority，支持父子角色树与 WMS 仓库数据权限）
+-- 兼容存量库幂等补齐 users.dept_id 列与索引（新库建表时已包含该列，自动跳过）
+SET @users_dept_col_exists := (
+    SELECT COUNT(*)
+    FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'users'
+      AND COLUMN_NAME = 'dept_id'
+);
+SET @sql_add_users_dept_col := IF(
+    @users_dept_col_exists = 0,
+    'ALTER TABLE `users` ADD COLUMN `dept_id` BIGINT NOT NULL DEFAULT 0 COMMENT ''所属部门 ID（0 表示未分配部门）'' AFTER `default_role_id`, ADD KEY `user_dept_id` (`dept_id`)',
+    'SELECT 1'
+);
+PREPARE stmt_users_dept FROM @sql_add_users_dept_col;
+EXECUTE stmt_users_dept;
+DEALLOCATE PREPARE stmt_users_dept;
+
+-- 2. 部门/组织树形表（支撑用户归属与 DEPT / DEPT_AND_CHILD / CUSTOM 数据权限）
+CREATE TABLE IF NOT EXISTS `departments` (
+    `id`         BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
+    `created_at` DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    `updated_at` DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    `parent_id`  BIGINT       NOT NULL DEFAULT 0 COMMENT '父部门 ID（0 表示顶级组织）',
+    `name`       VARCHAR(64)  NOT NULL COMMENT '部门名称',
+    `code`       VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '部门编码（如 HQ / RD / OPS）',
+    `leader`     VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '部门负责人',
+    `phone`      VARCHAR(32)  NOT NULL DEFAULT '' COMMENT '联系电话',
+    `email`      VARCHAR(128) NOT NULL DEFAULT '' COMMENT '联系邮箱',
+    `sort`       INT          NOT NULL DEFAULT 0 COMMENT '同级排序（升序）',
+    `status`     TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1-启用 0-禁用',
+    `remark`     VARCHAR(255) NOT NULL DEFAULT '' COMMENT '备注',
+    PRIMARY KEY (`id`),
+    KEY `department_updated_at` (`updated_at`),
+    KEY `department_parent_id_sort` (`parent_id`, `sort`),
+    KEY `department_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='IAM 组织部门表';
+
+-- 2. 角色表（对标 gin-vue-admin SysAuthority，支持父子角色树与通用资源范围数据权限）
 CREATE TABLE IF NOT EXISTS `roles` (
     `id`             BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
     `created_at`     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     `updated_at`     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
     `parent_id`      BIGINT       NOT NULL DEFAULT 0 COMMENT '父角色 ID（0 表示顶级角色）',
-    `code`           VARCHAR(64)  NOT NULL COMMENT '角色唯一编码（如 super_admin / warehouse_operator）',
+    `code`           VARCHAR(64)  NOT NULL COMMENT '角色唯一编码（如 super_admin / operator）',
     `name`           VARCHAR(64)  NOT NULL COMMENT '角色名称',
     `default_router` VARCHAR(128) NOT NULL DEFAULT '/dashboard' COMMENT '登录后前端默认首页路由',
-    `data_scope`     VARCHAR(32)  NOT NULL DEFAULT 'ALL' COMMENT 'WMS 数据权限：ALL-全部仓库 / CUSTOM-指定仓库 / SELF-仅本人',
-    `warehouse_ids`  JSON         NULL COMMENT '当 data_scope=CUSTOM 时授权的仓库 ID 数组',
+    `data_scope`     VARCHAR(32)  NOT NULL DEFAULT 'ALL' COMMENT '数据权限：ALL-全部 / DEPT_AND_CHILD-本部门及以下 / DEPT-本部门 / CUSTOM-自定义部门 / SELF-仅本人',
+    `scope_ids`      JSON         NULL COMMENT '当 data_scope=CUSTOM 时授权的部门 ID 数组',
     `sort`           INT          NOT NULL DEFAULT 0 COMMENT '同级排序（升序）',
     `status`         TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1-启用 0-禁用',
     `remark`         VARCHAR(255) NOT NULL DEFAULT '' COMMENT '备注',

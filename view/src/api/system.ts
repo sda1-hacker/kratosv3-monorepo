@@ -2,7 +2,7 @@ import { request } from '@/utils/request'
 import type {
   ApiInfo,
   DataScope,
-  EntityID,
+  DepartmentInfo,
   IDListReply,
   ListReply,
   MenuInfo,
@@ -20,8 +20,9 @@ import type {
 export interface ListUsersQuery {
   keyword?: string
   status?: number
+  deptId?: number
   page?: number
-  page_size?: number
+  pageSize?: number
 }
 
 export interface CreateUserPayload {
@@ -31,8 +32,9 @@ export interface CreateUserPayload {
   phone?: string
   email?: string
   status?: number
+  deptId?: number
   remark?: string
-  roleIds?: string[]
+  roleIds?: number[]
 }
 
 export interface UpdateUserPayload {
@@ -40,6 +42,7 @@ export interface UpdateUserPayload {
   avatar?: string
   phone?: string
   email?: string
+  deptId?: number
   remark?: string
 }
 
@@ -60,7 +63,7 @@ export function createUserApi(data: CreateUserPayload) {
   })
 }
 
-export function updateUserApi(id: EntityID, data: UpdateUserPayload) {
+export function updateUserApi(id: number, data: UpdateUserPayload) {
   return request<UserInfo>({
     url: `/v1/system/users/${id}`,
     method: 'PUT',
@@ -68,14 +71,14 @@ export function updateUserApi(id: EntityID, data: UpdateUserPayload) {
   })
 }
 
-export function deleteUserApi(id: EntityID) {
+export function deleteUserApi(id: number) {
   return request<Record<string, never>>({
     url: `/v1/system/users/${id}`,
     method: 'DELETE',
   })
 }
 
-export function setUserStatusApi(id: EntityID, status: number) {
+export function setUserStatusApi(id: number, status: number) {
   return request<Record<string, never>>({
     url: `/v1/system/users/${id}/status`,
     method: 'PATCH',
@@ -83,7 +86,7 @@ export function setUserStatusApi(id: EntityID, status: number) {
   })
 }
 
-export function resetPasswordApi(id: EntityID, newPassword: string) {
+export function resetPasswordApi(id: number, newPassword: string) {
   return request<Record<string, never>>({
     url: `/v1/system/users/${id}/reset-password`,
     method: 'POST',
@@ -91,11 +94,11 @@ export function resetPasswordApi(id: EntityID, newPassword: string) {
   })
 }
 
-export function assignUserRolesApi(userId: EntityID, roleIds: EntityID[]) {
+export function assignUserRolesApi(userId: number, roleIds: number[]) {
   return request<Record<string, never>>({
     url: `/v1/system/users/${userId}/roles`,
     method: 'POST',
-    data: { roleIds: roleIds.map((x) => String(x)) },
+    data: { roleIds },
   })
 }
 
@@ -109,22 +112,22 @@ export interface ListRolesQuery {
 }
 
 export interface CreateRolePayload {
-  parentId?: string
+  parentId?: number
   code: string
   name: string
   defaultRouter?: string
   dataScope?: DataScope | string
-  warehouseIds?: string[]
+  scopeIds?: number[]
   sort?: number
   remark?: string
 }
 
 export interface UpdateRolePayload {
-  parentId?: string
+  parentId?: number
   name: string
   defaultRouter?: string
   dataScope?: DataScope | string
-  warehouseIds?: string[]
+  scopeIds?: number[]
   sort?: number
   status?: number
   remark?: string
@@ -147,7 +150,7 @@ export function createRoleApi(data: CreateRolePayload) {
   })
 }
 
-export function updateRoleApi(id: EntityID, data: UpdateRolePayload) {
+export function updateRoleApi(id: number, data: UpdateRolePayload) {
   return request<RoleInfo>({
     url: `/v1/system/roles/${id}`,
     method: 'PUT',
@@ -155,40 +158,40 @@ export function updateRoleApi(id: EntityID, data: UpdateRolePayload) {
   })
 }
 
-export function deleteRoleApi(id: EntityID) {
+export function deleteRoleApi(id: number) {
   return request<Record<string, never>>({
     url: `/v1/system/roles/${id}`,
     method: 'DELETE',
   })
 }
 
-export function getRoleMenuIdsApi(roleId: EntityID) {
+export function getRoleMenuIdsApi(roleId: number) {
   return request<IDListReply>({
     url: `/v1/system/roles/${roleId}/menus`,
     method: 'GET',
   })
 }
 
-export function assignRoleMenusApi(roleId: EntityID, menuIds: EntityID[]) {
+export function assignRoleMenusApi(roleId: number, menuIds: number[]) {
   return request<Record<string, never>>({
     url: `/v1/system/roles/${roleId}/menus`,
     method: 'POST',
-    data: { menuIds: menuIds.map((x) => String(x)) },
+    data: { menuIds },
   })
 }
 
-export function getRoleApiIdsApi(roleId: EntityID) {
+export function getRoleApiIdsApi(roleId: number) {
   return request<IDListReply>({
     url: `/v1/system/roles/${roleId}/apis`,
     method: 'GET',
   })
 }
 
-export function assignRoleApisApi(roleId: EntityID, apiIds: EntityID[]) {
+export function assignRoleApisApi(roleId: number, apiIds: number[]) {
   return request<Record<string, never>>({
     url: `/v1/system/roles/${roleId}/apis`,
     method: 'POST',
-    data: { apiIds: apiIds.map((x) => String(x)) },
+    data: { apiIds },
   })
 }
 
@@ -197,7 +200,7 @@ export function assignRoleApisApi(roleId: EntityID, apiIds: EntityID[]) {
 // ============================================================================
 
 export interface MenuPayload {
-  parentId?: string
+  parentId?: number
   type: MenuNodeType | number
   name?: string
   path?: string
@@ -227,7 +230,7 @@ export function createMenuApi(data: MenuPayload) {
   })
 }
 
-export function updateMenuApi(id: EntityID, data: MenuPayload) {
+export function updateMenuApi(id: number, data: MenuPayload) {
   return request<MenuInfo>({
     url: `/v1/system/menus/${id}`,
     method: 'PUT',
@@ -235,7 +238,7 @@ export function updateMenuApi(id: EntityID, data: MenuPayload) {
   })
 }
 
-export function deleteMenuApi(id: EntityID) {
+export function deleteMenuApi(id: number) {
   return request<Record<string, never>>({
     url: `/v1/system/menus/${id}`,
     method: 'DELETE',
@@ -250,7 +253,7 @@ export interface ListApisQuery {
   group?: string
   keyword?: string
   page?: number
-  page_size?: number
+  pageSize?: number
 }
 
 export interface CreateApiPayload {
@@ -277,6 +280,76 @@ export function listApisApi(params: ListApisQuery, silentError = false) {
   })
 }
 
+const API_PAGE_SIZE = 200
+const API_MAX_PAGES = 50 // 安全护栏：最多分批拉取 50 页（10,000 条），防止异常数据死循环
+const API_FETCH_CONCURRENCY = 4 // 控制并发翻页数，兼顾速度与后端限流保护
+
+/**
+ * 按后端单页上限（200 条）自动分批分页拉取全部匹配 API：
+ * - 总数 <= 200 时仅发 1 次请求，无额外开销；
+ * - 总数 > 200 时按页分批拉全并按 id 去重，既保留后端 200 条防打挂护栏，又避免静默截断。
+ */
+export async function listAllApisApi(
+  params?: Pick<ListApisQuery, 'group' | 'keyword'>,
+  silentError = false,
+): Promise<PagedReply<ApiInfo>> {
+  const first = await listApisApi(
+    {
+      group: params?.group,
+      keyword: params?.keyword,
+      page: 1,
+      pageSize: API_PAGE_SIZE,
+    },
+    silentError,
+  )
+  const items: ApiInfo[] = [...(first.items || [])]
+  const total = Number(first.total || items.length)
+
+  if (items.length >= total || items.length < API_PAGE_SIZE) {
+    return { items, total }
+  }
+
+  const totalPages = Math.min(Math.ceil(total / API_PAGE_SIZE), API_MAX_PAGES)
+  const restPages: number[] = []
+  for (let p = 2; p <= totalPages; p++) {
+    restPages.push(p)
+  }
+
+  for (let i = 0; i < restPages.length; i += API_FETCH_CONCURRENCY) {
+    const batch = restPages.slice(i, i + API_FETCH_CONCURRENCY)
+    const results = await Promise.all(
+      batch.map((page) =>
+        listApisApi(
+          {
+            group: params?.group,
+            keyword: params?.keyword,
+            page,
+            pageSize: API_PAGE_SIZE,
+          },
+          silentError,
+        ),
+      ),
+    )
+    for (const res of results) {
+      if (res.items?.length) {
+        items.push(...res.items)
+      }
+    }
+  }
+
+  // 跨页去重，避免翻页期间发生增删导致同一条 API 重复渲染
+  const deduped: ApiInfo[] = []
+  const seen = new Set<number>()
+  for (const item of items) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id)
+      deduped.push(item)
+    }
+  }
+
+  return { items: deduped, total }
+}
+
 export function createApiApi(data: CreateApiPayload) {
   return request<ApiInfo>({
     url: '/v1/system/apis',
@@ -285,7 +358,7 @@ export function createApiApi(data: CreateApiPayload) {
   })
 }
 
-export function updateApiApi(id: EntityID, data: UpdateApiPayload) {
+export function updateApiApi(id: number, data: UpdateApiPayload) {
   return request<ApiInfo>({
     url: `/v1/system/apis/${id}`,
     method: 'PUT',
@@ -293,7 +366,7 @@ export function updateApiApi(id: EntityID, data: UpdateApiPayload) {
   })
 }
 
-export function deleteApiApi(id: EntityID) {
+export function deleteApiApi(id: number) {
   return request<Record<string, never>>({
     url: `/v1/system/apis/${id}`,
     method: 'DELETE',
@@ -307,10 +380,10 @@ export function deleteApiApi(id: EntityID) {
 export interface ListOperationLogsQuery {
   username?: string
   operation?: string
-  trace_id?: string
-  status_code?: number
+  traceId?: string
+  statusCode?: number
   page?: number
-  page_size?: number
+  pageSize?: number
 }
 
 export function listOperationLogsApi(params: ListOperationLogsQuery, silentError = false) {
@@ -319,5 +392,58 @@ export function listOperationLogsApi(params: ListOperationLogsQuery, silentError
     method: 'GET',
     params,
     silentError,
+  })
+}
+
+// ============================================================================
+// 6. 部门 / 组织管理
+// ============================================================================
+
+export interface ListDepartmentsQuery {
+  keyword?: string
+  status?: number
+}
+
+export interface DepartmentPayload {
+  parentId?: number
+  name: string
+  code?: string
+  leader?: string
+  phone?: string
+  email?: string
+  sort?: number
+  status?: number
+  remark?: string
+}
+
+export function listDepartmentsApi(params?: ListDepartmentsQuery, silentError = false) {
+  return request<ListReply<DepartmentInfo>>({
+    url: '/v1/system/depts',
+    method: 'GET',
+    params,
+    silentError,
+  })
+}
+
+export function createDepartmentApi(data: DepartmentPayload) {
+  return request<DepartmentInfo>({
+    url: '/v1/system/depts',
+    method: 'POST',
+    data,
+  })
+}
+
+export function updateDepartmentApi(id: number, data: DepartmentPayload) {
+  return request<DepartmentInfo>({
+    url: `/v1/system/depts/${id}`,
+    method: 'PUT',
+    data,
+  })
+}
+
+export function deleteDepartmentApi(id: number) {
+  return request<Record<string, never>>({
+    url: `/v1/system/depts/${id}`,
+    method: 'DELETE',
   })
 }

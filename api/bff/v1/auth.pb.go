@@ -227,6 +227,74 @@ func (x *SwitchMyRoleRequest) GetRoleId() int64 {
 	return 0
 }
 
+type UpdateMyProfileRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Nickname      string                 `protobuf:"bytes,1,opt,name=nickname,proto3" json:"nickname,omitempty"`
+	Avatar        string                 `protobuf:"bytes,2,opt,name=avatar,proto3" json:"avatar,omitempty"`
+	Phone         string                 `protobuf:"bytes,3,opt,name=phone,proto3" json:"phone,omitempty"`
+	Email         string                 `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateMyProfileRequest) Reset() {
+	*x = UpdateMyProfileRequest{}
+	mi := &file_bff_v1_auth_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateMyProfileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateMyProfileRequest) ProtoMessage() {}
+
+func (x *UpdateMyProfileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bff_v1_auth_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateMyProfileRequest.ProtoReflect.Descriptor instead.
+func (*UpdateMyProfileRequest) Descriptor() ([]byte, []int) {
+	return file_bff_v1_auth_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *UpdateMyProfileRequest) GetNickname() string {
+	if x != nil {
+		return x.Nickname
+	}
+	return ""
+}
+
+func (x *UpdateMyProfileRequest) GetAvatar() string {
+	if x != nil {
+		return x.Avatar
+	}
+	return ""
+}
+
+func (x *UpdateMyProfileRequest) GetPhone() string {
+	if x != nil {
+		return x.Phone
+	}
+	return ""
+}
+
+func (x *UpdateMyProfileRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
 var File_bff_v1_auth_proto protoreflect.FileDescriptor
 
 const file_bff_v1_auth_proto_rawDesc = "" +
@@ -240,13 +308,19 @@ const file_bff_v1_auth_proto_rawDesc = "" +
 	"\fold_password\x18\x01 \x01(\tR\voldPassword\x12!\n" +
 	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\".\n" +
 	"\x13SwitchMyRoleRequest\x12\x17\n" +
-	"\arole_id\x18\x01 \x01(\x03R\x06roleId2\xda\x19\n" +
+	"\arole_id\x18\x01 \x01(\x03R\x06roleId\"x\n" +
+	"\x16UpdateMyProfileRequest\x12\x1a\n" +
+	"\bnickname\x18\x01 \x01(\tR\bnickname\x12\x16\n" +
+	"\x06avatar\x18\x02 \x01(\tR\x06avatar\x12\x14\n" +
+	"\x05phone\x18\x03 \x01(\tR\x05phone\x12\x14\n" +
+	"\x05email\x18\x04 \x01(\tR\x05email2\x85\x1e\n" +
 	"\vAuthService\x12`\n" +
 	"\bRegister\x12\x1b.api.iam.v1.RegisterRequest\x1a\x19.api.iam.v1.RegisterReply\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/v1/auth/register\x12T\n" +
 	"\x05Login\x12\x18.api.iam.v1.LoginRequest\x1a\x16.api.iam.v1.LoginReply\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/auth/login\x12k\n" +
 	"\fRefreshToken\x12\x1f.api.iam.v1.RefreshTokenRequest\x1a\x1d.api.iam.v1.RefreshTokenReply\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/auth/refresh\x12X\n" +
 	"\x06Logout\x12\x19.api.bff.v1.LogoutRequest\x1a\x17.api.iam.v1.LogoutReply\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/v1/auth/logout\x12T\n" +
-	"\x05GetMe\x12\x18.api.bff.v1.GetMeRequest\x1a\x1b.api.iam.v1.GetProfileReply\"\x14\x82\xd3\xe4\x93\x02\x0e\x12\f/v1/users/me\x12q\n" +
+	"\x05GetMe\x12\x18.api.bff.v1.GetMeRequest\x1a\x1b.api.iam.v1.GetProfileReply\"\x14\x82\xd3\xe4\x93\x02\x0e\x12\f/v1/users/me\x12l\n" +
+	"\x0fUpdateMyProfile\x12\".api.bff.v1.UpdateMyProfileRequest\x1a\x14.api.iam.v1.UserInfo\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\x1a\x14/v1/users/me/profile\x12q\n" +
 	"\x10ChangeMyPassword\x12#.api.bff.v1.ChangeMyPasswordRequest\x1a\x16.api.iam.v1.EmptyReply\" \x82\xd3\xe4\x93\x02\x1a:\x01*\x1a\x15/v1/users/me/password\x12c\n" +
 	"\fSwitchMyRole\x12\x1f.api.bff.v1.SwitchMyRoleRequest\x1a\x14.api.iam.v1.UserInfo\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\x1a\x11/v1/users/me/role\x12`\n" +
 	"\n" +
@@ -283,7 +357,11 @@ const file_bff_v1_auth_proto_rawDesc = "" +
 	"\tCreateApi\x12\x1c.api.iam.v1.CreateApiRequest\x1a\x13.api.iam.v1.ApiInfo\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/v1/system/apis\x12_\n" +
 	"\tUpdateApi\x12\x1c.api.iam.v1.UpdateApiRequest\x1a\x13.api.iam.v1.ApiInfo\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\x1a\x14/v1/system/apis/{id}\x12X\n" +
 	"\tDeleteApi\x12\x15.api.iam.v1.IDRequest\x1a\x16.api.iam.v1.EmptyReply\"\x1c\x82\xd3\xe4\x93\x02\x16*\x14/v1/system/apis/{id}\x12\x80\x01\n" +
-	"\x11ListOperationLogs\x12$.api.iam.v1.ListOperationLogsRequest\x1a\".api.iam.v1.ListOperationLogsReply\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/system/operation-logsB!Z\x1fkratosv3-monorepo/api/bff/v1;v1b\x06proto3"
+	"\x11ListOperationLogs\x12$.api.iam.v1.ListOperationLogsRequest\x1a\".api.iam.v1.ListOperationLogsReply\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/system/operation-logs\x12p\n" +
+	"\x0fListDepartments\x12\".api.iam.v1.ListDepartmentsRequest\x1a\x1f.api.iam.v1.DepartmentTreeReply\"\x18\x82\xd3\xe4\x93\x02\x12\x12\x10/v1/system/depts\x12p\n" +
+	"\x10CreateDepartment\x12#.api.iam.v1.CreateDepartmentRequest\x1a\x1a.api.iam.v1.DepartmentInfo\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/system/depts\x12u\n" +
+	"\x10UpdateDepartment\x12#.api.iam.v1.UpdateDepartmentRequest\x1a\x1a.api.iam.v1.DepartmentInfo\" \x82\xd3\xe4\x93\x02\x1a:\x01*\x1a\x15/v1/system/depts/{id}\x12`\n" +
+	"\x10DeleteDepartment\x12\x15.api.iam.v1.IDRequest\x1a\x16.api.iam.v1.EmptyReply\"\x1d\x82\xd3\xe4\x93\x02\x17*\x15/v1/system/depts/{id}B!Z\x1fkratosv3-monorepo/api/bff/v1;v1b\x06proto3"
 
 var (
 	file_bff_v1_auth_proto_rawDescOnce sync.Once
@@ -297,121 +375,137 @@ func file_bff_v1_auth_proto_rawDescGZIP() []byte {
 	return file_bff_v1_auth_proto_rawDescData
 }
 
-var file_bff_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_bff_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_bff_v1_auth_proto_goTypes = []any{
 	(*LogoutRequest)(nil),               // 0: api.bff.v1.LogoutRequest
 	(*GetMeRequest)(nil),                // 1: api.bff.v1.GetMeRequest
 	(*GetMyMenusRequest)(nil),           // 2: api.bff.v1.GetMyMenusRequest
 	(*ChangeMyPasswordRequest)(nil),     // 3: api.bff.v1.ChangeMyPasswordRequest
 	(*SwitchMyRoleRequest)(nil),         // 4: api.bff.v1.SwitchMyRoleRequest
-	(*v1.RegisterRequest)(nil),          // 5: api.iam.v1.RegisterRequest
-	(*v1.LoginRequest)(nil),             // 6: api.iam.v1.LoginRequest
-	(*v1.RefreshTokenRequest)(nil),      // 7: api.iam.v1.RefreshTokenRequest
-	(*v1.ListUsersRequest)(nil),         // 8: api.iam.v1.ListUsersRequest
-	(*v1.CreateUserRequest)(nil),        // 9: api.iam.v1.CreateUserRequest
-	(*v1.UpdateUserRequest)(nil),        // 10: api.iam.v1.UpdateUserRequest
-	(*v1.IDRequest)(nil),                // 11: api.iam.v1.IDRequest
-	(*v1.SetUserStatusRequest)(nil),     // 12: api.iam.v1.SetUserStatusRequest
-	(*v1.ResetPasswordRequest)(nil),     // 13: api.iam.v1.ResetPasswordRequest
-	(*v1.AssignUserRolesRequest)(nil),   // 14: api.iam.v1.AssignUserRolesRequest
-	(*v1.ListRolesRequest)(nil),         // 15: api.iam.v1.ListRolesRequest
-	(*v1.CreateRoleRequest)(nil),        // 16: api.iam.v1.CreateRoleRequest
-	(*v1.UpdateRoleRequest)(nil),        // 17: api.iam.v1.UpdateRoleRequest
-	(*v1.RoleIDRequest)(nil),            // 18: api.iam.v1.RoleIDRequest
-	(*v1.AssignRoleMenusRequest)(nil),   // 19: api.iam.v1.AssignRoleMenusRequest
-	(*v1.AssignRoleApisRequest)(nil),    // 20: api.iam.v1.AssignRoleApisRequest
-	(*v1.EmptyRequest)(nil),             // 21: api.iam.v1.EmptyRequest
-	(*v1.CreateMenuRequest)(nil),        // 22: api.iam.v1.CreateMenuRequest
-	(*v1.UpdateMenuRequest)(nil),        // 23: api.iam.v1.UpdateMenuRequest
-	(*v1.ListApisRequest)(nil),          // 24: api.iam.v1.ListApisRequest
-	(*v1.CreateApiRequest)(nil),         // 25: api.iam.v1.CreateApiRequest
-	(*v1.UpdateApiRequest)(nil),         // 26: api.iam.v1.UpdateApiRequest
-	(*v1.ListOperationLogsRequest)(nil), // 27: api.iam.v1.ListOperationLogsRequest
-	(*v1.RegisterReply)(nil),            // 28: api.iam.v1.RegisterReply
-	(*v1.LoginReply)(nil),               // 29: api.iam.v1.LoginReply
-	(*v1.RefreshTokenReply)(nil),        // 30: api.iam.v1.RefreshTokenReply
-	(*v1.LogoutReply)(nil),              // 31: api.iam.v1.LogoutReply
-	(*v1.GetProfileReply)(nil),          // 32: api.iam.v1.GetProfileReply
-	(*v1.EmptyReply)(nil),               // 33: api.iam.v1.EmptyReply
-	(*v1.UserInfo)(nil),                 // 34: api.iam.v1.UserInfo
-	(*v1.UserMenuTreeReply)(nil),        // 35: api.iam.v1.UserMenuTreeReply
-	(*v1.ListUsersReply)(nil),           // 36: api.iam.v1.ListUsersReply
-	(*v1.ListRolesReply)(nil),           // 37: api.iam.v1.ListRolesReply
-	(*v1.RoleInfo)(nil),                 // 38: api.iam.v1.RoleInfo
-	(*v1.IDListReply)(nil),              // 39: api.iam.v1.IDListReply
-	(*v1.MenuTreeReply)(nil),            // 40: api.iam.v1.MenuTreeReply
-	(*v1.MenuInfo)(nil),                 // 41: api.iam.v1.MenuInfo
-	(*v1.ListApisReply)(nil),            // 42: api.iam.v1.ListApisReply
-	(*v1.ApiInfo)(nil),                  // 43: api.iam.v1.ApiInfo
-	(*v1.ListOperationLogsReply)(nil),   // 44: api.iam.v1.ListOperationLogsReply
+	(*UpdateMyProfileRequest)(nil),      // 5: api.bff.v1.UpdateMyProfileRequest
+	(*v1.RegisterRequest)(nil),          // 6: api.iam.v1.RegisterRequest
+	(*v1.LoginRequest)(nil),             // 7: api.iam.v1.LoginRequest
+	(*v1.RefreshTokenRequest)(nil),      // 8: api.iam.v1.RefreshTokenRequest
+	(*v1.ListUsersRequest)(nil),         // 9: api.iam.v1.ListUsersRequest
+	(*v1.CreateUserRequest)(nil),        // 10: api.iam.v1.CreateUserRequest
+	(*v1.UpdateUserRequest)(nil),        // 11: api.iam.v1.UpdateUserRequest
+	(*v1.IDRequest)(nil),                // 12: api.iam.v1.IDRequest
+	(*v1.SetUserStatusRequest)(nil),     // 13: api.iam.v1.SetUserStatusRequest
+	(*v1.ResetPasswordRequest)(nil),     // 14: api.iam.v1.ResetPasswordRequest
+	(*v1.AssignUserRolesRequest)(nil),   // 15: api.iam.v1.AssignUserRolesRequest
+	(*v1.ListRolesRequest)(nil),         // 16: api.iam.v1.ListRolesRequest
+	(*v1.CreateRoleRequest)(nil),        // 17: api.iam.v1.CreateRoleRequest
+	(*v1.UpdateRoleRequest)(nil),        // 18: api.iam.v1.UpdateRoleRequest
+	(*v1.RoleIDRequest)(nil),            // 19: api.iam.v1.RoleIDRequest
+	(*v1.AssignRoleMenusRequest)(nil),   // 20: api.iam.v1.AssignRoleMenusRequest
+	(*v1.AssignRoleApisRequest)(nil),    // 21: api.iam.v1.AssignRoleApisRequest
+	(*v1.EmptyRequest)(nil),             // 22: api.iam.v1.EmptyRequest
+	(*v1.CreateMenuRequest)(nil),        // 23: api.iam.v1.CreateMenuRequest
+	(*v1.UpdateMenuRequest)(nil),        // 24: api.iam.v1.UpdateMenuRequest
+	(*v1.ListApisRequest)(nil),          // 25: api.iam.v1.ListApisRequest
+	(*v1.CreateApiRequest)(nil),         // 26: api.iam.v1.CreateApiRequest
+	(*v1.UpdateApiRequest)(nil),         // 27: api.iam.v1.UpdateApiRequest
+	(*v1.ListOperationLogsRequest)(nil), // 28: api.iam.v1.ListOperationLogsRequest
+	(*v1.ListDepartmentsRequest)(nil),   // 29: api.iam.v1.ListDepartmentsRequest
+	(*v1.CreateDepartmentRequest)(nil),  // 30: api.iam.v1.CreateDepartmentRequest
+	(*v1.UpdateDepartmentRequest)(nil),  // 31: api.iam.v1.UpdateDepartmentRequest
+	(*v1.RegisterReply)(nil),            // 32: api.iam.v1.RegisterReply
+	(*v1.LoginReply)(nil),               // 33: api.iam.v1.LoginReply
+	(*v1.RefreshTokenReply)(nil),        // 34: api.iam.v1.RefreshTokenReply
+	(*v1.LogoutReply)(nil),              // 35: api.iam.v1.LogoutReply
+	(*v1.GetProfileReply)(nil),          // 36: api.iam.v1.GetProfileReply
+	(*v1.UserInfo)(nil),                 // 37: api.iam.v1.UserInfo
+	(*v1.EmptyReply)(nil),               // 38: api.iam.v1.EmptyReply
+	(*v1.UserMenuTreeReply)(nil),        // 39: api.iam.v1.UserMenuTreeReply
+	(*v1.ListUsersReply)(nil),           // 40: api.iam.v1.ListUsersReply
+	(*v1.ListRolesReply)(nil),           // 41: api.iam.v1.ListRolesReply
+	(*v1.RoleInfo)(nil),                 // 42: api.iam.v1.RoleInfo
+	(*v1.IDListReply)(nil),              // 43: api.iam.v1.IDListReply
+	(*v1.MenuTreeReply)(nil),            // 44: api.iam.v1.MenuTreeReply
+	(*v1.MenuInfo)(nil),                 // 45: api.iam.v1.MenuInfo
+	(*v1.ListApisReply)(nil),            // 46: api.iam.v1.ListApisReply
+	(*v1.ApiInfo)(nil),                  // 47: api.iam.v1.ApiInfo
+	(*v1.ListOperationLogsReply)(nil),   // 48: api.iam.v1.ListOperationLogsReply
+	(*v1.DepartmentTreeReply)(nil),      // 49: api.iam.v1.DepartmentTreeReply
+	(*v1.DepartmentInfo)(nil),           // 50: api.iam.v1.DepartmentInfo
 }
 var file_bff_v1_auth_proto_depIdxs = []int32{
-	5,  // 0: api.bff.v1.AuthService.Register:input_type -> api.iam.v1.RegisterRequest
-	6,  // 1: api.bff.v1.AuthService.Login:input_type -> api.iam.v1.LoginRequest
-	7,  // 2: api.bff.v1.AuthService.RefreshToken:input_type -> api.iam.v1.RefreshTokenRequest
+	6,  // 0: api.bff.v1.AuthService.Register:input_type -> api.iam.v1.RegisterRequest
+	7,  // 1: api.bff.v1.AuthService.Login:input_type -> api.iam.v1.LoginRequest
+	8,  // 2: api.bff.v1.AuthService.RefreshToken:input_type -> api.iam.v1.RefreshTokenRequest
 	0,  // 3: api.bff.v1.AuthService.Logout:input_type -> api.bff.v1.LogoutRequest
 	1,  // 4: api.bff.v1.AuthService.GetMe:input_type -> api.bff.v1.GetMeRequest
-	3,  // 5: api.bff.v1.AuthService.ChangeMyPassword:input_type -> api.bff.v1.ChangeMyPasswordRequest
-	4,  // 6: api.bff.v1.AuthService.SwitchMyRole:input_type -> api.bff.v1.SwitchMyRoleRequest
-	2,  // 7: api.bff.v1.AuthService.GetMyMenus:input_type -> api.bff.v1.GetMyMenusRequest
-	8,  // 8: api.bff.v1.AuthService.ListUsers:input_type -> api.iam.v1.ListUsersRequest
-	9,  // 9: api.bff.v1.AuthService.CreateUser:input_type -> api.iam.v1.CreateUserRequest
-	10, // 10: api.bff.v1.AuthService.UpdateUser:input_type -> api.iam.v1.UpdateUserRequest
-	11, // 11: api.bff.v1.AuthService.DeleteUser:input_type -> api.iam.v1.IDRequest
-	12, // 12: api.bff.v1.AuthService.SetUserStatus:input_type -> api.iam.v1.SetUserStatusRequest
-	13, // 13: api.bff.v1.AuthService.ResetPassword:input_type -> api.iam.v1.ResetPasswordRequest
-	14, // 14: api.bff.v1.AuthService.AssignUserRoles:input_type -> api.iam.v1.AssignUserRolesRequest
-	15, // 15: api.bff.v1.AuthService.ListRoles:input_type -> api.iam.v1.ListRolesRequest
-	16, // 16: api.bff.v1.AuthService.CreateRole:input_type -> api.iam.v1.CreateRoleRequest
-	17, // 17: api.bff.v1.AuthService.UpdateRole:input_type -> api.iam.v1.UpdateRoleRequest
-	11, // 18: api.bff.v1.AuthService.DeleteRole:input_type -> api.iam.v1.IDRequest
-	18, // 19: api.bff.v1.AuthService.GetRoleMenuIDs:input_type -> api.iam.v1.RoleIDRequest
-	19, // 20: api.bff.v1.AuthService.AssignRoleMenus:input_type -> api.iam.v1.AssignRoleMenusRequest
-	18, // 21: api.bff.v1.AuthService.GetRoleApiIDs:input_type -> api.iam.v1.RoleIDRequest
-	20, // 22: api.bff.v1.AuthService.AssignRoleApis:input_type -> api.iam.v1.AssignRoleApisRequest
-	21, // 23: api.bff.v1.AuthService.GetMenuTree:input_type -> api.iam.v1.EmptyRequest
-	22, // 24: api.bff.v1.AuthService.CreateMenu:input_type -> api.iam.v1.CreateMenuRequest
-	23, // 25: api.bff.v1.AuthService.UpdateMenu:input_type -> api.iam.v1.UpdateMenuRequest
-	11, // 26: api.bff.v1.AuthService.DeleteMenu:input_type -> api.iam.v1.IDRequest
-	24, // 27: api.bff.v1.AuthService.ListApis:input_type -> api.iam.v1.ListApisRequest
-	25, // 28: api.bff.v1.AuthService.CreateApi:input_type -> api.iam.v1.CreateApiRequest
-	26, // 29: api.bff.v1.AuthService.UpdateApi:input_type -> api.iam.v1.UpdateApiRequest
-	11, // 30: api.bff.v1.AuthService.DeleteApi:input_type -> api.iam.v1.IDRequest
-	27, // 31: api.bff.v1.AuthService.ListOperationLogs:input_type -> api.iam.v1.ListOperationLogsRequest
-	28, // 32: api.bff.v1.AuthService.Register:output_type -> api.iam.v1.RegisterReply
-	29, // 33: api.bff.v1.AuthService.Login:output_type -> api.iam.v1.LoginReply
-	30, // 34: api.bff.v1.AuthService.RefreshToken:output_type -> api.iam.v1.RefreshTokenReply
-	31, // 35: api.bff.v1.AuthService.Logout:output_type -> api.iam.v1.LogoutReply
-	32, // 36: api.bff.v1.AuthService.GetMe:output_type -> api.iam.v1.GetProfileReply
-	33, // 37: api.bff.v1.AuthService.ChangeMyPassword:output_type -> api.iam.v1.EmptyReply
-	34, // 38: api.bff.v1.AuthService.SwitchMyRole:output_type -> api.iam.v1.UserInfo
-	35, // 39: api.bff.v1.AuthService.GetMyMenus:output_type -> api.iam.v1.UserMenuTreeReply
-	36, // 40: api.bff.v1.AuthService.ListUsers:output_type -> api.iam.v1.ListUsersReply
-	34, // 41: api.bff.v1.AuthService.CreateUser:output_type -> api.iam.v1.UserInfo
-	34, // 42: api.bff.v1.AuthService.UpdateUser:output_type -> api.iam.v1.UserInfo
-	33, // 43: api.bff.v1.AuthService.DeleteUser:output_type -> api.iam.v1.EmptyReply
-	33, // 44: api.bff.v1.AuthService.SetUserStatus:output_type -> api.iam.v1.EmptyReply
-	33, // 45: api.bff.v1.AuthService.ResetPassword:output_type -> api.iam.v1.EmptyReply
-	33, // 46: api.bff.v1.AuthService.AssignUserRoles:output_type -> api.iam.v1.EmptyReply
-	37, // 47: api.bff.v1.AuthService.ListRoles:output_type -> api.iam.v1.ListRolesReply
-	38, // 48: api.bff.v1.AuthService.CreateRole:output_type -> api.iam.v1.RoleInfo
-	38, // 49: api.bff.v1.AuthService.UpdateRole:output_type -> api.iam.v1.RoleInfo
-	33, // 50: api.bff.v1.AuthService.DeleteRole:output_type -> api.iam.v1.EmptyReply
-	39, // 51: api.bff.v1.AuthService.GetRoleMenuIDs:output_type -> api.iam.v1.IDListReply
-	33, // 52: api.bff.v1.AuthService.AssignRoleMenus:output_type -> api.iam.v1.EmptyReply
-	39, // 53: api.bff.v1.AuthService.GetRoleApiIDs:output_type -> api.iam.v1.IDListReply
-	33, // 54: api.bff.v1.AuthService.AssignRoleApis:output_type -> api.iam.v1.EmptyReply
-	40, // 55: api.bff.v1.AuthService.GetMenuTree:output_type -> api.iam.v1.MenuTreeReply
-	41, // 56: api.bff.v1.AuthService.CreateMenu:output_type -> api.iam.v1.MenuInfo
-	41, // 57: api.bff.v1.AuthService.UpdateMenu:output_type -> api.iam.v1.MenuInfo
-	33, // 58: api.bff.v1.AuthService.DeleteMenu:output_type -> api.iam.v1.EmptyReply
-	42, // 59: api.bff.v1.AuthService.ListApis:output_type -> api.iam.v1.ListApisReply
-	43, // 60: api.bff.v1.AuthService.CreateApi:output_type -> api.iam.v1.ApiInfo
-	43, // 61: api.bff.v1.AuthService.UpdateApi:output_type -> api.iam.v1.ApiInfo
-	33, // 62: api.bff.v1.AuthService.DeleteApi:output_type -> api.iam.v1.EmptyReply
-	44, // 63: api.bff.v1.AuthService.ListOperationLogs:output_type -> api.iam.v1.ListOperationLogsReply
-	32, // [32:64] is the sub-list for method output_type
-	0,  // [0:32] is the sub-list for method input_type
+	5,  // 5: api.bff.v1.AuthService.UpdateMyProfile:input_type -> api.bff.v1.UpdateMyProfileRequest
+	3,  // 6: api.bff.v1.AuthService.ChangeMyPassword:input_type -> api.bff.v1.ChangeMyPasswordRequest
+	4,  // 7: api.bff.v1.AuthService.SwitchMyRole:input_type -> api.bff.v1.SwitchMyRoleRequest
+	2,  // 8: api.bff.v1.AuthService.GetMyMenus:input_type -> api.bff.v1.GetMyMenusRequest
+	9,  // 9: api.bff.v1.AuthService.ListUsers:input_type -> api.iam.v1.ListUsersRequest
+	10, // 10: api.bff.v1.AuthService.CreateUser:input_type -> api.iam.v1.CreateUserRequest
+	11, // 11: api.bff.v1.AuthService.UpdateUser:input_type -> api.iam.v1.UpdateUserRequest
+	12, // 12: api.bff.v1.AuthService.DeleteUser:input_type -> api.iam.v1.IDRequest
+	13, // 13: api.bff.v1.AuthService.SetUserStatus:input_type -> api.iam.v1.SetUserStatusRequest
+	14, // 14: api.bff.v1.AuthService.ResetPassword:input_type -> api.iam.v1.ResetPasswordRequest
+	15, // 15: api.bff.v1.AuthService.AssignUserRoles:input_type -> api.iam.v1.AssignUserRolesRequest
+	16, // 16: api.bff.v1.AuthService.ListRoles:input_type -> api.iam.v1.ListRolesRequest
+	17, // 17: api.bff.v1.AuthService.CreateRole:input_type -> api.iam.v1.CreateRoleRequest
+	18, // 18: api.bff.v1.AuthService.UpdateRole:input_type -> api.iam.v1.UpdateRoleRequest
+	12, // 19: api.bff.v1.AuthService.DeleteRole:input_type -> api.iam.v1.IDRequest
+	19, // 20: api.bff.v1.AuthService.GetRoleMenuIDs:input_type -> api.iam.v1.RoleIDRequest
+	20, // 21: api.bff.v1.AuthService.AssignRoleMenus:input_type -> api.iam.v1.AssignRoleMenusRequest
+	19, // 22: api.bff.v1.AuthService.GetRoleApiIDs:input_type -> api.iam.v1.RoleIDRequest
+	21, // 23: api.bff.v1.AuthService.AssignRoleApis:input_type -> api.iam.v1.AssignRoleApisRequest
+	22, // 24: api.bff.v1.AuthService.GetMenuTree:input_type -> api.iam.v1.EmptyRequest
+	23, // 25: api.bff.v1.AuthService.CreateMenu:input_type -> api.iam.v1.CreateMenuRequest
+	24, // 26: api.bff.v1.AuthService.UpdateMenu:input_type -> api.iam.v1.UpdateMenuRequest
+	12, // 27: api.bff.v1.AuthService.DeleteMenu:input_type -> api.iam.v1.IDRequest
+	25, // 28: api.bff.v1.AuthService.ListApis:input_type -> api.iam.v1.ListApisRequest
+	26, // 29: api.bff.v1.AuthService.CreateApi:input_type -> api.iam.v1.CreateApiRequest
+	27, // 30: api.bff.v1.AuthService.UpdateApi:input_type -> api.iam.v1.UpdateApiRequest
+	12, // 31: api.bff.v1.AuthService.DeleteApi:input_type -> api.iam.v1.IDRequest
+	28, // 32: api.bff.v1.AuthService.ListOperationLogs:input_type -> api.iam.v1.ListOperationLogsRequest
+	29, // 33: api.bff.v1.AuthService.ListDepartments:input_type -> api.iam.v1.ListDepartmentsRequest
+	30, // 34: api.bff.v1.AuthService.CreateDepartment:input_type -> api.iam.v1.CreateDepartmentRequest
+	31, // 35: api.bff.v1.AuthService.UpdateDepartment:input_type -> api.iam.v1.UpdateDepartmentRequest
+	12, // 36: api.bff.v1.AuthService.DeleteDepartment:input_type -> api.iam.v1.IDRequest
+	32, // 37: api.bff.v1.AuthService.Register:output_type -> api.iam.v1.RegisterReply
+	33, // 38: api.bff.v1.AuthService.Login:output_type -> api.iam.v1.LoginReply
+	34, // 39: api.bff.v1.AuthService.RefreshToken:output_type -> api.iam.v1.RefreshTokenReply
+	35, // 40: api.bff.v1.AuthService.Logout:output_type -> api.iam.v1.LogoutReply
+	36, // 41: api.bff.v1.AuthService.GetMe:output_type -> api.iam.v1.GetProfileReply
+	37, // 42: api.bff.v1.AuthService.UpdateMyProfile:output_type -> api.iam.v1.UserInfo
+	38, // 43: api.bff.v1.AuthService.ChangeMyPassword:output_type -> api.iam.v1.EmptyReply
+	37, // 44: api.bff.v1.AuthService.SwitchMyRole:output_type -> api.iam.v1.UserInfo
+	39, // 45: api.bff.v1.AuthService.GetMyMenus:output_type -> api.iam.v1.UserMenuTreeReply
+	40, // 46: api.bff.v1.AuthService.ListUsers:output_type -> api.iam.v1.ListUsersReply
+	37, // 47: api.bff.v1.AuthService.CreateUser:output_type -> api.iam.v1.UserInfo
+	37, // 48: api.bff.v1.AuthService.UpdateUser:output_type -> api.iam.v1.UserInfo
+	38, // 49: api.bff.v1.AuthService.DeleteUser:output_type -> api.iam.v1.EmptyReply
+	38, // 50: api.bff.v1.AuthService.SetUserStatus:output_type -> api.iam.v1.EmptyReply
+	38, // 51: api.bff.v1.AuthService.ResetPassword:output_type -> api.iam.v1.EmptyReply
+	38, // 52: api.bff.v1.AuthService.AssignUserRoles:output_type -> api.iam.v1.EmptyReply
+	41, // 53: api.bff.v1.AuthService.ListRoles:output_type -> api.iam.v1.ListRolesReply
+	42, // 54: api.bff.v1.AuthService.CreateRole:output_type -> api.iam.v1.RoleInfo
+	42, // 55: api.bff.v1.AuthService.UpdateRole:output_type -> api.iam.v1.RoleInfo
+	38, // 56: api.bff.v1.AuthService.DeleteRole:output_type -> api.iam.v1.EmptyReply
+	43, // 57: api.bff.v1.AuthService.GetRoleMenuIDs:output_type -> api.iam.v1.IDListReply
+	38, // 58: api.bff.v1.AuthService.AssignRoleMenus:output_type -> api.iam.v1.EmptyReply
+	43, // 59: api.bff.v1.AuthService.GetRoleApiIDs:output_type -> api.iam.v1.IDListReply
+	38, // 60: api.bff.v1.AuthService.AssignRoleApis:output_type -> api.iam.v1.EmptyReply
+	44, // 61: api.bff.v1.AuthService.GetMenuTree:output_type -> api.iam.v1.MenuTreeReply
+	45, // 62: api.bff.v1.AuthService.CreateMenu:output_type -> api.iam.v1.MenuInfo
+	45, // 63: api.bff.v1.AuthService.UpdateMenu:output_type -> api.iam.v1.MenuInfo
+	38, // 64: api.bff.v1.AuthService.DeleteMenu:output_type -> api.iam.v1.EmptyReply
+	46, // 65: api.bff.v1.AuthService.ListApis:output_type -> api.iam.v1.ListApisReply
+	47, // 66: api.bff.v1.AuthService.CreateApi:output_type -> api.iam.v1.ApiInfo
+	47, // 67: api.bff.v1.AuthService.UpdateApi:output_type -> api.iam.v1.ApiInfo
+	38, // 68: api.bff.v1.AuthService.DeleteApi:output_type -> api.iam.v1.EmptyReply
+	48, // 69: api.bff.v1.AuthService.ListOperationLogs:output_type -> api.iam.v1.ListOperationLogsReply
+	49, // 70: api.bff.v1.AuthService.ListDepartments:output_type -> api.iam.v1.DepartmentTreeReply
+	50, // 71: api.bff.v1.AuthService.CreateDepartment:output_type -> api.iam.v1.DepartmentInfo
+	50, // 72: api.bff.v1.AuthService.UpdateDepartment:output_type -> api.iam.v1.DepartmentInfo
+	38, // 73: api.bff.v1.AuthService.DeleteDepartment:output_type -> api.iam.v1.EmptyReply
+	37, // [37:74] is the sub-list for method output_type
+	0,  // [0:37] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name
@@ -428,7 +522,7 @@ func file_bff_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_bff_v1_auth_proto_rawDesc), len(file_bff_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

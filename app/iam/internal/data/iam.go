@@ -11,6 +11,7 @@ import (
 	"kratosv3-monorepo/app/iam/internal/biz"
 	"kratosv3-monorepo/app/iam/internal/data/ent"
 	entapi "kratosv3-monorepo/app/iam/internal/data/ent/api"
+	entdept "kratosv3-monorepo/app/iam/internal/data/ent/department"
 	entmenu "kratosv3-monorepo/app/iam/internal/data/ent/menu"
 	entoplog "kratosv3-monorepo/app/iam/internal/data/ent/operationlog"
 	entrole "kratosv3-monorepo/app/iam/internal/data/ent/role"
@@ -45,6 +46,7 @@ func (r *iamRepo) CreateUser(ctx context.Context, u *biz.User, roleIDs []int64) 
 		SetEmail(u.Email).
 		SetStatus(u.Status).
 		SetTokenVersion(1).
+		SetDeptID(u.DeptID).
 		SetRemark(u.Remark)
 	if len(roleIDs) > 0 {
 		builder.AddRoleIDs(roleIDs...).SetDefaultRoleID(roleIDs[0])
@@ -74,7 +76,29 @@ func (r *iamRepo) UpdateUser(ctx context.Context, u *biz.User) (*biz.User, error
 		SetAvatar(u.Avatar).
 		SetPhone(u.Phone).
 		SetEmail(u.Email).
+		SetDeptID(u.DeptID).
 		SetRemark(u.Remark).
+		Save(ctx); err != nil {
+		return nil, err
+	}
+	return r.FindUserByID(ctx, u.ID)
+}
+
+func (r *iamRepo) UpdateUserProfile(ctx context.Context, u *biz.User) (*biz.User, error) {
+	exists, err := r.data.db.User.Query().
+		Where(entuser.IDEQ(u.ID), entuser.DeletedAtIsNil()).
+		Exist(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, biz.ErrUserNotFound
+	}
+	if _, err := r.data.db.User.UpdateOneID(u.ID).
+		SetNickname(u.Nickname).
+		SetAvatar(u.Avatar).
+		SetPhone(u.Phone).
+		SetEmail(u.Email).
 		Save(ctx); err != nil {
 		return nil, err
 	}
@@ -181,7 +205,9 @@ func (r *iamRepo) FindUserByUsername(ctx context.Context, username string) (*biz
 		}
 		return nil, err
 	}
-	return toBizUser(eu), nil
+	u := toBizUser(eu)
+	r.enrichUserDeptNames(ctx, []*biz.User{u})
+	return u, nil
 }
 
 func (r *iamRepo) FindUserByID(ctx context.Context, id int64) (*biz.User, error) {
@@ -195,7 +221,9 @@ func (r *iamRepo) FindUserByID(ctx context.Context, id int64) (*biz.User, error)
 		}
 		return nil, err
 	}
-	return toBizUser(eu), nil
+	u := toBizUser(eu)
+	r.enrichUserDeptNames(ctx, []*biz.User{u})
+	return u, nil
 }
 
 func (r *iamRepo) ListUsers(ctx context.Context, params *biz.ListUsersParams) ([]*biz.User, int64, error) {
@@ -210,6 +238,11 @@ func (r *iamRepo) ListUsers(ctx context.Context, params *biz.ListUsersParams) ([
 		}
 		if params.Status != nil {
 			q = q.Where(entuser.StatusEQ(*params.Status))
+		}
+		if params.DeptID != nil && *params.DeptID > 0 {
+			// 按部门筛选时自动包含该部门及其所有子部门用户
+			deptIDs := r.collectDeptAndDescendantIDs(ctx, *params.DeptID)
+			q = q.Where(entuser.DeptIDIn(deptIDs...))
 		}
 	}
 	total, err := q.Clone().Count(ctx)
@@ -229,7 +262,71 @@ func (r *iamRepo) ListUsers(ctx context.Context, params *biz.ListUsersParams) ([
 	for _, row := range rows {
 		res = append(res, toBizUser(row))
 	}
+	r.enrichUserDeptNames(ctx, res)
 	return res, int64(total), nil
+}
+
+func (r *iamRepo) enrichUserDeptNames(ctx context.Context, users []*biz.User) {
+	idSet := make(map[int64]struct{})
+	ids := make([]int64, 0)
+	for _, u := range users {
+		if u != nil && u.DeptID > 0 {
+			if _, ok := idSet[u.DeptID]; !ok {
+				idSet[u.DeptID] = struct{}{}
+				ids = append(ids, u.DeptID)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return
+	}
+	rows, err := r.data.db.Department.Query().
+		Where(entdept.IDIn(ids...)).
+		Select(entdept.FieldID, entdept.FieldName).
+		All(ctx)
+	if err != nil {
+		return
+	}
+	nameMap := make(map[int64]string, len(rows))
+	for _, d := range rows {
+		nameMap[d.ID] = d.Name
+	}
+	for _, u := range users {
+		if u != nil && u.DeptID > 0 {
+			u.DeptName = nameMap[u.DeptID]
+		}
+	}
+}
+
+func (r *iamRepo) collectDeptAndDescendantIDs(ctx context.Context, rootID int64) []int64 {
+	all, err := r.data.db.Department.Query().
+		Select(entdept.FieldID, entdept.FieldParentID).
+		All(ctx)
+	if err != nil {
+		return []int64{rootID}
+	}
+	childrenOf := make(map[int64][]int64, len(all))
+	for _, d := range all {
+		if d.ParentID > 0 && d.ParentID != d.ID {
+			childrenOf[d.ParentID] = append(childrenOf[d.ParentID], d.ID)
+		}
+	}
+	visited := map[int64]struct{}{rootID: {}}
+	queue := []int64{rootID}
+	res := []int64{rootID}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		for _, cid := range childrenOf[cur] {
+			if _, ok := visited[cid]; ok {
+				continue
+			}
+			visited[cid] = struct{}{}
+			res = append(res, cid)
+			queue = append(queue, cid)
+		}
+	}
+	return res
 }
 
 // === 2. Redis Cache-Aside 鉴权加速 ===
@@ -439,8 +536,8 @@ func (r *iamRepo) CreateRole(ctx context.Context, role *biz.Role) (*biz.Role, er
 		SetSort(role.Sort).
 		SetStatus(role.Status).
 		SetRemark(role.Remark)
-	if len(role.WarehouseIDs) > 0 {
-		builder.SetWarehouseIds(role.WarehouseIDs)
+	if len(role.ScopeIDs) > 0 {
+		builder.SetScopeIds(role.ScopeIDs)
 	}
 	created, err := builder.Save(ctx)
 	if err != nil {
@@ -458,7 +555,7 @@ func (r *iamRepo) UpdateRole(ctx context.Context, role *biz.Role) (*biz.Role, er
 		SetName(role.Name).
 		SetDefaultRouter(role.DefaultRouter).
 		SetDataScope(role.DataScope).
-		SetWarehouseIds(role.WarehouseIDs).
+		SetScopeIds(role.ScopeIDs).
 		SetSort(role.Sort).
 		SetStatus(role.Status).
 		SetRemark(role.Remark)
@@ -837,6 +934,7 @@ func toBizUser(eu *ent.User) *biz.User {
 		Status:        eu.Status,
 		TokenVersion:  eu.TokenVersion,
 		DefaultRoleID: eu.DefaultRoleID,
+		DeptID:        eu.DeptID,
 		Remark:        eu.Remark,
 		CreatedAt:     eu.CreatedAt,
 	}
@@ -855,7 +953,7 @@ func toBizRole(er *ent.Role) *biz.Role {
 		Name:          er.Name,
 		DefaultRouter: er.DefaultRouter,
 		DataScope:     er.DataScope,
-		WarehouseIDs:  er.WarehouseIds,
+		ScopeIDs:      er.ScopeIds,
 		Sort:          er.Sort,
 		Status:        er.Status,
 		Remark:        er.Remark,
@@ -906,5 +1004,116 @@ func toBizOperationLog(el *ent.OperationLog) *biz.OperationLog {
 		ErrorMessage: el.ErrorMessage,
 		TraceID:      el.TraceID,
 		CreatedAt:    el.CreatedAt,
+	}
+}
+
+// === 7. 部门 / 组织管理 ===
+
+func (r *iamRepo) FindDepartmentByID(ctx context.Context, id int64) (*biz.Department, error) {
+	ed, err := r.data.db.Department.Get(ctx, id)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, biz.ErrDeptNotFound
+		}
+		return nil, err
+	}
+	return toBizDepartment(ed), nil
+}
+
+func (r *iamRepo) ListDepartments(ctx context.Context, params *biz.ListDepartmentsParams) ([]*biz.Department, error) {
+	q := r.data.db.Department.Query()
+	if params != nil {
+		if params.Keyword != "" {
+			q = q.Where(entdept.Or(
+				entdept.NameContains(params.Keyword),
+				entdept.CodeContains(params.Keyword),
+			))
+		}
+		if params.Status != nil {
+			q = q.Where(entdept.StatusEQ(*params.Status))
+		}
+	}
+	rows, err := q.Order(ent.Asc(entdept.FieldSort), ent.Asc(entdept.FieldID)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	res := make([]*biz.Department, 0, len(rows))
+	for _, row := range rows {
+		res = append(res, toBizDepartment(row))
+	}
+	return res, nil
+}
+
+func (r *iamRepo) CreateDepartment(ctx context.Context, d *biz.Department) (*biz.Department, error) {
+	created, err := r.data.db.Department.Create().
+		SetParentID(d.ParentID).
+		SetName(d.Name).
+		SetCode(d.Code).
+		SetLeader(d.Leader).
+		SetPhone(d.Phone).
+		SetEmail(d.Email).
+		SetSort(d.Sort).
+		SetStatus(d.Status).
+		SetRemark(d.Remark).
+		Save(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return toBizDepartment(created), nil
+}
+
+func (r *iamRepo) UpdateDepartment(ctx context.Context, d *biz.Department) (*biz.Department, error) {
+	updated, err := r.data.db.Department.UpdateOneID(d.ID).
+		SetParentID(d.ParentID).
+		SetName(d.Name).
+		SetCode(d.Code).
+		SetLeader(d.Leader).
+		SetPhone(d.Phone).
+		SetEmail(d.Email).
+		SetSort(d.Sort).
+		SetStatus(d.Status).
+		SetRemark(d.Remark).
+		Save(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, biz.ErrDeptNotFound
+		}
+		return nil, err
+	}
+	return toBizDepartment(updated), nil
+}
+
+func (r *iamRepo) DeleteDepartment(ctx context.Context, id int64) error {
+	if err := r.data.db.Department.DeleteOneID(id).Exec(ctx); err != nil {
+		if ent.IsNotFound(err) {
+			return biz.ErrDeptNotFound
+		}
+		return err
+	}
+	return nil
+}
+
+func (r *iamRepo) CountDepartmentChildren(ctx context.Context, deptID int64) (int, error) {
+	return r.data.db.Department.Query().Where(entdept.ParentIDEQ(deptID)).Count(ctx)
+}
+
+func (r *iamRepo) CountDepartmentUsers(ctx context.Context, deptID int64) (int, error) {
+	return r.data.db.User.Query().
+		Where(entuser.DeptIDEQ(deptID), entuser.DeletedAtIsNil()).
+		Count(ctx)
+}
+
+func toBizDepartment(ed *ent.Department) *biz.Department {
+	return &biz.Department{
+		ID:       ed.ID,
+		ParentID: ed.ParentID,
+		Name:     ed.Name,
+		Code:     ed.Code,
+		Leader:   ed.Leader,
+		Phone:    ed.Phone,
+		Email:    ed.Email,
+		Sort:     ed.Sort,
+		Status:   ed.Status,
+		Remark:   ed.Remark,
 	}
 }

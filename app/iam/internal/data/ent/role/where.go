@@ -485,14 +485,14 @@ func DataScopeContainsFold(v string) predicate.Role {
 	return predicate.Role(sql.FieldContainsFold(FieldDataScope, v))
 }
 
-// WarehouseIdsIsNil applies the IsNil predicate on the "warehouse_ids" field.
-func WarehouseIdsIsNil() predicate.Role {
-	return predicate.Role(sql.FieldIsNull(FieldWarehouseIds))
+// ScopeIdsIsNil applies the IsNil predicate on the "scope_ids" field.
+func ScopeIdsIsNil() predicate.Role {
+	return predicate.Role(sql.FieldIsNull(FieldScopeIds))
 }
 
-// WarehouseIdsNotNil applies the NotNil predicate on the "warehouse_ids" field.
-func WarehouseIdsNotNil() predicate.Role {
-	return predicate.Role(sql.FieldNotNull(FieldWarehouseIds))
+// ScopeIdsNotNil applies the NotNil predicate on the "scope_ids" field.
+func ScopeIdsNotNil() predicate.Role {
+	return predicate.Role(sql.FieldNotNull(FieldScopeIds))
 }
 
 // SortEQ applies the EQ predicate on the "sort" field.

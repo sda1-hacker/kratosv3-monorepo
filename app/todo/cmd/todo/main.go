@@ -28,8 +28,8 @@ import (
 )
 
 var (
-	Name            = "wms.todo" // 复制本模板创建新服务时，修改此处服务名（需与 BFF clients.<name>.service_name 一致）
-	Version         = "v1.0.0"
+	Name            = "app.todo" // 默认值，启动时优先读取 config.yaml 的 app.name（复制模板新建服务时只需改配置文件即可）
+	Version         string       // 支持编译期 -ldflags "-X main.Version=..." 注入，未注入时读取 app.version
 	flagconf        string
 	flagAddr        string
 	flagMetricsAddr string
@@ -67,6 +67,7 @@ func main() {
 	c := config.New(
 		config.WithSource(
 			file.NewSource(flagconf),
+			env.NewSource(),
 			env.NewSource("KRATOS"),
 		),
 	)
@@ -79,6 +80,16 @@ func main() {
 	var bc conf.Bootstrap
 	if err := c.Scan(&bc); err != nil {
 		panic(err)
+	}
+	if v := bc.GetApp().GetName(); v != "" {
+		Name = v
+	}
+	if Version == "" {
+		if v := bc.GetApp().GetVersion(); v != "" {
+			Version = v
+		} else {
+			Version = "v1.0.0"
+		}
 	}
 	if flagAddr != "" {
 		bc.Server.Grpc.Addr = flagAddr
@@ -111,7 +122,7 @@ func main() {
 	}
 	defer cleanupOtel()
 
-	bundle, cleanup, err := wireApp(bc.Server, bc.Data, bc.Registry, logger)
+	bundle, cleanup, err := wireApp(bc.App, bc.Server, bc.Data, bc.Registry, logger)
 	if err != nil {
 		panic(err)
 	}
@@ -127,7 +138,10 @@ func main() {
 		mux.Handle("/metrics", promhttp.Handler())
 		mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"status":"ok","service":"wms.todo"}`))
+			_ = json.NewEncoder(w).Encode(map[string]string{
+				"status":  "ok",
+				"service": Name,
+			})
 		})
 		mux.HandleFunc("/readyz", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
@@ -142,7 +156,10 @@ func main() {
 				})
 				return
 			}
-			_, _ = w.Write([]byte(`{"status":"ready","service":"wms.todo"}`))
+			_ = json.NewEncoder(w).Encode(map[string]string{
+				"status":  "ready",
+				"service": Name,
+			})
 		})
 
 		opsSrv := &http.Server{

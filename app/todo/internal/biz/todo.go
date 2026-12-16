@@ -14,24 +14,24 @@ import (
 )
 
 const (
-	DataScopeAll    = "ALL"    // 全部仓库可见
-	DataScopeCustom = "CUSTOM" // 仅指定仓库列表可见
+	DataScopeAll    = "ALL"    // 全部数据可见
+	DataScopeCustom = "CUSTOM" // 仅指定数据范围 ID 列表可见
 	DataScopeSelf   = "SELF"   // 仅本人创建的记录可见
 )
 
 var (
 	ErrTodoNotFound     = kerrors.NotFound(todov1.ErrorReason_TODO_NOT_FOUND.String(), "待办记录不存在或无权访问")
 	ErrInvalidArgument  = kerrors.BadRequest(todov1.ErrorReason_INVALID_ARGUMENT.String(), "请求参数不合法")
-	ErrPermissionDenied = kerrors.Forbidden(todov1.ErrorReason_PERMISSION_DENIED.String(), "当前角色无权操作该仓库数据")
+	ErrPermissionDenied = kerrors.Forbidden(todov1.ErrorReason_PERMISSION_DENIED.String(), "当前角色无权操作该范围的数据")
 )
 
-// Todo 待办领域实体（黄金模板示例：演示软删除、所属仓库 ID 与创建人归属）
+// Todo 待办领域实体（黄金模板示例：演示软删除、所属范围 ID 与创建人归属）
 type Todo struct {
 	ID          int64     // 主键 ID
 	Title       string    // 标题
 	Description string    // 详细说明
 	Done        bool      // 完成状态
-	WarehouseID int64     // 所属仓库 ID（用于 WMS CUSTOM 数据权限隔离）
+	ScopeID     int64     // 所属数据范围 ID（可按业务映射为部门/租户/门店/仓库 ID，用于 CUSTOM 数据权限隔离）
 	CreatedBy   int64     // 创建人 user_id（用于 SELF 数据权限隔离）
 	CreatedAt   time.Time // 创建时间
 	UpdatedAt   time.Time // 最后更新时间
@@ -39,11 +39,11 @@ type Todo struct {
 
 // ListTodosParams 分页与条件查询参数
 type ListTodosParams struct {
-	Keyword     string // 标题或说明模糊关键词
-	Done        *bool  // 可选完成状态过滤
-	WarehouseID *int64 // 可选按仓库 ID 筛选
-	Page        int    // 页码（从 1 开始）
-	PageSize    int    // 每页条数（默认 20，最大 200）
+	Keyword  string // 标题或说明模糊关键词
+	Done     *bool  // 可选完成状态过滤
+	ScopeID  *int64 // 可选按数据范围 ID 筛选
+	Page     int    // 页码（从 1 开始）
+	PageSize int    // 每页条数（默认 20，最大 200）
 }
 
 // TodoRepo 数据访问接口（由 biz 定义、data 层基于 Ent 实现，所有查询方法均接收 op 实现统一数据权限隔离）
@@ -72,7 +72,7 @@ func (uc *TodoUseCase) Create(ctx context.Context, item *Todo) (*Todo, error) {
 	}
 
 	op := operatorOrDefault(ctx)
-	if err := checkWarehouseWriteScope(op, item.WarehouseID); err != nil {
+	if err := normalizeAndCheckCreateScope(op, item); err != nil {
 		return nil, err
 	}
 	item.CreatedBy = op.UserID
@@ -83,7 +83,7 @@ func (uc *TodoUseCase) Create(ctx context.Context, item *Todo) (*Todo, error) {
 	}
 	uc.log.InfoContext(ctx, "todo created",
 		slog.Int64("todo_id", created.ID),
-		slog.Int64("warehouse_id", created.WarehouseID),
+		slog.Int64("scope_id", created.ScopeID),
 		slog.Int64("operator_id", op.UserID),
 	)
 	return created, nil
@@ -106,7 +106,7 @@ func (uc *TodoUseCase) Update(ctx context.Context, item *Todo) (*Todo, error) {
 		return nil, ErrInvalidArgument
 	}
 	op := operatorOrDefault(ctx)
-	if err := checkWarehouseWriteScope(op, item.WarehouseID); err != nil {
+	if err := checkUpdateScope(op, item.ScopeID); err != nil {
 		return nil, err
 	}
 	return uc.repo.Update(ctx, item, op)
@@ -128,15 +128,42 @@ func operatorOrDefault(ctx context.Context) *auth.Operator {
 	return &auth.Operator{DataScope: DataScopeSelf}
 }
 
-// checkWarehouseWriteScope 写操作校验：当操作员数据权限为 CUSTOM 时，只能写入已授权的仓库 ID
-func checkWarehouseWriteScope(op *auth.Operator, warehouseID int64) error {
-	if op == nil || op.DataScope == DataScopeAll {
+// normalizeAndCheckCreateScope 创建校验：
+// 当操作员数据权限为 CUSTOM 时：
+//   - 若未授权任何 scope_id，直接拒绝（防止创建出自己也看不见的孤儿记录）；
+//   - 若请求未显式指定 scope_id（<=0），默认回填其首个已授权范围 op.ScopeIDs[0]；
+//   - 若显式指定了 scope_id，则必须落在 op.ScopeIDs 内。
+func normalizeAndCheckCreateScope(op *auth.Operator, item *Todo) error {
+	if op == nil || op.DataScope != DataScopeCustom {
 		return nil
 	}
-	if op.DataScope == DataScopeCustom && warehouseID > 0 {
-		if !slices.Contains(op.WarehouseIDs, warehouseID) {
-			return ErrPermissionDenied
-		}
+	if len(op.ScopeIDs) == 0 {
+		return ErrPermissionDenied
+	}
+	if item.ScopeID <= 0 {
+		item.ScopeID = op.ScopeIDs[0]
+		return nil
+	}
+	if !slices.Contains(op.ScopeIDs, item.ScopeID) {
+		return ErrPermissionDenied
+	}
+	return nil
+}
+
+// checkUpdateScope 更新校验：
+// 当操作员数据权限为 CUSTOM 时：
+//   - 若未授权任何 scope_id，直接拒绝；
+//   - 若本次更新显式修改了 scope_id（>0），必须落在 op.ScopeIDs 内；
+//   - 若未传 scope_id（<=0），data 层会保留原记录的 scope_id 不被覆盖为 0。
+func checkUpdateScope(op *auth.Operator, scopeID int64) error {
+	if op == nil || op.DataScope != DataScopeCustom {
+		return nil
+	}
+	if len(op.ScopeIDs) == 0 {
+		return ErrPermissionDenied
+	}
+	if scopeID > 0 && !slices.Contains(op.ScopeIDs, scopeID) {
+		return ErrPermissionDenied
 	}
 	return nil
 }

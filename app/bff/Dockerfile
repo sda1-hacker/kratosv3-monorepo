@@ -1,5 +1,5 @@
 # 从仓库根目录构建：
-#   docker build -f app/bff/Dockerfile -t wms-bff:v1.0.0 .
+#   docker build -f app/bff/Dockerfile -t kratos-bff:v1.0.0 .
 FROM golang:1.27-alpine AS builder
 
 ARG VERSION=v1.0.0

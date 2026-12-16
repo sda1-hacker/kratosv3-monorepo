@@ -14,6 +14,7 @@ import (
 type mockTodoRepo struct {
 	TodoRepo
 	lastCreated *Todo
+	lastUpdated *Todo
 }
 
 func (m *mockTodoRepo) Create(_ context.Context, item *Todo) (*Todo, error) {
@@ -23,37 +24,74 @@ func (m *mockTodoRepo) Create(_ context.Context, item *Todo) (*Todo, error) {
 	return &cp, nil
 }
 
-func TestTodoUseCaseWarehouseDataScope(t *testing.T) {
+func (m *mockTodoRepo) Update(_ context.Context, item *Todo, _ *auth.Operator) (*Todo, error) {
+	cp := *item
+	m.lastUpdated = &cp
+	return &cp, nil
+}
+
+func TestTodoUseCaseDataScope(t *testing.T) {
 	repo := &mockTodoRepo{}
 	uc := NewTodoUseCase(repo, slog.New(slog.NewTextHandler(os.Stdout, nil)))
 
-	// 1. CUSTOM 权限（仅授权仓库 1、2）：写入仓库 1 放行并自动注入 CreatedBy
+	// 1. CUSTOM 权限（仅授权范围 1、2）：写入范围 1 放行并自动注入 CreatedBy
 	customCtx := auth.WithOperator(context.Background(), &auth.Operator{
-		UserID:       88,
-		Username:     "wh_zhang",
-		DataScope:    DataScopeCustom,
-		WarehouseIDs: []int64{1, 2},
+		UserID:    88,
+		Username:  "op_zhang",
+		DataScope: DataScopeCustom,
+		ScopeIDs:  []int64{1, 2},
 	})
-	created, err := uc.Create(customCtx, &Todo{Title: "盘点 A 区货架", WarehouseID: 1})
+	created, err := uc.Create(customCtx, &Todo{Title: "跟进 1 号部门任务", ScopeID: 1})
 	if err != nil {
-		t.Fatalf("expected authorized warehouse 1 to succeed, got %v", err)
+		t.Fatalf("expected authorized scope 1 to succeed, got %v", err)
 	}
 	if created.CreatedBy != 88 {
 		t.Fatalf("expected CreatedBy=88, got %d", created.CreatedBy)
 	}
 
-	// 2. CUSTOM 权限越权写入未授权仓库 99 -> 必须拦截返回 403
-	if _, err := uc.Create(customCtx, &Todo{Title: "越权盘点", WarehouseID: 99}); err == nil || kerrors.Code(err) != 403 {
-		t.Fatalf("expected 403 for unauthorized warehouse 99, got %v", err)
+	// 2. CUSTOM 权限创建时未传 ScopeID（0）-> 自动默认回填首个授权范围 1，避免创建出不可见的孤儿记录
+	defaulted, err := uc.Create(customCtx, &Todo{Title: "未显式指定范围的任务", ScopeID: 0})
+	if err != nil {
+		t.Fatalf("expected default scope fallback to succeed, got %v", err)
+	}
+	if defaulted.ScopeID != 1 {
+		t.Fatalf("expected default ScopeID=1, got %d", defaulted.ScopeID)
 	}
 
-	// 3. ALL 权限：写入任意仓库放行
+	// 3. CUSTOM 权限越权写入未授权范围 99 -> 必须拦截返回 403
+	if _, err := uc.Create(customCtx, &Todo{Title: "越权任务", ScopeID: 99}); err == nil || kerrors.Code(err) != 403 {
+		t.Fatalf("expected 403 for unauthorized scope 99, got %v", err)
+	}
+
+	// 4. CUSTOM 权限但未配置任何授权 ScopeIDs -> Create/Update 均必须拒绝返回 403
+	emptyCustomCtx := auth.WithOperator(context.Background(), &auth.Operator{
+		UserID:    89,
+		Username:  "op_empty",
+		DataScope: DataScopeCustom,
+		ScopeIDs:  nil,
+	})
+	if _, err := uc.Create(emptyCustomCtx, &Todo{Title: "空范围创建", ScopeID: 0}); err == nil || kerrors.Code(err) != 403 {
+		t.Fatalf("expected 403 for empty CUSTOM ScopeIDs on Create, got %v", err)
+	}
+	if _, err := uc.Update(emptyCustomCtx, &Todo{ID: 1, Title: "空范围更新", ScopeID: 0}); err == nil || kerrors.Code(err) != 403 {
+		t.Fatalf("expected 403 for empty CUSTOM ScopeIDs on Update, got %v", err)
+	}
+
+	// 5. CUSTOM 权限更新：不改 ScopeID（0）放行，越权改 ScopeID=99 拦截返回 403
+	if _, err := uc.Update(customCtx, &Todo{ID: 1001, Title: "更新标题保留原范围", ScopeID: 0}); err != nil {
+		t.Fatalf("expected update preserving scope to succeed, got %v", err)
+	}
+	if _, err := uc.Update(customCtx, &Todo{ID: 1001, Title: "越权改范围", ScopeID: 99}); err == nil || kerrors.Code(err) != 403 {
+		t.Fatalf("expected 403 for unauthorized scope 99 on Update, got %v", err)
+	}
+
+	// 6. ALL 权限：写入任意范围放行
 	allCtx := auth.WithOperator(context.Background(), &auth.Operator{
 		UserID:    1,
 		Username:  "admin",
 		DataScope: DataScopeAll,
 	})
-	if _, err := uc.Create(allCtx, &Todo{Title: "全仓巡检", WarehouseID: 99}); err != nil {
-		t.Fatalf("expected ALL scope to allow warehouse 99, got %v", err)
+	if _, err := uc.Create(allCtx, &Todo{Title: "全局巡检任务", ScopeID: 99}); err != nil {
+		t.Fatalf("expected ALL scope to allow scope 99, got %v", err)
 	}
 }

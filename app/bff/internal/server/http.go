@@ -76,8 +76,8 @@ func dynamicSwitchMiddleware(dyn *conf.DynamicHolder) middleware.Middleware {
 
 // dynamicAuthMiddleware 在 JWT 验签通过后执行：
 // 1. 确认必须是 access token（拒绝拿 refresh token 直接调业务接口）
-// 2. gRPC 调用 app/iam CheckAuth（走 Redis 核对 token_version 秒踢 + 动态 API RBAC + WMS 数据权限）
-// 3. 通过后调用 auth.WithOperator，把操作员身份与仓库数据权限写入 ctx 与 Kratos Global Metadata 透传给下游
+// 2. gRPC 调用 app/iam CheckAuth（走 Redis 核对 token_version 秒踢 + 动态 API RBAC + 通用数据权限）
+// 3. 通过后调用 auth.WithOperator，把操作员身份与数据权限写入 ctx 与 Kratos Global Metadata 透传给下游
 func dynamicAuthMiddleware(iamClient iamv1.IamServiceClient) middleware.Middleware {
 	return func(handler middleware.Handler) middleware.Handler {
 		return func(ctx context.Context, req any) (any, error) {
@@ -107,11 +107,11 @@ func dynamicAuthMiddleware(iamClient iamv1.IamServiceClient) middleware.Middlewa
 			}
 
 			ctx = auth.WithOperator(ctx, &auth.Operator{
-				UserID:       claims.UserID,
-				Username:     claims.Username,
-				Roles:        reply.GetRoles(),
-				DataScope:    reply.GetDataScope(),
-				WarehouseIDs: reply.GetWarehouseIds(),
+				UserID:    claims.UserID,
+				Username:  claims.Username,
+				Roles:     reply.GetRoles(),
+				DataScope: reply.GetDataScope(),
+				ScopeIDs:  reply.GetScopeIds(),
 			})
 			return handler(ctx, req)
 		}
@@ -242,6 +242,7 @@ func extractClientIP(r *stdhttp.Request, trustProxy bool) string {
 }
 
 func NewHTTPServer(
+	appConf *conf.App,
 	c *conf.Server,
 	authConf *conf.Auth,
 	dyn *conf.DynamicHolder,
@@ -252,6 +253,10 @@ func NewHTTPServer(
 	todoSvc *service.TodoService,
 	logger *slog.Logger,
 ) *khttp.Server {
+	appName := appConf.GetName()
+	if appName == "" {
+		appName = "app.bff"
+	}
 	jwtMiddleware := kjwt.Server(
 		func(token *golangjwt.Token) (any, error) {
 			return []byte(authConf.GetJwtSecret()), nil
@@ -274,8 +279,8 @@ func NewHTTPServer(
 		khttp.Middleware(
 			recovery.Recovery(),
 			tracing.Server(),                         // 入口生成/接收 TraceID
-			pkgmw.TraceIDHeaderMiddleware(),          // 将 TraceID 写入响应头 X-Trace-Id（成功与错误响应均携带）
-			otelx.ServerMetricsMiddleware("wms.bff"), // 统计 HTTP QPS / 状态码 / 延迟直方图
+			pkgmw.TraceIDHeaderMiddleware(),        // 将 TraceID 写入响应头 X-Trace-Id（成功与错误响应均携带）
+			otelx.ServerMetricsMiddleware(appName), // 统计 HTTP QPS / 状态码 / 延迟直方图
 			pkgmw.AccessLogMiddleware(logger),        // 密码安全的结构化 HTTP 访问日志（随 Nacos log_level 热切换）
 			// 1. 全站 BBR 自适应过载保护（防整机 CPU 打满崩溃）
 			ratelimit.Server(),
@@ -312,7 +317,10 @@ func NewHTTPServer(
 	// K8s 存活探针（Liveness）：仅确认进程存活
 	srv.HandleFunc("/healthz", func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"status":"ok","service":"wms.bff"}`))
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"status":  "ok",
+			"service": appName,
+		})
 	})
 	// K8s 就绪探针（Readiness）：真实探测 Nacos 中上游 IAM 实例及可选 Redis 连通性
 	srv.HandleFunc("/readyz", func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
@@ -324,13 +332,16 @@ func NewHTTPServer(
 				w.WriteHeader(stdhttp.StatusServiceUnavailable)
 				_ = json.NewEncoder(w).Encode(map[string]string{
 					"status":  "not_ready",
-					"service": "wms.bff",
+					"service": appName,
 					"error":   err.Error(),
 				})
 				return
 			}
 		}
-		_, _ = w.Write([]byte(`{"status":"ready","service":"wms.bff"}`))
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"status":  "ready",
+			"service": appName,
+		})
 	})
 	return srv
 }

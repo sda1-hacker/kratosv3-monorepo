@@ -4,6 +4,7 @@ package ent
 
 import (
 	"kratosv3-monorepo/app/iam/internal/data/ent/api"
+	"kratosv3-monorepo/app/iam/internal/data/ent/department"
 	"kratosv3-monorepo/app/iam/internal/data/ent/menu"
 	"kratosv3-monorepo/app/iam/internal/data/ent/operationlog"
 	"kratosv3-monorepo/app/iam/internal/data/ent/role"
@@ -85,6 +86,81 @@ func init() {
 	api.DefaultDescription = apiDescDescription.Default.(string)
 	// api.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	api.DescriptionValidator = apiDescDescription.Validators[0].(func(string) error)
+	departmentMixin := schema.Department{}.Mixin()
+	departmentMixinFields0 := departmentMixin[0].Fields()
+	_ = departmentMixinFields0
+	departmentFields := schema.Department{}.Fields()
+	_ = departmentFields
+	// departmentDescCreatedAt is the schema descriptor for created_at field.
+	departmentDescCreatedAt := departmentMixinFields0[0].Descriptor()
+	// department.DefaultCreatedAt holds the default value on creation for the created_at field.
+	department.DefaultCreatedAt = departmentDescCreatedAt.Default.(func() time.Time)
+	// departmentDescUpdatedAt is the schema descriptor for updated_at field.
+	departmentDescUpdatedAt := departmentMixinFields0[1].Descriptor()
+	// department.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	department.DefaultUpdatedAt = departmentDescUpdatedAt.Default.(func() time.Time)
+	// department.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	department.UpdateDefaultUpdatedAt = departmentDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// departmentDescParentID is the schema descriptor for parent_id field.
+	departmentDescParentID := departmentFields[1].Descriptor()
+	// department.DefaultParentID holds the default value on creation for the parent_id field.
+	department.DefaultParentID = departmentDescParentID.Default.(int64)
+	// departmentDescName is the schema descriptor for name field.
+	departmentDescName := departmentFields[2].Descriptor()
+	// department.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	department.NameValidator = func() func(string) error {
+		validators := departmentDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// departmentDescCode is the schema descriptor for code field.
+	departmentDescCode := departmentFields[3].Descriptor()
+	// department.DefaultCode holds the default value on creation for the code field.
+	department.DefaultCode = departmentDescCode.Default.(string)
+	// department.CodeValidator is a validator for the "code" field. It is called by the builders before save.
+	department.CodeValidator = departmentDescCode.Validators[0].(func(string) error)
+	// departmentDescLeader is the schema descriptor for leader field.
+	departmentDescLeader := departmentFields[4].Descriptor()
+	// department.DefaultLeader holds the default value on creation for the leader field.
+	department.DefaultLeader = departmentDescLeader.Default.(string)
+	// department.LeaderValidator is a validator for the "leader" field. It is called by the builders before save.
+	department.LeaderValidator = departmentDescLeader.Validators[0].(func(string) error)
+	// departmentDescPhone is the schema descriptor for phone field.
+	departmentDescPhone := departmentFields[5].Descriptor()
+	// department.DefaultPhone holds the default value on creation for the phone field.
+	department.DefaultPhone = departmentDescPhone.Default.(string)
+	// department.PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
+	department.PhoneValidator = departmentDescPhone.Validators[0].(func(string) error)
+	// departmentDescEmail is the schema descriptor for email field.
+	departmentDescEmail := departmentFields[6].Descriptor()
+	// department.DefaultEmail holds the default value on creation for the email field.
+	department.DefaultEmail = departmentDescEmail.Default.(string)
+	// department.EmailValidator is a validator for the "email" field. It is called by the builders before save.
+	department.EmailValidator = departmentDescEmail.Validators[0].(func(string) error)
+	// departmentDescSort is the schema descriptor for sort field.
+	departmentDescSort := departmentFields[7].Descriptor()
+	// department.DefaultSort holds the default value on creation for the sort field.
+	department.DefaultSort = departmentDescSort.Default.(int32)
+	// departmentDescStatus is the schema descriptor for status field.
+	departmentDescStatus := departmentFields[8].Descriptor()
+	// department.DefaultStatus holds the default value on creation for the status field.
+	department.DefaultStatus = departmentDescStatus.Default.(int8)
+	// departmentDescRemark is the schema descriptor for remark field.
+	departmentDescRemark := departmentFields[9].Descriptor()
+	// department.DefaultRemark holds the default value on creation for the remark field.
+	department.DefaultRemark = departmentDescRemark.Default.(string)
+	// department.RemarkValidator is a validator for the "remark" field. It is called by the builders before save.
+	department.RemarkValidator = departmentDescRemark.Validators[0].(func(string) error)
 	menuMixin := schema.Menu{}.Mixin()
 	menuMixinFields0 := menuMixin[0].Fields()
 	_ = menuMixinFields0
@@ -413,8 +489,12 @@ func init() {
 	userDescDefaultRoleID := userFields[9].Descriptor()
 	// user.DefaultDefaultRoleID holds the default value on creation for the default_role_id field.
 	user.DefaultDefaultRoleID = userDescDefaultRoleID.Default.(int64)
+	// userDescDeptID is the schema descriptor for dept_id field.
+	userDescDeptID := userFields[10].Descriptor()
+	// user.DefaultDeptID holds the default value on creation for the dept_id field.
+	user.DefaultDeptID = userDescDeptID.Default.(int64)
 	// userDescRemark is the schema descriptor for remark field.
-	userDescRemark := userFields[10].Descriptor()
+	userDescRemark := userFields[11].Descriptor()
 	// user.DefaultRemark holds the default value on creation for the remark field.
 	user.DefaultRemark = userDescRemark.Default.(string)
 	// user.RemarkValidator is a validator for the "remark" field. It is called by the builders before save.

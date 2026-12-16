@@ -55,10 +55,10 @@ func init() {
 	todoDescDone := todoFields[3].Descriptor()
 	// todo.DefaultDone holds the default value on creation for the done field.
 	todo.DefaultDone = todoDescDone.Default.(bool)
-	// todoDescWarehouseID is the schema descriptor for warehouse_id field.
-	todoDescWarehouseID := todoFields[4].Descriptor()
-	// todo.DefaultWarehouseID holds the default value on creation for the warehouse_id field.
-	todo.DefaultWarehouseID = todoDescWarehouseID.Default.(int64)
+	// todoDescScopeID is the schema descriptor for scope_id field.
+	todoDescScopeID := todoFields[4].Descriptor()
+	// todo.DefaultScopeID holds the default value on creation for the scope_id field.
+	todo.DefaultScopeID = todoDescScopeID.Default.(int64)
 	// todoDescCreatedBy is the schema descriptor for created_by field.
 	todoDescCreatedBy := todoFields[5].Descriptor()
 	// todo.DefaultCreatedBy holds the default value on creation for the created_by field.

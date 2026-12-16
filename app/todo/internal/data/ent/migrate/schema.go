@@ -16,7 +16,7 @@ var (
 		{Name: "title", Type: field.TypeString, Size: 128},
 		{Name: "description", Type: field.TypeString, Size: 512, Default: ""},
 		{Name: "done", Type: field.TypeBool, Default: false},
-		{Name: "warehouse_id", Type: field.TypeInt64, Default: 0},
+		{Name: "scope_id", Type: field.TypeInt64, Default: 0},
 		{Name: "created_by", Type: field.TypeInt64, Default: 0},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 	}
@@ -32,7 +32,7 @@ var (
 				Columns: []*schema.Column{TodosColumns[2]},
 			},
 			{
-				Name:    "todo_warehouse_id",
+				Name:    "todo_scope_id",
 				Unique:  false,
 				Columns: []*schema.Column{TodosColumns[6]},
 			},

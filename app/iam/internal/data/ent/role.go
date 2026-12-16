@@ -24,16 +24,16 @@ type Role struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// 父角色 ID（0 表示顶级角色）
 	ParentID int64 `json:"parent_id,omitempty"`
-	// 角色唯一编码，如 super_admin / warehouse_manager
+	// 角色唯一编码，如 super_admin / operator
 	Code string `json:"code,omitempty"`
 	// 角色名称
 	Name string `json:"name,omitempty"`
 	// 登录后默认首页路由
 	DefaultRouter string `json:"default_router,omitempty"`
-	// 数据权限: ALL-全部仓库 / CUSTOM-指定仓库 / SELF-仅本人
+	// 数据权限: ALL-全部数据 / CUSTOM-指定范围ID / SELF-仅本人
 	DataScope string `json:"data_scope,omitempty"`
-	// 当 data_scope=CUSTOM 时授权的仓库 ID 列表
-	WarehouseIds []int64 `json:"warehouse_ids,omitempty"`
+	// 当 data_scope=CUSTOM 时授权的数据范围 ID 列表（如部门/门店/租户/仓库 ID）
+	ScopeIds []int64 `json:"scope_ids,omitempty"`
 	// 排序值
 	Sort int32 `json:"sort,omitempty"`
 	// 状态: 1-启用 0-禁用
@@ -91,7 +91,7 @@ func (*Role) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case role.FieldWarehouseIds:
+		case role.FieldScopeIds:
 			values[i] = new([]byte)
 		case role.FieldID, role.FieldParentID, role.FieldSort, role.FieldStatus:
 			values[i] = new(sql.NullInt64)
@@ -162,12 +162,12 @@ func (_m *Role) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.DataScope = value.String
 			}
-		case role.FieldWarehouseIds:
+		case role.FieldScopeIds:
 			if value, ok := values[i].(*[]byte); !ok {
-				return fmt.Errorf("unexpected type %T for field warehouse_ids", values[i])
+				return fmt.Errorf("unexpected type %T for field scope_ids", values[i])
 			} else if value != nil && len(*value) > 0 {
-				if err := json.Unmarshal(*value, &_m.WarehouseIds); err != nil {
-					return fmt.Errorf("unmarshal field warehouse_ids: %w", err)
+				if err := json.Unmarshal(*value, &_m.ScopeIds); err != nil {
+					return fmt.Errorf("unmarshal field scope_ids: %w", err)
 				}
 			}
 		case role.FieldSort:
@@ -260,8 +260,8 @@ func (_m *Role) String() string {
 	builder.WriteString("data_scope=")
 	builder.WriteString(_m.DataScope)
 	builder.WriteString(", ")
-	builder.WriteString("warehouse_ids=")
-	builder.WriteString(fmt.Sprintf("%v", _m.WarehouseIds))
+	builder.WriteString("scope_ids=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ScopeIds))
 	builder.WriteString(", ")
 	builder.WriteString("sort=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Sort))

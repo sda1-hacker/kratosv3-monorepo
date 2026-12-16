@@ -4,7 +4,7 @@ import { useUserStore } from '@/stores/user'
 import { getAccessToken } from '@/utils/token'
 import { clearDynamicRoutes, mountDynamicRoutes } from '@/router/dynamic'
 
-const APP_TITLE = import.meta.env.VITE_APP_TITLE || 'WMS 权限与管理中枢'
+const APP_TITLE = import.meta.env.VITE_APP_TITLE || '统一权限控制台'
 
 const staticRoutes: RouteRecordRaw[] = [
   {

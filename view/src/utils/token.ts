@@ -1,16 +1,20 @@
-const ACCESS_TOKEN_KEY = 'wms_iam_access_token'
-const REFRESH_TOKEN_KEY = 'wms_iam_refresh_token'
+const ACCESS_TOKEN_KEY = 'kratos_iam_access_token'
+const REFRESH_TOKEN_KEY = 'kratos_iam_refresh_token'
 
 export function getAccessToken(): string {
-  return localStorage.getItem(ACCESS_TOKEN_KEY) || ''
+  const val = localStorage.getItem(ACCESS_TOKEN_KEY) || ''
+  return val === 'undefined' || val === 'null' ? '' : val
 }
 
 export function getRefreshToken(): string {
-  return localStorage.getItem(REFRESH_TOKEN_KEY) || ''
+  const val = localStorage.getItem(REFRESH_TOKEN_KEY) || ''
+  return val === 'undefined' || val === 'null' ? '' : val
 }
 
 export function setTokens(accessToken: string, refreshToken: string): void {
-  localStorage.setItem(ACCESS_TOKEN_KEY, accessToken)
+  if (accessToken) {
+    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken)
+  }
   if (refreshToken) {
     localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken)
   }

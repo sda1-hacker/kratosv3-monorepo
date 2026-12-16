@@ -30,6 +30,9 @@ type mockIamRepo struct {
 	roleUsers        map[int64]int
 	activeRoleUsers  map[string]int
 	menuChildren     map[int64]int
+	depts            map[int64]*Department
+	deptChildren     map[int64]int
+	deptUsers        map[int64]int
 	loginFailCounts  map[string]int
 	loginLockedUntil map[string]time.Time
 }
@@ -52,6 +55,20 @@ func (m *mockIamRepo) FindUserByID(_ context.Context, id int64) (*User, error) {
 
 func (m *mockIamRepo) SoftDeleteUser(_ context.Context, _ int64) error          { return nil }
 func (m *mockIamRepo) UpdateUserStatus(_ context.Context, _ int64, _ int8) error { return nil }
+func (m *mockIamRepo) UpdateUserProfile(_ context.Context, u *User) (*User, error) {
+	existing, ok := m.users[u.ID]
+	if !ok {
+		return nil, ErrUserNotFound
+	}
+	cp := *existing
+	cp.Nickname = u.Nickname
+	cp.Avatar = u.Avatar
+	cp.Phone = u.Phone
+	cp.Email = u.Email
+	m.users[u.ID] = &cp
+	return &cp, nil
+}
+func (m *mockIamRepo) AssignUserRoles(_ context.Context, _ int64, _ []int64) error { return nil }
 func (m *mockIamRepo) GetTokenVersion(_ context.Context, userID int64) (int64, error) {
 	return m.tokenVers[userID], nil
 }
@@ -116,6 +133,28 @@ func (m *mockIamRepo) CountMenuChildren(_ context.Context, menuID int64) (int, e
 }
 func (m *mockIamRepo) UpdateMenu(_ context.Context, menu *Menu) (*Menu, error) { return menu, nil }
 func (m *mockIamRepo) DeleteMenu(_ context.Context, _ int64) error             { return nil }
+func (m *mockIamRepo) FindDepartmentByID(_ context.Context, id int64) (*Department, error) {
+	if d, ok := m.depts[id]; ok {
+		return d, nil
+	}
+	return nil, ErrDeptNotFound
+}
+func (m *mockIamRepo) ListDepartments(_ context.Context, _ *ListDepartmentsParams) ([]*Department, error) {
+	out := make([]*Department, 0, len(m.depts))
+	for _, d := range m.depts {
+		out = append(out, d)
+	}
+	return out, nil
+}
+func (m *mockIamRepo) CreateDepartment(_ context.Context, d *Department) (*Department, error) { return d, nil }
+func (m *mockIamRepo) UpdateDepartment(_ context.Context, d *Department) (*Department, error) { return d, nil }
+func (m *mockIamRepo) DeleteDepartment(_ context.Context, _ int64) error                      { return nil }
+func (m *mockIamRepo) CountDepartmentChildren(_ context.Context, deptID int64) (int, error) {
+	return m.deptChildren[deptID], nil
+}
+func (m *mockIamRepo) CountDepartmentUsers(_ context.Context, deptID int64) (int, error) {
+	return m.deptUsers[deptID], nil
+}
 
 func (m *mockIamRepo) IsLoginLocked(_ context.Context, username string) (bool, time.Duration, error) {
 	if until, ok := m.loginLockedUntil[username]; ok && time.Now().Before(until) {
@@ -180,8 +219,8 @@ func TestBuildRoleTree(t *testing.T) {
 
 func TestMergeDataScope(t *testing.T) {
 	scope, ids := mergeDataScope([]*Role{
-		{ID: 1, Code: "op1", DataScope: DataScopeCustom, WarehouseIDs: []int64{3, 1}, Status: 1},
-		{ID: 2, Code: "op2", DataScope: DataScopeCustom, WarehouseIDs: []int64{2, 3}, Status: 1},
+		{ID: 1, Code: "op1", DataScope: DataScopeCustom, ScopeIDs: []int64{3, 1}, Status: 1},
+		{ID: 2, Code: "op2", DataScope: DataScopeCustom, ScopeIDs: []int64{2, 3}, Status: 1},
 		{ID: 3, Code: "disabled_all", DataScope: DataScopeAll, Status: 0},
 	})
 	if scope != DataScopeCustom || !slices.Equal(ids, []int64{1, 2, 3}) {
@@ -189,7 +228,7 @@ func TestMergeDataScope(t *testing.T) {
 	}
 
 	scopeAll, idsAll := mergeDataScope([]*Role{
-		{ID: 1, Code: "op1", DataScope: DataScopeCustom, WarehouseIDs: []int64{1}, Status: 1},
+		{ID: 1, Code: "op1", DataScope: DataScopeCustom, ScopeIDs: []int64{1}, Status: 1},
 		{ID: 2, Code: "mgr", DataScope: DataScopeAll, Status: 1},
 	})
 	if scopeAll != DataScopeAll || idsAll != nil {
@@ -203,7 +242,7 @@ func TestCheckAuth(t *testing.T) {
 		userRoles: map[int64][]*Role{
 			1: {{ID: 10, Code: SuperAdminRoleCode, DataScope: DataScopeAll, Status: 1}},
 			2: {
-				{ID: 20, Code: "warehouse_operator", DataScope: DataScopeCustom, WarehouseIDs: []int64{101, 102}, Status: 1},
+				{ID: 20, Code: "operator", DataScope: DataScopeCustom, ScopeIDs: []int64{101, 102}, Status: 1},
 				{ID: 21, Code: "disabled_role", DataScope: DataScopeAll, Status: 0},
 			},
 		},
@@ -225,7 +264,7 @@ func TestCheckAuth(t *testing.T) {
 	}
 
 	res, err = uc.CheckAuth(ctx, 2, 1, bffv1.OperationAuthServiceGetMyMenus)
-	if err != nil || !res.Allowed || res.DataScope != DataScopeCustom || !slices.Equal(res.WarehouseIDs, []int64{101, 102}) {
+	if err != nil || !res.Allowed || res.DataScope != DataScopeCustom || !slices.Equal(res.ScopeIDs, []int64{101, 102}) {
 		t.Fatalf("expected self-service allowed with CUSTOM [101 102], got %+v err=%v", res, err)
 	}
 
@@ -247,7 +286,7 @@ func TestGetUserMenuTree(t *testing.T) {
 
 	repo := &mockIamRepo{
 		userRoles: map[int64][]*Role{
-			2: {{ID: 20, Code: "warehouse_operator", Status: 1}},
+			2: {{ID: 20, Code: "operator", Status: 1}},
 		},
 		roleMenus: map[int64][]*Menu{
 			20: {dir, page, btn},
@@ -271,7 +310,7 @@ func TestSafetyGuardrails(t *testing.T) {
 	repo := &mockIamRepo{
 		users: map[int64]*User{
 			1: {ID: 1, Username: "admin", Status: 1, Roles: []string{SuperAdminRoleCode}},
-			2: {ID: 2, Username: "op", Status: 1, Roles: []string{"warehouse_operator"}},
+			2: {ID: 2, Username: "op", Status: 1, Roles: []string{"operator"}},
 		},
 		roles: map[int64]*Role{
 			1: {ID: 1, ParentID: 0, Code: SuperAdminRoleCode, Name: "超级管理员", Status: 1},
@@ -299,7 +338,7 @@ func TestSafetyGuardrails(t *testing.T) {
 		t.Fatalf("expected self-disable to be blocked")
 	}
 
-	// 2. 禁止删除/禁用最后一名启用中的超级管理员
+	// 2. 禁止删除/禁用/移除角色最后一名启用中的超级管理员
 	otherAdminCtx := auth.WithOperator(context.Background(), &auth.Operator{UserID: 99, Username: "other"})
 	if err := uc.DeleteUser(otherAdminCtx, 1); err == nil {
 		t.Fatalf("expected deleting last super_admin user to be blocked")
@@ -307,13 +346,25 @@ func TestSafetyGuardrails(t *testing.T) {
 	if err := uc.SetUserStatus(otherAdminCtx, 1, 0); err == nil {
 		t.Fatalf("expected disabling last super_admin user to be blocked")
 	}
+	if err := uc.AssignUserRoles(otherAdminCtx, 1, []int64{2}); err == nil {
+		t.Fatalf("expected stripping super_admin role from last super_admin to be blocked")
+	}
+	if err := uc.AssignUserRoles(otherAdminCtx, 1, []int64{1, 2}); err != nil {
+		t.Fatalf("expected keeping super_admin role while adding another role to succeed, got %v", err)
+	}
 
-	// 3. 禁止删除或禁用内置 super_admin 角色
+	// 3. 禁止删除、禁用或裁剪内置 super_admin 角色权限
 	if err := uc.DeleteRole(otherAdminCtx, 1); err == nil {
 		t.Fatalf("expected deleting super_admin role to be blocked")
 	}
 	if _, err := uc.UpdateRole(otherAdminCtx, &Role{ID: 1, Name: "超管", Status: 0}); err == nil {
 		t.Fatalf("expected disabling super_admin role to be blocked")
+	}
+	if err := uc.AssignRoleMenus(otherAdminCtx, 1, []int64{1}); err == nil {
+		t.Fatalf("expected modifying super_admin role menus to be blocked")
+	}
+	if err := uc.AssignRoleApis(otherAdminCtx, 1, []int64{1}); err == nil {
+		t.Fatalf("expected modifying super_admin role apis to be blocked")
 	}
 
 	// 4. 禁止删除存在子角色或仍绑定用户的角色
@@ -374,5 +425,100 @@ func TestLoginAccountLockout(t *testing.T) {
 	pair, u, err := uc.Login(ctx, "alice", "Correct@123")
 	if err != nil || pair.AccessToken == "" || u.Username != "alice" {
 		t.Fatalf("expected successful login after unlock, got err=%v", err)
+	}
+}
+
+func TestDepartmentTreeAndDataScopeResolution(t *testing.T) {
+	repo := &mockIamRepo{
+		users: map[int64]*User{
+			10: {ID: 10, Username: "mgr", DeptID: 2, Status: 1},
+			11: {ID: 11, Username: "staff", DeptID: 4, Status: 1},
+		},
+		tokenVers: map[int64]int64{10: 1, 11: 1},
+		userRoles: map[int64][]*Role{
+			10: {{ID: 2, Code: "dept_mgr", Status: 1, DataScope: DataScopeDeptAndChild}},
+			11: {{ID: 3, Code: "dept_staff", Status: 1, DataScope: DataScopeDept}},
+		},
+		roleOps: map[int64][]string{
+			2: {"/api.bff.v1.TodoService/ListTodos"},
+			3: {"/api.bff.v1.TodoService/ListTodos"},
+		},
+		depts: map[int64]*Department{
+			1: {ID: 1, ParentID: 0, Name: "总部", Sort: 1, Status: 1},
+			2: {ID: 2, ParentID: 1, Name: "研发中心", Sort: 10, Status: 1},
+			3: {ID: 3, ParentID: 1, Name: "运营中心", Sort: 20, Status: 1},
+			4: {ID: 4, ParentID: 2, Name: "后端组", Sort: 1, Status: 1},
+		},
+		deptChildren: map[int64]int{1: 2, 2: 1},
+		deptUsers:    map[int64]int{4: 1},
+	}
+	uc := NewIamUseCase(repo, nil, slog.New(slog.NewTextHandler(os.Stdout, nil)))
+	ctx := context.Background()
+
+	// 1. DEPT_AND_CHILD 自动展开本部门(2)及子部门(4)
+	res, err := uc.CheckAuth(ctx, 10, 1, "/api.bff.v1.TodoService/ListTodos")
+	if err != nil || !res.Allowed || res.DataScope != DataScopeCustom || !slices.Equal(res.ScopeIDs, []int64{2, 4}) {
+		t.Fatalf("expected CUSTOM [2,4] for DEPT_AND_CHILD, got %+v err=%v", res, err)
+	}
+
+	// 2. DEPT 仅展开本部门(4)
+	res2, err := uc.CheckAuth(ctx, 11, 1, "/api.bff.v1.TodoService/ListTodos")
+	if err != nil || !res2.Allowed || res2.DataScope != DataScopeCustom || !slices.Equal(res2.ScopeIDs, []int64{4}) {
+		t.Fatalf("expected CUSTOM [4] for DEPT, got %+v err=%v", res2, err)
+	}
+
+	// 3. 部门防环与存在子部门/用户时禁止删除
+	if _, err := uc.UpdateDepartment(ctx, &Department{ID: 1, ParentID: 4, Name: "总部"}); err == nil {
+		t.Fatalf("expected department cycle (1 -> 4 -> 2 -> 1) to be blocked")
+	}
+	if err := uc.DeleteDepartment(ctx, 2); err == nil {
+		t.Fatalf("expected deleting department with children to be blocked")
+	}
+	if err := uc.DeleteDepartment(ctx, 4); err == nil {
+		t.Fatalf("expected deleting department with bound users to be blocked")
+	}
+	// 4. CreateUser / UpdateUser 传入不存在的部门 ID 必须拒绝
+	if _, err := uc.CreateUser(ctx, &User{Username: "baddept", DeptID: 999}, "Pass@123", nil); err == nil {
+		t.Fatalf("expected CreateUser with non-existent dept_id to fail")
+	}
+	if _, err := uc.UpdateUser(ctx, &User{ID: 10, DeptID: 999}); err == nil {
+		t.Fatalf("expected UpdateUser with non-existent dept_id to fail")
+	}
+}
+
+func TestGetProfileFiltersDisabledRolesAndResolvesDefaultRouter(t *testing.T) {
+	repo := &mockIamRepo{
+		users: map[int64]*User{
+			5: {ID: 5, Username: "bob", DefaultRoleID: 3, RoleIDs: []int64{2, 3}, Roles: []string{"disabled_role", "active_role"}, Status: 1, DeptID: 2},
+		},
+		userRoles: map[int64][]*Role{
+			5: {
+				{ID: 2, Code: "disabled_role", Status: 0, DefaultRouter: "/disabled"},
+				{ID: 3, Code: "active_role", Status: 1, DefaultRouter: "/system/dept"},
+			},
+		},
+		roleOps: map[int64][]string{
+			2: {"/api.disabled/Op"},
+			3: {"/api.active/Op"},
+		},
+		roleMenus: map[int64][]*Menu{
+			3: {{ID: 1, ParentID: 0, Type: MenuTypePage, Path: "/system/dept", Status: 1}},
+		},
+	}
+	uc := NewIamUseCase(repo, nil, slog.New(slog.NewTextHandler(os.Stdout, nil)))
+	_, _, _, ops, defaultRouter, err := uc.GetProfile(context.Background(), 5)
+	if err != nil {
+		t.Fatalf("GetProfile failed: %v", err)
+	}
+	if slices.Contains(ops, "/api.disabled/Op") || !slices.Contains(ops, "/api.active/Op") {
+		t.Fatalf("expected only active role ops, got %v", ops)
+	}
+	if defaultRouter != "/system/dept" {
+		t.Fatalf("expected defaultRouter=/system/dept, got %q", defaultRouter)
+	}
+	// 自服务修改资料不覆盖 DeptID
+	updated, err := uc.UpdateProfile(context.Background(), 5, "Bob 新昵称", "", "13800138000", "bob@example.com")
+	if err != nil || updated.Nickname != "Bob 新昵称" || updated.DeptID != 2 {
+		t.Fatalf("expected UpdateProfile to preserve DeptID=2, got %+v err=%v", updated, err)
 	}
 }

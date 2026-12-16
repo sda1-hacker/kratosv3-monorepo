@@ -3,10 +3,12 @@
     <div class="kami-page-header">
       <div class="kami-page-header-left">
         <h1 class="kami-h1">角色管理</h1>
-        <p class="kami-subtext">管理父子角色树、WMS 仓库数据权限以及前端菜单/按钮与后端 API 动态授权</p>
       </div>
       <div class="kami-page-actions">
-        <a-button v-permission="'iam:role:create'" type="primary" @click="openCreateModal('0')">
+        <a-button type="secondary" @click="toggleExpandAllRoles">
+          {{ allRolesExpanded ? '全部收起' : '全部展开' }}
+        </a-button>
+        <a-button v-permission="'iam:role:create'" type="primary" @click="openCreateModal(0)">
           <template #icon><icon-plus /></template>
           新增角色
         </a-button>
@@ -39,54 +41,54 @@
       </div>
 
       <a-table
+        v-model:expanded-keys="expandedRoleKeys"
         :data="rows"
         :loading="loading"
         :pagination="false"
         row-key="id"
-        default-expand-all-rows
-        :scroll="{ x: 960 }"
+        :scroll="{ x: 1040 }"
       >
         <template #columns>
-          <a-table-column title="角色名称" data-index="name" :width="200">
+          <a-table-column title="角色名称" data-index="name" :width="176">
             <template #cell="{ record }">
               <span style="font-weight: 500">{{ record.name }}</span>
             </template>
           </a-table-column>
 
-          <a-table-column title="角色编码" data-index="code" :width="170">
+          <a-table-column title="角色编码" data-index="code" :width="148">
             <template #cell="{ record }">
               <span class="kami-code">{{ record.code }}</span>
             </template>
           </a-table-column>
 
-          <a-table-column title="默认首页" data-index="defaultRouter" :width="150">
+          <a-table-column title="默认首页" data-index="defaultRouter" :width="132">
             <template #cell="{ record }">
               <span class="kami-meta">{{ record.defaultRouter || '/dashboard' }}</span>
             </template>
           </a-table-column>
 
-          <a-table-column title="WMS 仓库数据权限" :width="200">
+          <a-table-column title="数据权限范围" :width="196">
             <template #cell="{ record }">
               <span class="kami-tag" :class="scopeTagClass(record.dataScope)">
                 {{ scopeLabel(record.dataScope) }}
               </span>
               <span
-                v-if="record.dataScope === 'CUSTOM' && record.warehouseIds?.length"
-                class="kami-meta kami-num"
+                v-if="record.dataScope === 'CUSTOM' && record.scopeIds?.length"
+                class="kami-meta"
                 style="margin-left: 6px"
               >
-                [仓库: {{ record.warehouseIds.join(', ') }}]
+                {{ formatDeptNames(record.scopeIds) }}
               </span>
             </template>
           </a-table-column>
 
-          <a-table-column title="排序" :width="72">
+          <a-table-column title="排序" :width="64">
             <template #cell="{ record }">
               <span class="kami-num kami-meta">{{ record.sort ?? 0 }}</span>
             </template>
           </a-table-column>
 
-          <a-table-column title="状态" :width="84">
+          <a-table-column title="状态" :width="80">
             <template #cell="{ record }">
               <span
                 class="kami-tag"
@@ -97,9 +99,9 @@
             </template>
           </a-table-column>
 
-          <a-table-column title="操作" fixed="right" :width="260">
+          <a-table-column title="操作" fixed="right" :width="256">
             <template #cell="{ record }">
-              <a-space size="mini">
+              <a-space :size="2">
                 <a-button
                   v-permission="['iam:role:assign-menus', 'iam:role:assign-apis']"
                   type="text"
@@ -126,7 +128,7 @@
                 </a-button>
                 <a-popconfirm
                   v-permission="'iam:role:delete'"
-                  content="确认删除该角色？（内置超管及存在子角色/绑定用户的角色将受后端保护禁止删除）"
+                  content="确认删除该角色？"
                   @ok="handleDelete(record.id)"
                 >
                   <a-button
@@ -153,17 +155,17 @@
       width="560px"
       @before-ok="handleSubmitRole"
     >
-      <a-form :model="roleForm" layout="vertical">
+      <a-form ref="roleFormRef" :model="roleForm" :rules="roleFormRules" layout="vertical">
         <a-row :gutter="12">
           <a-col :span="12">
-            <a-form-item label="父角色">
+            <a-form-item field="parentId" label="父角色">
               <a-select v-model="roleForm.parentId">
-                <a-option value="0">顶级角色 (无父级)</a-option>
+                <a-option :value="0">顶级角色 (无父级)</a-option>
                 <a-option
                   v-for="r in flatRoles"
                   :key="r.id"
                   :value="r.id"
-                  :disabled="isEdit && r.id === editingId"
+                  :disabled="isEdit && disabledParentRoleIds.has(r.id)"
                 >
                   {{ r.name }} ({{ r.code }})
                 </a-option>
@@ -171,7 +173,7 @@
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="排序值">
+            <a-form-item field="sort" label="排序值" extra="数值越小越靠前（0 - 9999）">
               <a-input-number v-model="roleForm.sort" :min="0" :max="9999" />
             </a-form-item>
           </a-col>
@@ -179,29 +181,34 @@
 
         <a-row :gutter="12">
           <a-col :span="12">
-            <a-form-item label="角色编码" required>
+            <a-form-item
+              field="code"
+              label="角色编码"
+              :extra="isEdit ? '角色编码创建后不可修改' : '2-50 位字母、数字、下划线或短横线'"
+            >
               <a-input
                 v-model="roleForm.code"
                 :disabled="isEdit"
-                placeholder="如 warehouse_manager"
+                :max-length="50"
+                placeholder="如 dept_manager / operator"
               />
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="角色名称" required>
-              <a-input v-model="roleForm.name" placeholder="如 仓库主管" />
+            <a-form-item field="name" label="角色名称" extra="最多 50 个字符">
+              <a-input v-model="roleForm.name" :max-length="50" placeholder="如 部门主管" />
             </a-form-item>
           </a-col>
         </a-row>
 
         <a-row :gutter="12">
           <a-col :span="14">
-            <a-form-item label="默认首页路由">
-              <a-input v-model="roleForm.defaultRouter" placeholder="/dashboard" />
+            <a-form-item field="defaultRouter" label="默认首页路由" extra="须以 / 开头，默认 /dashboard">
+              <a-input v-model="roleForm.defaultRouter" :max-length="128" placeholder="/dashboard" />
             </a-form-item>
           </a-col>
           <a-col v-if="isEdit" :span="10">
-            <a-form-item label="状态">
+            <a-form-item field="status" label="状态">
               <a-radio-group v-model="roleForm.status" :disabled="roleForm.code === 'super_admin'">
                 <a-radio :value="1">启用</a-radio>
                 <a-radio :value="0">禁用</a-radio>
@@ -210,45 +217,89 @@
           </a-col>
         </a-row>
 
-        <a-form-item label="WMS 仓库数据权限范围">
-          <a-radio-group v-model="roleForm.dataScope">
-            <a-radio value="ALL">ALL（全部仓库）</a-radio>
-            <a-radio value="CUSTOM">CUSTOM（指定仓库）</a-radio>
-            <a-radio value="SELF">SELF（仅本人单据）</a-radio>
+        <a-form-item
+          field="dataScope"
+          label="数据权限"
+          :extra="roleForm.code === 'super_admin' ? '内置超级管理员固定为全部数据' : ''"
+        >
+          <a-radio-group v-model="roleForm.dataScope" :disabled="roleForm.code === 'super_admin'">
+            <a-radio value="ALL">全部数据</a-radio>
+            <a-radio value="DEPT_AND_CHILD">本部门及以下</a-radio>
+            <a-radio value="DEPT">仅本部门</a-radio>
+            <a-radio value="CUSTOM">自定义部门</a-radio>
+            <a-radio value="SELF">仅本人</a-radio>
           </a-radio-group>
         </a-form-item>
 
         <a-form-item
           v-if="roleForm.dataScope === 'CUSTOM'"
-          label="授权仓库 ID（英文逗号分隔，如 1, 2, 101）"
+          field="scopeIds"
+          label="授权部门"
+          extra="勾选允许该角色访问的部门（可多选）"
         >
-          <a-input v-model="warehouseIdsText" placeholder="例如：1, 2, 3" />
+          <a-tree-select
+            v-model="roleForm.scopeIds"
+            :data="deptSelectTree"
+            multiple
+            tree-checkable
+            tree-check-strictly
+            allow-clear
+            allow-search
+            placeholder="请选择授权部门"
+          />
         </a-form-item>
 
-        <a-form-item label="备注">
-          <a-textarea v-model="roleForm.remark" :auto-size="{ minRows: 2, maxRows: 3 }" />
+        <a-form-item field="remark" label="备注">
+          <a-textarea
+            v-model="roleForm.remark"
+            :max-length="255"
+            show-word-limit
+            :auto-size="{ minRows: 2, maxRows: 3 }"
+            placeholder="选填，最多 255 字"
+          />
         </a-form-item>
       </a-form>
     </a-modal>
 
-    <!-- 对标 GVA 的角色权限配置抽屉（Tab 1: 菜单与按钮树 / Tab 2: 分组后端 API） -->
+    <!-- 角色权限配置抽屉（Tab 1: 菜单与按钮树 / Tab 2: 分组后端 API） -->
     <a-drawer
       v-model:visible="drawerVisible"
       :title="`权限配置 · ${activeRole?.name || ''} (${activeRole?.code || ''})`"
-      width="640px"
+      width="680px"
       :footer="false"
     >
       <a-spin :loading="permLoading" style="width: 100%">
+        <div v-if="isSuperAdminRole" class="super-admin-banner">
+          内置超级管理员默认拥有全站所有菜单、按钮与 API 权限，此处仅作只读展示，不可裁剪。
+        </div>
         <a-tabs v-model:active-key="permTab">
           <!-- Tab 1: 菜单与按钮权限 -->
           <a-tab-pane key="menus" title="菜单与按钮权限">
             <div class="drawer-toolbar">
-              <a-space>
-                <a-button size="small" type="secondary" @click="selectAllMenus">全选</a-button>
-                <a-button size="small" type="secondary" @click="checkedMenuIds = []">清空</a-button>
+              <a-space size="mini" wrap>
+                <a-button
+                  v-if="!isSuperAdminRole"
+                  size="small"
+                  type="secondary"
+                  @click="selectAllMenus"
+                >
+                  全选
+                </a-button>
+                <a-button
+                  v-if="!isSuperAdminRole"
+                  size="small"
+                  type="secondary"
+                  @click="checkedMenuIds = []"
+                >
+                  清空
+                </a-button>
+                <a-button size="small" type="secondary" @click="toggleExpandAllMenus">
+                  {{ allMenusExpanded ? '全部收起' : '全部展开' }}
+                </a-button>
                 <span class="kami-meta kami-num">已选 {{ checkedMenuIds.length }} 项</span>
               </a-space>
               <a-button
+                v-if="!isSuperAdminRole"
                 v-permission="'iam:role:assign-menus'"
                 type="primary"
                 size="small"
@@ -262,20 +313,22 @@
             <div class="tree-box">
               <a-tree
                 v-model:checked-keys="checkedMenuIds"
+                v-model:expanded-keys="expandedMenuKeys"
                 :data="menuTreeData"
                 checkable
                 check-strictly
-                default-expand-all
                 block-node
                 @check="handleMenuTreeCheck"
               >
                 <template #extra="nodeData">
-                  <span class="kami-tag kami-tag-neutral" style="margin-left: 8px">
-                    {{ menuTypeLabel(nodeData.rawType) }}
-                  </span>
-                  <span v-if="nodeData.permsCode" class="kami-code" style="margin-left: 6px">
-                    {{ nodeData.permsCode }}
-                  </span>
+                  <div class="tree-node-extra">
+                    <span class="kami-tag kami-tag-neutral">
+                      {{ menuTypeLabel(nodeData.rawType) }}
+                    </span>
+                    <span v-if="nodeData.permsCode" class="kami-code tree-perms-code">
+                      {{ nodeData.permsCode }}
+                    </span>
+                  </div>
                 </template>
               </a-tree>
             </div>
@@ -284,16 +337,38 @@
           <!-- Tab 2: 后端 API 权限（按模块分组） -->
           <a-tab-pane key="apis" title="后端 API 权限">
             <div class="drawer-toolbar">
-              <a-input
-                v-model="apiKeyword"
-                placeholder="筛选分组 / 路径 / 描述"
-                size="small"
-                style="width: 230px"
-                allow-clear
-              />
-              <a-space>
+              <a-space size="mini" wrap>
+                <a-input
+                  v-model="apiKeyword"
+                  placeholder="筛选分组 / 路径 / 描述"
+                  size="small"
+                  style="width: 210px"
+                  allow-clear
+                />
+                <a-button
+                  v-if="!isSuperAdminRole"
+                  size="small"
+                  type="secondary"
+                  @click="selectAllApis"
+                >
+                  全选
+                </a-button>
+                <a-button
+                  v-if="!isSuperAdminRole"
+                  size="small"
+                  type="secondary"
+                  @click="checkedApiIds = []"
+                >
+                  清空
+                </a-button>
+                <a-button size="small" type="secondary" @click="toggleExpandAllApiGroups">
+                  {{ allApiGroupsExpanded ? '全部收起' : '全部展开' }}
+                </a-button>
+              </a-space>
+              <a-space size="small">
                 <span class="kami-meta kami-num">已选 {{ checkedApiIds.length }} / {{ allApis.length }}</span>
                 <a-button
+                  v-if="!isSuperAdminRole"
                   v-permission="'iam:role:assign-apis'"
                   type="primary"
                   size="small"
@@ -309,32 +384,53 @@
               <div v-for="group in groupedApis" :key="group.name" class="api-group-card">
                 <div class="api-group-header">
                   <a-checkbox
+                    :disabled="isSuperAdminRole"
                     :model-value="isGroupAllChecked(group.items)"
                     :indeterminate="isGroupIndeterminate(group.items)"
                     @change="(val) => toggleApiGroup(group.items, Boolean(val))"
                   >
                     <span class="kami-h3">{{ group.name }}</span>
                   </a-checkbox>
-                  <span class="kami-meta kami-num">{{ group.items.length }} 个接口</span>
+                  <button
+                    type="button"
+                    class="group-toggle-btn"
+                    @click="toggleGroupCollapsed(group.name)"
+                  >
+                    <span class="kami-meta kami-num">
+                      {{ countGroupChecked(group.items) }} / {{ group.items.length }}
+                    </span>
+                    <icon-down
+                      class="group-chevron"
+                      :class="{ 'is-collapsed': collapsedApiGroups.has(group.name) }"
+                    />
+                  </button>
                 </div>
 
-                <div class="api-group-body">
+                <div
+                  v-show="Boolean(apiKeyword.trim()) || !collapsedApiGroups.has(group.name)"
+                  class="api-group-body"
+                >
                   <label v-for="api in group.items" :key="api.id" class="api-item-row">
                     <a-checkbox
+                      class="api-item-check"
+                      :disabled="isSuperAdminRole"
                       :model-value="checkedApiIds.includes(api.id)"
                       @change="(val) => toggleSingleApi(api.id, Boolean(val))"
                     />
-                    <span class="kami-tag" :class="methodTagClass(api.method)">
+                    <span class="kami-tag api-method-tag" :class="methodTagClass(api.method)">
                       {{ api.method || 'POST' }}
                     </span>
                     <div class="api-item-info">
                       <div class="api-item-desc">{{ api.description || api.operation }}</div>
-                      <div class="kami-meta">
+                      <div class="api-item-path">
                         <code class="kami-code">{{ api.path || api.operation }}</code>
                       </div>
                     </div>
                   </label>
                 </div>
+              </div>
+              <div v-if="groupedApis.length === 0" class="empty-api-tip">
+                未找到匹配的 API 资源
               </div>
             </div>
           </a-tab-pane>
@@ -345,9 +441,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onActivated, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { Message } from '@arco-design/web-vue'
-import type { TreeNodeData } from '@arco-design/web-vue'
+import type { FieldRule, FormInstance, TreeNodeData } from '@arco-design/web-vue'
 import {
   assignRoleApisApi,
   assignRoleMenusApi,
@@ -356,17 +453,23 @@ import {
   getMenuTreeApi,
   getRoleApiIdsApi,
   getRoleMenuIdsApi,
-  listApisApi,
+  listAllApisApi,
+  listDepartmentsApi,
   listRolesApi,
   updateRoleApi,
 } from '@/api/system'
-import type { ApiInfo, MenuInfo, RoleInfo } from '@/types/iam'
+import { clearDynamicRoutes, mountDynamicRoutes } from '@/router/dynamic'
+import { useUserStore } from '@/stores/user'
+import type { ApiInfo, DepartmentInfo, MenuInfo, RoleInfo } from '@/types/iam'
 import { toNum } from '@/types/iam'
 
 defineOptions({ name: 'SystemRole' })
 
+const router = useRouter()
+const userStore = useUserStore()
+
 interface MenuTreeNode extends TreeNodeData {
-  key: string
+  key: number
   title: string
   rawType?: number
   permsCode?: string
@@ -377,26 +480,115 @@ const loading = ref(false)
 const submitting = ref(false)
 const rows = ref<RoleInfo[]>([])
 const flatRoles = ref<RoleInfo[]>([])
+const deptTree = ref<DepartmentInfo[]>([])
+const expandedRoleKeys = ref<number[]>([])
+
+const deptNameMap = computed(() => {
+  const map = new Map<number, string>()
+  const walk = (list: DepartmentInfo[]) => {
+    for (const d of list) {
+      map.set(d.id, d.name)
+      if (d.children?.length) walk(d.children)
+    }
+  }
+  walk(deptTree.value)
+  return map
+})
+
+function toDeptSelectNodes(nodes: DepartmentInfo[]): TreeNodeData[] {
+  return nodes.map((d) => ({
+    key: d.id,
+    title: d.code ? `${d.name} (${d.code})` : d.name,
+    children: d.children?.length ? toDeptSelectNodes(d.children) : undefined,
+  }))
+}
+
+const deptSelectTree = computed<TreeNodeData[]>(() => toDeptSelectNodes(deptTree.value))
+
+function formatDeptNames(ids?: number[]): string {
+  if (!ids?.length) return ''
+  return ids.map((id) => deptNameMap.value.get(id) || `#${id}`).join('、')
+}
+
+function collectExpandableRoleIds(nodes: RoleInfo[]): number[] {
+  const ids: number[] = []
+  const walk = (list: RoleInfo[]) => {
+    for (const r of list) {
+      if (r.children?.length) {
+        ids.push(Number(r.id))
+        walk(r.children)
+      }
+    }
+  }
+  walk(nodes)
+  return ids
+}
+
+const allRolesExpanded = computed(() => expandedRoleKeys.value.length > 0)
+
+function toggleExpandAllRoles() {
+  expandedRoleKeys.value = allRolesExpanded.value ? [] : collectExpandableRoleIds(rows.value)
+}
 
 const query = reactive<{ keyword: string; status?: number }>({
   keyword: '',
   status: undefined,
 })
 
+const roleFormRef = ref<FormInstance>()
 const formVisible = ref(false)
 const isEdit = ref(false)
-const editingId = ref('')
-const warehouseIdsText = ref('')
+const editingId = ref(0)
 const roleForm = reactive({
-  parentId: '0',
+  parentId: 0,
   code: '',
   name: '',
   defaultRouter: '/dashboard',
   dataScope: 'ALL',
+  scopeIds: [] as number[],
   sort: 0,
   status: 1,
   remark: '',
 })
+
+const roleFormRules = computed<Record<string, FieldRule[]>>(() => ({
+  code: isEdit.value
+    ? []
+    : [
+        { required: true, message: '请输入角色编码' },
+        {
+          match: /^[a-zA-Z0-9_-]{2,50}$/,
+          message: '需为 2-50 位字母、数字、下划线或短横线',
+        },
+      ],
+  name: [
+    { required: true, message: '请输入角色名称' },
+    { maxLength: 50, message: '角色名称不能超过 50 个字符' },
+  ],
+  defaultRouter: [
+    {
+      validator: (val: string, cb: (msg?: string) => void) => {
+        const v = (val || '').trim()
+        if (v && !v.startsWith('/')) cb('默认首页路由必须以 / 开头')
+        else cb()
+      },
+    },
+  ],
+  scopeIds:
+    roleForm.dataScope === 'CUSTOM'
+      ? [
+          {
+            validator: (val: number[], cb: (msg?: string) => void) => {
+              if (!Array.isArray(val) || val.length === 0) {
+                cb('请至少选择一个授权部门')
+              } else {
+                cb()
+              }
+            },
+          },
+        ]
+      : [],
+}))
 
 // 权限配置抽屉状态
 const drawerVisible = ref(false)
@@ -404,33 +596,37 @@ const permLoading = ref(false)
 const savingPerms = ref(false)
 const permTab = ref<'menus' | 'apis'>('menus')
 const activeRole = ref<RoleInfo | null>(null)
+const isSuperAdminRole = computed(() => activeRole.value?.code === 'super_admin')
 const rawMenus = ref<MenuInfo[]>([])
-const checkedMenuIds = ref<string[]>([])
+const checkedMenuIds = ref<number[]>([])
+const expandedMenuKeys = ref<number[]>([])
 const allApis = ref<ApiInfo[]>([])
-const checkedApiIds = ref<string[]>([])
+const checkedApiIds = ref<number[]>([])
+const collapsedApiGroups = ref<Set<string>>(new Set())
 const apiKeyword = ref('')
 
 // 记录每个菜单节点的父级链路，勾选子节点时自动补选父目录，确保前端路由树完整可见
-const menuParentMap = new Map<string, string>()
+const menuParentMap = new Map<number, number>()
 
-function toTreeNodes(nodes: MenuInfo[]): MenuTreeNode[] {
+function toTreeNodes(nodes: MenuInfo[], readonly: boolean): MenuTreeNode[] {
   return nodes.map((m) => {
-    if (m.parentId && m.parentId !== '0') {
-      menuParentMap.set(m.id, String(m.parentId))
+    if (m.parentId && m.parentId > 0) {
+      menuParentMap.set(m.id, Number(m.parentId))
     }
     return {
-      key: String(m.id),
+      key: Number(m.id),
       title: m.title,
+      disableCheckbox: readonly,
       rawType: m.type,
       permsCode: m.permsCode,
-      children: m.children?.length ? toTreeNodes(m.children) : undefined,
+      children: m.children?.length ? toTreeNodes(m.children, readonly) : undefined,
     }
   })
 }
 
 const menuTreeData = computed<MenuTreeNode[]>(() => {
   menuParentMap.clear()
-  return toTreeNodes(rawMenus.value)
+  return toTreeNodes(rawMenus.value, isSuperAdminRole.value)
 })
 
 const groupedApis = computed(() => {
@@ -449,13 +645,23 @@ const groupedApis = computed(() => {
 })
 
 function scopeLabel(scope?: string): string {
-  if (scope === 'CUSTOM') return '指定仓库'
-  if (scope === 'SELF') return '仅本人'
-  return '全部仓库'
+  switch (scope) {
+    case 'DEPT_AND_CHILD':
+      return '本部门及以下'
+    case 'DEPT':
+      return '仅本部门'
+    case 'CUSTOM':
+      return '自定义部门'
+    case 'SELF':
+      return '仅本人'
+    default:
+      return '全部数据'
+  }
 }
 
 function scopeTagClass(scope?: string): string {
   if (scope === 'CUSTOM') return 'kami-tag-warning'
+  if (scope === 'DEPT' || scope === 'DEPT_AND_CHILD') return 'kami-tag-success'
   if (scope === 'SELF') return 'kami-tag-neutral'
   return ''
 }
@@ -512,68 +718,60 @@ function handleReset() {
   fetchList()
 }
 
-function openCreateModal(parentId: string) {
+function openCreateModal(parentId: number) {
   isEdit.value = false
-  editingId.value = ''
-  warehouseIdsText.value = ''
+  editingId.value = 0
   Object.assign(roleForm, {
-    parentId: parentId || '0',
+    parentId: parentId || 0,
     code: '',
     name: '',
     defaultRouter: '/dashboard',
     dataScope: 'ALL',
+    scopeIds: [],
     sort: 10,
     status: 1,
     remark: '',
   })
+  roleFormRef.value?.clearValidate()
   formVisible.value = true
 }
 
 function openEditModal(r: RoleInfo) {
   isEdit.value = true
   editingId.value = r.id
-  warehouseIdsText.value = (r.warehouseIds || []).join(', ')
   Object.assign(roleForm, {
-    parentId: String(r.parentId || '0'),
+    parentId: Number(r.parentId || 0),
     code: r.code,
     name: r.name,
     defaultRouter: r.defaultRouter || '/dashboard',
     dataScope: r.dataScope || 'ALL',
+    scopeIds: (r.scopeIds || []).map(Number),
     sort: r.sort ?? 0,
     status: toNum(r.status, 1),
     remark: r.remark || '',
   })
+  roleFormRef.value?.clearValidate()
   formVisible.value = true
 }
 
-function parseWarehouseIds(): string[] {
-  if (roleForm.dataScope !== 'CUSTOM') return []
-  return warehouseIdsText.value
-    .split(/[,，\s]+/)
-    .map((s) => s.trim())
-    .filter((s) => /^\d+$/.test(s))
-}
-
 async function handleSubmitRole(): Promise<boolean> {
-  if (!roleForm.name.trim() || (!isEdit.value && !roleForm.code.trim())) {
-    Message.warning('请填写角色编码和名称')
-    return false
-  }
+  const errors = await roleFormRef.value?.validate()
+  if (errors) return false
   submitting.value = true
   try {
-    const warehouseIds = parseWarehouseIds()
+    const scopeIds = roleForm.dataScope === 'CUSTOM' ? roleForm.scopeIds.map(Number) : []
     if (isEdit.value) {
       await updateRoleApi(editingId.value, {
         parentId: roleForm.parentId,
         name: roleForm.name.trim(),
         defaultRouter: roleForm.defaultRouter.trim() || '/dashboard',
         dataScope: roleForm.dataScope,
-        warehouseIds,
+        scopeIds,
         sort: roleForm.sort,
         status: roleForm.status,
         remark: roleForm.remark.trim(),
       })
-      Message.success('角色已更新并清理相关用户缓存')
+      Message.success('角色已更新')
     } else {
       await createRoleApi({
         parentId: roleForm.parentId,
@@ -581,7 +779,7 @@ async function handleSubmitRole(): Promise<boolean> {
         name: roleForm.name.trim(),
         defaultRouter: roleForm.defaultRouter.trim() || '/dashboard',
         dataScope: roleForm.dataScope,
-        warehouseIds,
+        scopeIds,
         sort: roleForm.sort,
         remark: roleForm.remark.trim(),
       })
@@ -596,7 +794,7 @@ async function handleSubmitRole(): Promise<boolean> {
   }
 }
 
-async function handleDelete(id: string) {
+async function handleDelete(id: number) {
   await deleteRoleApi(id)
   Message.success('角色已删除')
   await fetchList()
@@ -612,23 +810,35 @@ async function openPermDrawer(role: RoleInfo) {
     const [menuTreeRes, roleMenusRes, apisRes, roleApisRes] = await Promise.all([
       getMenuTreeApi(),
       getRoleMenuIdsApi(role.id),
-      listApisApi({ page: 1, page_size: 200 }),
+      listAllApisApi(),
       getRoleApiIdsApi(role.id),
     ])
     rawMenus.value = menuTreeRes.items || []
-    checkedMenuIds.value = (roleMenusRes.ids || []).map(String)
+    // 树形默认收起，按需点击节点或「全部展开」查看
+    expandedMenuKeys.value = []
     allApis.value = apisRes.items || []
-    checkedApiIds.value = (roleApisRes.ids || []).map(String)
+    // 内置 super_admin 拥有全站权限，抽屉内真实展示全选且只读
+    if (role.code === 'super_admin') {
+      checkedMenuIds.value = collectAllMenuIds(rawMenus.value)
+      checkedApiIds.value = allApis.value.map((a) => a.id)
+    } else {
+      checkedMenuIds.value = (roleMenusRes.ids || []).map(Number)
+      checkedApiIds.value = (roleApisRes.ids || []).map(Number)
+    }
+    // API 分组默认收起
+    collapsedApiGroups.value = new Set(
+      allApis.value.map((a) => a.group || '其他'),
+    )
   } finally {
     permLoading.value = false
   }
 }
 
-function collectAllMenuIds(nodes: MenuInfo[]): string[] {
-  const ids: string[] = []
+function collectAllMenuIds(nodes: MenuInfo[]): number[] {
+  const ids: number[] = []
   const walk = (list: MenuInfo[]) => {
     for (const m of list) {
-      ids.push(String(m.id))
+      ids.push(Number(m.id))
       if (m.children?.length) walk(m.children)
     }
   }
@@ -640,15 +850,21 @@ function selectAllMenus() {
   checkedMenuIds.value = collectAllMenuIds(rawMenus.value)
 }
 
+const allMenusExpanded = computed(() => expandedMenuKeys.value.length > 0)
+
+function toggleExpandAllMenus() {
+  expandedMenuKeys.value = allMenusExpanded.value ? [] : collectAllMenuIds(rawMenus.value)
+}
+
 function handleMenuTreeCheck(
   checkedKeys: Array<string | number>,
   data: { checked?: boolean; node?: TreeNodeData },
 ) {
-  const set = new Set(checkedKeys.map(String))
+  const set = new Set(checkedKeys.map(Number))
   // 勾选子节点时自动补选祖先目录，防止出现孤立子路由
-  if (data.checked && data.node?.key) {
-    let cur = menuParentMap.get(String(data.node.key))
-    while (cur && cur !== '0') {
+  if (data.checked && data.node?.key !== undefined) {
+    let cur = menuParentMap.get(Number(data.node.key))
+    while (cur && cur > 0) {
       set.add(cur)
       cur = menuParentMap.get(cur)
     }
@@ -662,6 +878,14 @@ async function handleSaveRoleMenus() {
   try {
     await assignRoleMenusApi(activeRole.value.id, checkedMenuIds.value)
     Message.success('角色菜单与按钮权限已保存')
+    // 同步刷新当前登录用户的侧边栏菜单与动态路由
+    try {
+      await userStore.fetchProfile()
+      clearDynamicRoutes(router, userStore.registeredRouteNames)
+      userStore.registeredRouteNames = mountDynamicRoutes(router, userStore.menus)
+    } catch {
+      // 忽略刷新异常
+    }
   } finally {
     savingPerms.value = false
   }
@@ -685,11 +909,38 @@ function toggleApiGroup(items: ApiInfo[], checked: boolean) {
   checkedApiIds.value = Array.from(set)
 }
 
-function toggleSingleApi(id: string, checked: boolean) {
+function toggleSingleApi(id: number, checked: boolean) {
   const set = new Set(checkedApiIds.value)
   if (checked) set.add(id)
   else set.delete(id)
   checkedApiIds.value = Array.from(set)
+}
+
+function selectAllApis() {
+  checkedApiIds.value = allApis.value.map((a) => a.id)
+}
+
+function countGroupChecked(items: ApiInfo[]): number {
+  return items.filter((a) => checkedApiIds.value.includes(a.id)).length
+}
+
+function toggleGroupCollapsed(groupName: string) {
+  const next = new Set(collapsedApiGroups.value)
+  if (next.has(groupName)) next.delete(groupName)
+  else next.add(groupName)
+  collapsedApiGroups.value = next
+}
+
+const allApiGroupsExpanded = computed(
+  () => groupedApis.value.length > 0 && collapsedApiGroups.value.size < groupedApis.value.length,
+)
+
+function toggleExpandAllApiGroups() {
+  if (allApiGroupsExpanded.value) {
+    collapsedApiGroups.value = new Set(groupedApis.value.map((g) => g.name))
+  } else {
+    collapsedApiGroups.value = new Set()
+  }
 }
 
 async function handleSaveRoleApis() {
@@ -697,18 +948,63 @@ async function handleSaveRoleApis() {
   savingPerms.value = true
   try {
     await assignRoleApisApi(activeRole.value.id, checkedApiIds.value)
-    Message.success('角色 API 权限已保存，Redis 鉴权缓存已立即刷新')
+    Message.success('API 权限已保存')
   } finally {
     savingPerms.value = false
   }
 }
 
+const disabledParentRoleIds = computed(() => {
+  const blocked = new Set<number>()
+  if (!isEdit.value || editingId.value <= 0) return blocked
+  const collectSubtree = (list: RoleInfo[], mark: boolean) => {
+    for (const r of list) {
+      const hit = mark || r.id === editingId.value
+      if (hit) blocked.add(r.id)
+      if (r.children?.length) collectSubtree(r.children, hit)
+    }
+  }
+  collectSubtree(rows.value, false)
+  return blocked
+})
+
+async function fetchDeptOptions() {
+  try {
+    const res = await listDepartmentsApi(undefined, true)
+    deptTree.value = res.items || []
+  } catch {
+    deptTree.value = []
+  }
+}
+
+let deptMounted = false
+
 onMounted(() => {
+  deptMounted = true
   fetchList()
+  fetchDeptOptions()
+})
+
+// KeepAlive 切回页面时同步最新部门树，避免部门管理新增后此处下拉看不到
+onActivated(() => {
+  if (deptMounted) {
+    fetchDeptOptions()
+  }
 })
 </script>
 
 <style scoped>
+.super-admin-banner {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background-color: var(--kami-quiet-fill);
+  border: 1px solid var(--kami-border);
+  color: var(--kami-brand);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .drawer-toolbar {
   display: flex;
   align-items: center;
@@ -723,20 +1019,49 @@ onMounted(() => {
   border: 1px solid var(--kami-border);
   border-radius: 6px;
   padding: 12px 14px;
-  max-height: calc(100vh - 220px);
+  max-height: calc(100vh - 210px);
   overflow-y: auto;
+}
+
+.tree-box :deep(.arco-tree-node) {
+  align-items: center;
+  min-height: 36px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.tree-box :deep(.arco-tree-node-title) {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+}
+
+.tree-node-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  flex-shrink: 0;
+}
+
+.tree-perms-code {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .api-groups-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  max-height: calc(100vh - 220px);
+  gap: 12px;
+  max-height: calc(100vh - 210px);
   overflow-y: auto;
   padding-right: 4px;
 }
 
 .api-group-card {
+  flex-shrink: 0;
   background-color: var(--kami-parchment);
   border: 1px solid var(--kami-border);
   border-radius: 6px;
@@ -747,21 +1072,48 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--kami-border);
   background-color: var(--kami-ivory);
+}
+
+.group-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--kami-stone);
+}
+
+.group-toggle-btn:hover {
+  background-color: var(--kami-code-bg);
+  color: var(--kami-ink);
+}
+
+.group-chevron {
+  font-size: 12px;
+  transition: transform 0.18s ease;
+}
+
+.group-chevron.is-collapsed {
+  transform: rotate(-90deg);
 }
 
 .api-group-body {
   display: flex;
   flex-direction: column;
+  border-top: 1px solid var(--kami-border);
 }
 
 .api-item-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
-  padding: 9px 14px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--kami-border-soft);
   cursor: pointer;
 }
@@ -774,6 +1126,16 @@ onMounted(() => {
   background-color: var(--kami-code-bg);
 }
 
+.api-item-check,
+.api-method-tag {
+  flex-shrink: 0;
+}
+
+.api-method-tag {
+  min-width: 56px;
+  justify-content: center;
+}
+
 .api-item-info {
   flex: 1;
   min-width: 0;
@@ -782,6 +1144,18 @@ onMounted(() => {
 .api-item-desc {
   font-size: 13px;
   color: var(--kami-ink);
-  margin-bottom: 3px;
+  line-height: 1.45;
+  margin-bottom: 4px;
+}
+
+.api-item-path {
+  line-height: 1.3;
+}
+
+.empty-api-tip {
+  padding: 36px 0;
+  text-align: center;
+  color: var(--kami-stone);
+  font-size: 13px;
 }
 </style>

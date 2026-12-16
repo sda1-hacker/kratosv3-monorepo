@@ -9,10 +9,10 @@
             <span class="seal-label">KRATOS V3 · MICROSERVICES IAM BASE</span>
           </div>
           <h1 class="kami-display editorial-title">
-            WMS 权限与治理中枢
+            统一权限控制台
           </h1>
           <p class="editorial-lead">
-            基于 Go Kratos v3 微服务网关、Ent ORM 与 Redis Cache-Aside 构建的生产级身份认证与动态 RBAC 底座，前端采用 Vue 3 + TypeScript + Arco Design Vue。
+            企业级身份认证、动态权限治理与系统运维管理平台。
           </p>
         </div>
 
@@ -20,22 +20,22 @@
           <div class="spec-row">
             <span class="spec-index">01</span>
             <div>
-              <div class="spec-title">动态路由与按钮级权限</div>
-              <div class="kami-subtext">后端菜单树驱动 Vue Router 动态挂载，按钮按 perms_code 精确控制显隐。</div>
+              <div class="spec-title">动态路由与精细授权</div>
+              <div class="kami-subtext">支持多级角色树、动态菜单路由、按钮级与接口级权限控制。</div>
             </div>
           </div>
           <div class="spec-row">
             <span class="spec-index">02</span>
             <div>
-              <div class="spec-title">JWT 双令牌与 Redis 秒踢</div>
-              <div class="kami-subtext">无感自动续期、账号防爆破锁定，禁用或改密立即递增版本号令旧令牌失效。</div>
+              <div class="spec-title">会话安全与无感续期</div>
+              <div class="kami-subtext">双令牌自动续期与账号状态实时生效，保障登录与操作安全。</div>
             </div>
           </div>
           <div class="spec-row">
             <span class="spec-index">03</span>
             <div>
-              <div class="spec-title">Nacos 实时热治理与全链路审计</div>
-              <div class="kami-subtext">双模式（单机 / Redis Lua）动态限流与写操作异步审计，响应头直出 Jaeger TraceID。</div>
+              <div class="spec-title">操作审计与链路追溯</div>
+              <div class="kami-subtext">自动留存关键操作记录，支持全链路追踪与快速排查。</div>
             </div>
           </div>
         </div>
@@ -96,7 +96,7 @@
 
               <div class="demo-callout">
                 <div>
-                  <div class="demo-title">初始化管理员凭证（来自 002_iam_seed.sql）</div>
+                  <div class="demo-title">默认管理员账号</div>
                   <div class="kami-meta">
                     账号 <code class="kami-code">admin</code> · 密码 <code class="kami-code">Admin@123456</code>
                   </div>
@@ -117,19 +117,28 @@
                 <a-form-item
                   field="username"
                   label="用户名"
-                  :rules="[{ required: true, message: '请输入用户名' }]"
+                  extra="3-32 位字母、数字、下划线或短横线"
+                  :rules="[
+                    { required: true, message: '请输入用户名' },
+                    {
+                      match: /^[a-zA-Z0-9_-]{3,32}$/,
+                      message: '需为 3-32 位字母、数字、下划线或短横线',
+                    },
+                  ]"
                 >
                   <a-input
                     v-model="registerForm.username"
-                    placeholder="建议字母与数字组合"
+                    :max-length="32"
+                    placeholder="请输入用户名"
                     size="large"
                     allow-clear
                   />
                 </a-form-item>
 
-                <a-form-item field="nickname" label="昵称 / 姓名">
+                <a-form-item field="nickname" label="昵称 / 姓名" extra="选填，最多 32 个字符">
                   <a-input
                     v-model="registerForm.nickname"
+                    :max-length="32"
                     placeholder="选填，默认与用户名一致"
                     size="large"
                     allow-clear
@@ -139,14 +148,17 @@
                 <a-form-item
                   field="password"
                   label="密码"
+                  extra="6-64 位字符"
                   :rules="[
                     { required: true, message: '请输入密码' },
                     { minLength: 6, message: '密码至少 6 位' },
+                    { maxLength: 64, message: '密码不能超过 64 位' },
                   ]"
                 >
                   <a-input-password
                     v-model="registerForm.password"
-                    placeholder="至少 6 位字符"
+                    :max-length="64"
+                    placeholder="请输入 6-64 位密码"
                     size="large"
                     allow-clear
                   />
@@ -165,7 +177,7 @@
               </a-form>
 
               <p class="kami-meta register-tip">
-                注：注册入口受 Nacos <code class="kami-code">allow_register</code> 开关实时控制；新注册用户默认无管理权限，需由管理员分配角色。
+                新注册账号默认无管理权限，需由管理员分配角色后使用。
               </p>
             </a-tab-pane>
           </a-tabs>

@@ -6,13 +6,19 @@ option go_package = "kratosv3-monorepo/app/bff/internal/conf;conf";
 import "google/protobuf/duration.proto";
 
 message Bootstrap {
-  Server server = 1;
-  Data data = 2;
-  Registry registry = 3;
-  Clients clients = 4;
-  Auth auth = 5;
-  Observability observability = 6;
-  Log log = 7;
+  App app = 1;
+  Server server = 2;
+  Data data = 3;
+  Registry registry = 4;
+  Clients clients = 5;
+  Auth auth = 6;
+  Observability observability = 7;
+  Log log = 8;
+}
+
+message App {
+  string name = 1;    // 服务名（用于日志、链路追踪、指标与健康探针标识，如 app.bff）
+  string version = 2; // 服务版本号
 }
 
 message Server {

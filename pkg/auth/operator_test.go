@@ -11,17 +11,17 @@ import (
 
 func TestOperatorContextAndMetadataRoundTrip(t *testing.T) {
 	orig := &Operator{
-		UserID:       42,
-		Username:     "wms_admin",
-		Roles:        []string{"warehouse_manager", "auditor"},
-		DataScope:    "CUSTOM",
-		WarehouseIDs: []int64{10, 20, 30},
+		UserID:    42,
+		Username:  "biz_admin",
+		Roles:     []string{"dept_manager", "auditor"},
+		DataScope: "CUSTOM",
+		ScopeIDs:  []int64{10, 20, 30},
 	}
 
 	// 1. 同进程内读取
 	ctx := WithOperator(context.Background(), orig)
 	got, ok := OperatorFromContext(ctx)
-	if !ok || got.UserID != orig.UserID || got.DataScope != "CUSTOM" || !slices.Equal(got.WarehouseIDs, orig.WarehouseIDs) {
+	if !ok || got.UserID != orig.UserID || got.DataScope != "CUSTOM" || !slices.Equal(got.ScopeIDs, orig.ScopeIDs) {
 		t.Fatalf("same-process round trip mismatch: got %+v", got)
 	}
 
@@ -35,10 +35,10 @@ func TestOperatorContextAndMetadataRoundTrip(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected operator extracted from downstream server metadata")
 	}
-	if remoteOp.UserID != 42 || remoteOp.Username != "wms_admin" ||
-		!slices.Equal(remoteOp.Roles, []string{"warehouse_manager", "auditor"}) ||
+	if remoteOp.UserID != 42 || remoteOp.Username != "biz_admin" ||
+		!slices.Equal(remoteOp.Roles, []string{"dept_manager", "auditor"}) ||
 		remoteOp.DataScope != "CUSTOM" ||
-		!slices.Equal(remoteOp.WarehouseIDs, []int64{10, 20, 30}) {
+		!slices.Equal(remoteOp.ScopeIDs, []int64{10, 20, 30}) {
 		t.Fatalf("downstream operator mismatch: got %+v", remoteOp)
 	}
 }

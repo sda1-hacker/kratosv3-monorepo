@@ -37,6 +37,44 @@ var (
 			},
 		},
 	}
+	// DepartmentsColumns holds the columns for the "departments" table.
+	DepartmentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "parent_id", Type: field.TypeInt64, Default: 0},
+		{Name: "name", Type: field.TypeString, Size: 64},
+		{Name: "code", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "leader", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "phone", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "email", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "sort", Type: field.TypeInt32, Default: 0},
+		{Name: "status", Type: field.TypeInt8, Default: 1},
+		{Name: "remark", Type: field.TypeString, Size: 255, Default: ""},
+	}
+	// DepartmentsTable holds the schema information for the "departments" table.
+	DepartmentsTable = &schema.Table{
+		Name:       "departments",
+		Columns:    DepartmentsColumns,
+		PrimaryKey: []*schema.Column{DepartmentsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "department_updated_at",
+				Unique:  false,
+				Columns: []*schema.Column{DepartmentsColumns[2]},
+			},
+			{
+				Name:    "department_parent_id_sort",
+				Unique:  false,
+				Columns: []*schema.Column{DepartmentsColumns[3], DepartmentsColumns[9]},
+			},
+			{
+				Name:    "department_status",
+				Unique:  false,
+				Columns: []*schema.Column{DepartmentsColumns[10]},
+			},
+		},
+	}
 	// MenusColumns holds the columns for the "menus" table.
 	MenusColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -138,7 +176,7 @@ var (
 		{Name: "name", Type: field.TypeString, Size: 64},
 		{Name: "default_router", Type: field.TypeString, Size: 128, Default: "/dashboard"},
 		{Name: "data_scope", Type: field.TypeString, Size: 32, Default: "ALL"},
-		{Name: "warehouse_ids", Type: field.TypeJSON, Nullable: true},
+		{Name: "scope_ids", Type: field.TypeJSON, Nullable: true},
 		{Name: "sort", Type: field.TypeInt32, Default: 0},
 		{Name: "status", Type: field.TypeInt8, Default: 1},
 		{Name: "remark", Type: field.TypeString, Size: 255, Default: ""},
@@ -180,6 +218,7 @@ var (
 		{Name: "status", Type: field.TypeInt8, Default: 1},
 		{Name: "token_version", Type: field.TypeInt64, Default: 1},
 		{Name: "default_role_id", Type: field.TypeInt64, Default: 0},
+		{Name: "dept_id", Type: field.TypeInt64, Default: 0},
 		{Name: "remark", Type: field.TypeString, Size: 255, Default: ""},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 	}
@@ -197,12 +236,17 @@ var (
 			{
 				Name:    "user_deleted_at",
 				Unique:  false,
-				Columns: []*schema.Column{UsersColumns[13]},
+				Columns: []*schema.Column{UsersColumns[14]},
 			},
 			{
 				Name:    "user_status",
 				Unique:  false,
 				Columns: []*schema.Column{UsersColumns[9]},
+			},
+			{
+				Name:    "user_dept_id",
+				Unique:  false,
+				Columns: []*schema.Column{UsersColumns[12]},
 			},
 		},
 	}
@@ -284,6 +328,7 @@ var (
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		ApisTable,
+		DepartmentsTable,
 		MenusTable,
 		OperationLogsTable,
 		RolesTable,

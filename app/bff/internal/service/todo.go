@@ -8,7 +8,7 @@ import (
 )
 
 // TodoService 实现 bffv1.TodoServiceHTTPServer，演示新业务微服务在 BFF 网关层的极简聚合转发模板。
-// 上游 JWT 验签、动态 API RBAC 鉴权、WMS 数据权限 Metadata 透传与异步操作审计已由 BFF 中间件统一完成。
+// 上游 JWT 验签、动态 API RBAC 鉴权、通用数据权限 Metadata 透传与异步操作审计已由 BFF 中间件统一完成。
 type TodoService struct {
 	todo todov1.TodoServiceClient
 }

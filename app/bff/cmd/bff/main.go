@@ -24,8 +24,8 @@ import (
 )
 
 var (
-	Name     = "wms.bff"
-	Version  = "v1.0.0"
+	Name     = "app.bff" // 默认值，启动时优先读取 config.yaml 的 app.name（支持 APP_NAME 环境变量覆盖）
+	Version  string      // 支持编译期 -ldflags "-X main.Version=..." 注入，未注入时读取 app.version
 	flagconf string
 
 	id, _ = os.Hostname()
@@ -53,6 +53,7 @@ func main() {
 	c := config.New(
 		config.WithSource(
 			file.NewSource(flagconf),
+			env.NewSource(),
 			env.NewSource("KRATOS"),
 		),
 	)
@@ -65,6 +66,16 @@ func main() {
 	var bc conf.Bootstrap
 	if err := c.Scan(&bc); err != nil {
 		panic(err)
+	}
+	if v := bc.GetApp().GetName(); v != "" {
+		Name = v
+	}
+	if Version == "" {
+		if v := bc.GetApp().GetVersion(); v != "" {
+			Version = v
+		} else {
+			Version = "v1.0.0"
+		}
 	}
 
 	// 2. 初始化可动态调级的结构化日志（支持 Nacos 热更新日志级别）
@@ -120,16 +131,21 @@ func main() {
 	}
 	defer closeNacosCfg()
 
-	dynCfg := config.New(config.WithSource(nacosSrc))
+	defaultDyn := conf.DefaultDynamicSettings(lc.GetLevel())
+	// 将内存默认源置于 Nacos 源之前合并：即使全新 Nacos 尚未建 bff-dynamic.yaml 也能正常启动并保持 Watch 热更新监听
+	dynCfg := config.New(config.WithSource(
+		configx.NewDefaultSource("dynamic", defaultDyn),
+		nacosSrc,
+	))
 	defer dynCfg.Close()
 	if err := dynCfg.Load(); err != nil {
-		panic(err)
+		logger.Warn("load nacos dynamic config failed, continuing with defaults", slog.String("data_id", dataID), slog.Any("err", err))
 	}
 
 	dynHolder, err := configx.NewDynamicHolder(
 		dynCfg,
 		"dynamic",
-		conf.DefaultDynamicSettings(lc.GetLevel()),
+		defaultDyn,
 		logger,
 		func(next conf.DynamicSettings) {
 			if next.LogLevel != "" {
@@ -142,7 +158,7 @@ func main() {
 		panic(err)
 	}
 
-	app, cleanup, err := wireApp(bc.Server, bc.Registry, bc.Clients, bc.Auth, dynHolder, rateLimitMgr, rdb, logger)
+	app, cleanup, err := wireApp(bc.App, bc.Server, bc.Registry, bc.Clients, bc.Auth, dynHolder, rateLimitMgr, rdb, logger)
 	if err != nil {
 		panic(err)
 	}

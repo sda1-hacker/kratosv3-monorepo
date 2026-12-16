@@ -1,6 +1,6 @@
 <template>
   <template v-for="item in visibleMenus" :key="item.id">
-    <a-sub-menu v-if="item.type === 1 && hasVisibleChildren(item)" :key="item.path || item.id">
+    <a-sub-menu v-if="item.type === 1" :key="`dir:${item.id}`">
       <template #icon>
         <component :is="resolveMenuIcon(item.icon)" />
       </template>
@@ -31,8 +31,4 @@ const props = defineProps<{
 const visibleMenus = computed(() =>
   (props.menus || []).filter((m) => !m.hidden && (m.type === 1 || m.type === 2)),
 )
-
-function hasVisibleChildren(item: MenuInfo): boolean {
-  return (item.children || []).some((c) => !c.hidden && (c.type === 1 || c.type === 2))
-}
 </script>

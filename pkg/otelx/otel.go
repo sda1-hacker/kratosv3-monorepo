@@ -21,7 +21,7 @@ import (
 // Options 可观测性配置（全部由配置文件驱动，零硬编码）
 type Options struct {
 	Enabled        bool    // 是否启用 Tracing OTLP 上报（本地无 Jaeger 时可设为 false，不影响 Prometheus 指标）
-	ServiceName    string  // 上报给 Jaeger/Prometheus 的服务名（如 wms.bff / wms.iam）
+	ServiceName    string  // 上报给 Jaeger/Prometheus 的服务名（如 app.bff / app.iam）
 	ServiceVersion string  // 服务版本号
 	OTLPEndpoint   string  // Jaeger/OTel Collector 的 OTLP gRPC 地址（例如 127.0.0.1:4317）
 	SampleRatio    float64 // 链路采样率 (0, 1]（开发环境建议 1.0，生产高流量环境可设 0.1）

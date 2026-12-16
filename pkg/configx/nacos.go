@@ -1,6 +1,8 @@
 package configx
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"sync/atomic"
@@ -23,6 +25,51 @@ type NacosConfigOption struct {
 	LogDir      string // Nacos SDK 本地日志目录（默认 /tmp/nacos/log）
 	CacheDir    string // Nacos SDK 本地容灾缓存目录（默认 /tmp/nacos/cache）
 	LogLevel    string // Nacos SDK 自身日志级别（默认 warn）
+}
+
+// NewDefaultSource 构造内存默认配置源（放在 Nacos Source 之前参与 Kratos 配置合并）：
+// 1. 当全新 Nacos 尚未创建对应 DataID（或内容为空）时，保证目标 key 存在，避免 config.Watch 报 "key not found"
+// 2. 即使 Nacos 只配置了部分字段，其余字段仍可安全继承默认值；一旦 Nacos 后续发布配置，Watch 立即热更新生效
+func NewDefaultSource(key string, defaultVal any) config.Source {
+	payload, err := json.Marshal(map[string]any{key: defaultVal})
+	if err != nil {
+		payload = []byte("{}")
+	}
+	return &staticDefaultSource{
+		kv: &config.KeyValue{
+			Key:    "default-" + key + ".json",
+			Value:  payload,
+			Format: "json",
+		},
+	}
+}
+
+type staticDefaultSource struct {
+	kv *config.KeyValue
+}
+
+func (s *staticDefaultSource) Load() ([]*config.KeyValue, error) {
+	return []*config.KeyValue{s.kv}, nil
+}
+
+func (s *staticDefaultSource) Watch() (config.Watcher, error) {
+	ctx, cancel := context.WithCancel(context.Background())
+	return &passiveWatcher{ctx: ctx, cancel: cancel}, nil
+}
+
+type passiveWatcher struct {
+	ctx    context.Context
+	cancel context.CancelFunc
+}
+
+func (w *passiveWatcher) Next() ([]*config.KeyValue, error) {
+	<-w.ctx.Done()
+	return nil, w.ctx.Err()
+}
+
+func (w *passiveWatcher) Stop() error {
+	w.cancel()
+	return nil
 }
 
 // NewNacosSource 使用 Kratos 官方 contrib/config/nacos/v3 插件
@@ -80,7 +127,7 @@ type DynamicHolder[T any] struct {
 	onChange func(T)
 }
 
-// NewDynamicHolder 首次加载并开启 Watch；可选传入 onChange 钩子（如联动热改日志级别、热改限流QPS）
+// NewDynamicHolder 首次加载并开启 Watch；可选传入 onChange 钩子（如联动热改日志级别、热改限流规则）
 func NewDynamicHolder[T any](
 	c config.Config,
 	key string,

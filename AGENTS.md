@@ -17,7 +17,7 @@ api/               # 全仓 Protobuf 契约与生成桩代码（唯一契约源�
   todo/v1/         # app/todo 内部 gRPC 契约（黄金模板）
 app/
   bff/             # HTTP 统一 API 网关 / BFF 聚合层（:8000）—— 禁止直连 MySQL
-  iam/             # 身份认证 + 动态 RBAC/菜单/API/审计 gRPC 服务（:9000，运维端口 :9100）
+  iam/             # 身份认证 + 部门组织 + 动态 RBAC/菜单/API/审计 gRPC 服务（:9000，运维端口 :9100）
   todo/            # ★ 黄金模板业务微服务（:9002，运维端口 :9102）—— 新增微服务直接复制它
 pkg/               # Monorepo 共享底座（auth / configx / logx / middleware / otelx / registry）
 view/              # Vue 3 + TypeScript + Arco Design Vue 前端工程（详见 view/AGENTS.md）
@@ -42,10 +42,10 @@ deploy/
    - 微服务必须保持纯无状态启动，以兼容生产最小 DML 权限数据库账号和 K8s 多副本并发扩容。
    - 所有建表与初始化权限/菜单数据统一写入 `deploy/sql/` 下的版本化幂等 SQL（`CREATE TABLE IF NOT EXISTS`、`INSERT IGNORE`）。
 4. **零硬编码原则**：
-   - 严禁在 Go 业务代码中硬编码 IP、端口、数据库 DSN、Redis 密码、JWT 密钥、OTLP 地址或下游服务名；统一通过 `conf.proto` + `configs/config.yaml`（支持 `${ENV:default}` 与 `KRATOS_*`）或 Nacos 动态配置注入。
-5. **保留官方 Kratos Nacos 插件**：
-   - `pkg/registry/nacos.go` 使用 `contrib/registry/nacos/v3`（`nacos-sdk-go/v2 v2.3.5`）；
-   - `pkg/configx/nacos.go` 使用 `contrib/config/nacos/v3`（`nacos-sdk-go v1.1.6`），**不要**改成手写自定义 `config.Source`。
+   - 严禁在 Go 业务代码中硬编码服务名、IP、端口、数据库 DSN、Redis 密码、JWT 密钥、OTLP 地址或下游服务名；统一通过 `conf.proto`（含 `app.name` / `app.version`）+ `configs/config.yaml`（`main.go` 同时加载 `env.NewSource()` 与 `env.NewSource("KRATOS")`，支持普通环境变量与 `KRATOS_*` 覆盖）或 Nacos 动态配置注入。
+5. **保留官方 Kratos Nacos 插件与服务名约定**：
+   - `pkg/registry/nacos.go` 使用 `contrib/registry/nacos/v3`（`nacos-sdk-go/v2 v2.3.5`）；注意该插件注册 gRPC 实例时会自动追加 `.grpc` 后缀，所有 gRPC 发现与 `/readyz` 探活必须统一经 `pkg/registry.DialGRPC` / `pkg/registry.GRPCServiceName`。
+   - `pkg/configx/nacos.go` 使用 `contrib/config/nacos/v3`（`nacos-sdk-go v1.1.6`），**不要**改成手写自定义 `config.Source`；同时通过 `configx.NewDefaultSource` 兜底，确保全新空 Nacos 也能正常启动并保持 Watch 热监听。
 6. **严守 Kratos v3.0.0 真实 API（禁止混用 v2 旧接口）**：
    - gRPC 客户端使用 `kgrpc.NewClient(ctx, opts...)`（不要使用已废弃的 `DialInsecure`/`Dial`）。
    - `middleware/ratelimit` 与 `middleware/circuitbreaker` 已内置于 `github.com/go-kratos/kratos/v3`（无需引入 `aegis`）。
@@ -53,7 +53,7 @@ deploy/
 7. **安全与业务护栏红线**：
    - 严禁在日志中打印包含明文密码或 Token 的原始请求体（`pkg/middleware.AccessLogMiddleware` 刻意只记录元数据）。
    - 仅当 `server.http.trust_proxy: true` 时才可信任 `X-Forwarded-For` / `X-Real-IP`。
-   - 必须保留 IAM 全部防呆护栏：禁止自删/自禁、禁止删禁 `super_admin` 角色或最后一名启用中的超管用户、角色/菜单树更新防环校验、删除角色/菜单前引用校验、软删除自动归档用户名（`__del_<ts>`）释放唯一索引。
+   - 必须保留 IAM 全部防呆护栏：禁止自删/自禁、禁止删禁/裁剪内置 `super_admin` 角色权限或通过删号/禁用/改角色移除最后一名启用中的超管、角色/菜单/部门树更新防环校验、删除角色/菜单/部门前引用校验、软删除自动归档用户名（`__del_<ts>`）释放唯一索引。
 
 ---
 
@@ -75,9 +75,9 @@ DTO (api/*) ──► service ──► DO (biz) ──► Repo 接口 (biz) ◄
 - **日志**：`pkg/logx.New(...)`（自动注入 OTel `trace_id`/`span_id`，支持 `LevelController` 无锁热调级）。
 - **可观测**：`pkg/otelx.Init(...)` + `ServerMetricsMiddleware` / `ClientMetricsMiddleware`。
 - **服务发现与拨号**：`pkg/registry.NewNacosRegistrar` / `NewNacosDiscovery` / `DialGRPC`（内置 P2C 负载均衡、熔断、链路追踪、指标与 `mdmw.Client()`）。
-- **身份与 WMS 数据权限透传**：
-  - BFF 完成 JWT 验签与 `iam.CheckAuth` 后，调用 `pkg/auth.WithOperator(ctx, op)` 通过 Kratos Global Metadata（`x-md-global-*`）自动透传 `UserID`、`Username`、`Roles`、`DataScope`、`WarehouseIDs`。
-  - 所有下游 gRPC 服务必须挂载 `mdmw.Server()`，并通过 `op, ok := auth.OperatorFromContext(ctx)` 按 `ALL` / `CUSTOM`（`WarehouseIDIn`）/ `SELF`（`CreatedByEQ`）过滤数据（样板见 `app/todo/internal/data/todo.go` 的 `applyDataScope`）。
+- **身份与通用数据权限透传**：
+  - IAM 支持 5 档数据权限（`ALL` / `DEPT_AND_CHILD` / `DEPT` / `CUSTOM` / `SELF`），在 `CheckAuth` 中自动将部门级权限展开为下游统一的 `ALL` / `CUSTOM(scope_ids)` / `SELF` 协议，由 BFF 调用 `pkg/auth.WithOperator(ctx, op)` 经 Kratos Global Metadata（`x-md-global-*`）透传全链路。
+  - 所有下游 gRPC 服务必须挂载 `mdmw.Server()`，并通过 `op, ok := auth.OperatorFromContext(ctx)` 按 `ALL` / `CUSTOM`（`ScopeIDIn`）/ `SELF`（`CreatedByEQ`）过滤数据（样板见 `app/todo/internal/data/todo.go` 的 `applyDataScope`），无需耦合 `departments` 表。
 - **网关中间件**：`pkg/middleware`（暴露 `X-Trace-Id` 的 `CORSFilter`、`TraceIDHeaderMiddleware`、`AccessLogMiddleware`、支持 `local`/`redis` 双模式热切换的 `RateLimitManager`）。
 
 ---
@@ -86,7 +86,7 @@ DTO (api/*) ──► service ──► DO (biz) ──► Repo 接口 (biz) ◄
 
 **不要用 `kratos new` 从零拼接**，直接复制黄金模板 **`app/todo`** 并按以下 5 步改造：
 1. 复制 `app/todo` → `app/<svc>`（重命名 `cmd/todo` → `cmd/<svc>`）、`api/todo` → `api/<svc>`、`api/bff/v1/todo.proto` → `api/bff/v1/<svc>.proto`。
-2. 全局替换 `todo` / `Todo` / `wms.todo`，在 `configs/config.yaml` 与 `Dockerfile` 分配独立 gRPC/运维端口，编写 Ent Schema 并复用 `applyDataScope` 数据权限过滤。
+2. 全局替换 `todo` / `Todo` / `app.todo`，在 `configs/config.yaml` 与 `Dockerfile` 分配独立 gRPC/运维端口，编写 Ent Schema 并复用 `applyDataScope` 数据权限过滤。
 3. 参照 `todo` 的 4 处改动接入 `app/bff`：
    - `app/bff/internal/conf/conf.proto` & `configs/config.yaml`（`Clients.<svc>`）
    - `app/bff/internal/data/data.go`（`New<Svc>Client`，调用 `pkgreg.DialGRPC`）

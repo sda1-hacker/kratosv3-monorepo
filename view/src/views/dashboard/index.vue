@@ -5,51 +5,41 @@
         <h1 class="kami-h1">
           欢迎回来，{{ userStore.user?.nickname || userStore.user?.username }}
         </h1>
-        <p class="kami-subtext">
-          当前拥有 {{ userStore.user?.roles?.length || 0 }} 个角色、{{ userStore.permsCodes.length }} 项按钮权限与 {{ userStore.apiOperations.length }} 项受控后端接口。
-        </p>
       </div>
       <div class="kami-page-actions">
         <a-button type="secondary" @click="router.push('/profile')">个人中心</a-button>
-        <a-button type="primary" :loading="loading" @click="loadOverview">刷新数据</a-button>
+        <a-button type="primary" :loading="loading" @click="loadOverview">刷新</a-button>
       </div>
     </div>
 
-    <!-- Kami 四列关键指标条（垂直堆叠，墨蓝数字 + tabular-nums） -->
+    <!-- 关键指标 -->
     <section class="metrics-grid">
       <div class="kami-panel-compact metric-tile">
-        <div class="metric-label">系统用户总数</div>
+        <div class="metric-label">用户总数</div>
         <div class="metric-value kami-num">{{ metrics.users }}</div>
-        <div class="kami-meta">活跃账户（已过滤软删除）</div>
       </div>
 
       <div class="kami-panel-compact metric-tile">
-        <div class="metric-label">RBAC 角色节点</div>
+        <div class="metric-label">角色数量</div>
         <div class="metric-value kami-num">{{ metrics.roles }}</div>
-        <div class="kami-meta">支持父子角色树与仓库数据权限</div>
       </div>
 
       <div class="kami-panel-compact metric-tile">
-        <div class="metric-label">受控 API 资源</div>
+        <div class="metric-label">API 资源</div>
         <div class="metric-value kami-num">{{ metrics.apis }}</div>
-        <div class="kami-meta">以 Kratos Operation 精确鉴权</div>
       </div>
 
       <div class="kami-panel-compact metric-tile">
-        <div class="metric-label">写操作审计记录</div>
+        <div class="metric-label">操作日志</div>
         <div class="metric-value kami-num">{{ metrics.logs }}</div>
-        <div class="kami-meta">异步落库并关联 Jaeger TraceID</div>
       </div>
     </section>
 
-    <!-- 快捷入口与近期操作审计 -->
+    <!-- 快捷入口与近期操作记录 -->
     <section class="dashboard-split">
       <div class="kami-panel">
         <div class="panel-head">
-          <div>
-            <h2 class="kami-h2">近期关键写操作审计</h2>
-            <p class="kami-meta">展示最近 8 条 POST / PUT / PATCH / DELETE 请求与链路追踪 ID</p>
-          </div>
+          <h2 class="kami-h2">近期操作记录</h2>
           <a-button
             v-if="hasAuditRoute"
             type="text"
@@ -75,8 +65,10 @@
             </a-table-column>
             <a-table-column title="请求接口" data-index="path">
               <template #cell="{ record }">
-                <span class="kami-tag kami-tag-neutral" style="margin-right: 6px">{{ record.method }}</span>
-                <span class="kami-code">{{ record.path }}</span>
+                <span class="kami-endpoint">
+                  <span class="kami-tag kami-tag-neutral">{{ record.method }}</span>
+                  <span class="kami-code" :title="record.path">{{ record.path }}</span>
+                </span>
               </template>
             </a-table-column>
             <a-table-column title="状态" :width="84">
@@ -116,10 +108,7 @@
 
       <div class="kami-panel">
         <div class="panel-head">
-          <div>
-            <h2 class="kami-h2">基础模块导航</h2>
-            <p class="kami-meta">基于当前登录角色的动态授权菜单</p>
-          </div>
+          <h2 class="kami-h2">快捷导航</h2>
         </div>
 
         <div class="shortcut-list">
@@ -140,22 +129,13 @@
             <icon-right class="shortcut-arrow" />
           </button>
         </div>
-
-        <div class="arch-note">
-          <div class="kami-h3" style="margin-bottom: 6px">底座运行时特性</div>
-          <ul class="arch-list">
-            <li>Token 过期自动无感刷新，被管理员禁用/改密立即秒踢</li>
-            <li>所有写请求响应头均回传 <code class="kami-code">X-Trace-Id</code></li>
-            <li>后续扩展 WMS 仓库/库存/出入库服务可直接沿用当前菜单与按钮体系</li>
-          </ul>
-        </div>
       </div>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onActivated, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Message } from '@arco-design/web-vue'
 import { listApisApi, listOperationLogsApi, listRolesApi, listUsersApi } from '@/api/system'
@@ -203,14 +183,17 @@ const quickEntries = computed(() => {
 
 const hasAuditRoute = computed(() => quickEntries.value.some((m) => m.path === '/system/operation-log'))
 
+const DASHBOARD_REFRESH_TTL_MS = 30_000
+let lastLoadedAt = 0
+
 async function loadOverview() {
   loading.value = true
   try {
     const [uRes, rRes, aRes, lRes] = await Promise.allSettled([
-      listUsersApi({ page: 1, page_size: 1 }, true),
+      listUsersApi({ page: 1, pageSize: 1 }, true),
       listRolesApi(undefined, true),
-      listApisApi({ page: 1, page_size: 1 }, true),
-      listOperationLogsApi({ page: 1, page_size: 8 }, true),
+      listApisApi({ page: 1, pageSize: 1 }, true),
+      listOperationLogsApi({ page: 1, pageSize: 8 }, true),
     ])
 
     metrics.users = uRes.status === 'fulfilled' ? toNum(uRes.value.total, 0) : '—'
@@ -223,6 +206,7 @@ async function loadOverview() {
       metrics.logs = '—'
       recentLogs.value = []
     }
+    lastLoadedAt = Date.now()
   } finally {
     loading.value = false
   }
@@ -239,6 +223,13 @@ async function copyTrace(traceId: string) {
 
 onMounted(() => {
   loadOverview()
+})
+
+// KeepAlive 标签页切回工作台时按 30 秒节流自动刷新，避免频繁切换重复发请求
+onActivated(() => {
+  if (lastLoadedAt > 0 && Date.now() - lastLoadedAt >= DASHBOARD_REFRESH_TTL_MS) {
+    loadOverview()
+  }
 })
 </script>
 
@@ -340,20 +331,6 @@ onMounted(() => {
 .shortcut-arrow {
   color: var(--kami-stone);
   font-size: 12px;
-}
-
-.arch-note {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--kami-border);
-}
-
-.arch-list {
-  margin: 0;
-  padding-left: 18px;
-  color: var(--kami-olive);
-  font-size: 13px;
-  line-height: 1.75;
 }
 
 @media (max-width: 1100px) {
