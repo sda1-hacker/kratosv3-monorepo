@@ -20,8 +20,21 @@ func NewIamService(uc *biz.IamUseCase) *IamService {
 
 // === 1. 认证与个人中心 ===
 
+func (s *IamService) GetCaptcha(ctx context.Context, _ *iamv1.EmptyRequest) (*iamv1.GetCaptchaReply, error) {
+	info, err := s.uc.GetCaptcha(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &iamv1.GetCaptchaReply{
+		Enabled:       info.Enabled,
+		CaptchaId:     info.CaptchaID,
+		PicBase64:     info.PicBase64,
+		CaptchaLength: info.CaptchaLength,
+	}, nil
+}
+
 func (s *IamService) Register(ctx context.Context, req *iamv1.RegisterRequest) (*iamv1.RegisterReply, error) {
-	u, err := s.uc.Register(ctx, req.GetUsername(), req.GetPassword(), req.GetNickname())
+	u, err := s.uc.Register(ctx, req.GetUsername(), req.GetPassword(), req.GetNickname(), req.GetCaptchaId(), req.GetCaptchaCode())
 	if err != nil {
 		return nil, err
 	}
@@ -29,7 +42,7 @@ func (s *IamService) Register(ctx context.Context, req *iamv1.RegisterRequest) (
 }
 
 func (s *IamService) Login(ctx context.Context, req *iamv1.LoginRequest) (*iamv1.LoginReply, error) {
-	pair, u, err := s.uc.Login(ctx, req.GetUsername(), req.GetPassword())
+	pair, u, err := s.uc.Login(ctx, req.GetUsername(), req.GetPassword(), req.GetCaptchaId(), req.GetCaptchaCode())
 	if err != nil {
 		return nil, err
 	}
@@ -112,6 +125,7 @@ func (s *IamService) CheckAuth(ctx context.Context, req *iamv1.CheckAuthRequest)
 		Roles:      res.Roles,
 		DataScope:  res.DataScope,
 		ScopeIds:   res.ScopeIDs,
+		DeptId:     res.DeptID,
 	}, nil
 }
 
@@ -551,6 +565,7 @@ func toProtoUser(u *biz.User) *iamv1.UserInfo {
 		Remark:        u.Remark,
 		Roles:         u.Roles,
 		RoleIds:       u.RoleIDs,
+		RoleNames:     u.RoleNames,
 		CreatedAt:     u.CreatedAt.Format(time.RFC3339),
 	}
 }

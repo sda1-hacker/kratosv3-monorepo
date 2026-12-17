@@ -5,8 +5,8 @@
       <div class="brand-area" @click="router.push(userStore.getFirstAccessiblePath())">
         <div class="brand-seal">紙</div>
         <div v-if="!appStore.sidebarCollapsed" class="brand-copy">
-          <div class="brand-title">Kratos 中枢</div>
-          <div class="brand-sub">Microservices · IAM Base</div>
+          <div class="brand-title">{{ appTitle }}</div>
+          <div class="brand-sub">Enterprise Workspace</div>
         </div>
       </div>
 
@@ -152,9 +152,10 @@ import { Message } from '@arco-design/web-vue'
 import SidebarMenu from '@/layout/SidebarMenu.vue'
 import { useAppStore } from '@/stores/app'
 import { useUserStore } from '@/stores/user'
-import { clearDynamicRoutes, mountDynamicRoutes } from '@/router/dynamic'
+import { clearDynamicRoutes, syncDynamicRoutes } from '@/router/dynamic'
 import type { MenuInfo } from '@/types/iam'
 
+const appTitle = import.meta.env.VITE_APP_TITLE || '企业管理平台'
 const route = useRoute()
 const router = useRouter()
 const appStore = useAppStore()
@@ -170,19 +171,20 @@ const avatarInitial = computed(() => {
 
 const primaryRoleLabel = computed(() => {
   const roles = userStore.user?.roles || []
+  const roleNames = userStore.user?.roleNames || []
   const roleIds = userStore.user?.roleIds || []
   const defId = Number(userStore.user?.defaultRoleId || 0)
-  let activeCode = ''
   if (defId > 0) {
     const idx = roleIds.findIndex((id) => Number(id) === defId)
-    if (idx >= 0 && roles[idx]) {
-      activeCode = roles[idx]
+    if (idx >= 0) {
+      return roleNames[idx] || (roles[idx] === 'super_admin' ? '超级管理员' : roles[idx] || '')
     }
   }
-  if (!activeCode) {
-    activeCode = roles.includes('super_admin') ? 'super_admin' : roles[0] || ''
+  const saIdx = roles.indexOf('super_admin')
+  if (saIdx >= 0) {
+    return roleNames[saIdx] || '超级管理员'
   }
-  return activeCode === 'super_admin' ? '超级管理员' : activeCode
+  return roleNames[0] || roles[0] || ''
 })
 
 /** 根据后端菜单树解析当前页面面包屑路径 */
@@ -217,7 +219,7 @@ function handleMobileMenuClick(key: string) {
 }
 
 function handleCloseTab(path: string) {
-  const nextPath = appStore.removeTab(path)
+  const nextPath = appStore.removeTab(path, userStore.getFirstAccessiblePath())
   if (path === route.path && nextPath) {
     router.push(nextPath)
   }
@@ -227,8 +229,13 @@ async function handleRefreshSession() {
   refreshing.value = true
   try {
     await userStore.fetchProfile()
-    clearDynamicRoutes(router, userStore.registeredRouteNames)
-    userStore.registeredRouteNames = mountDynamicRoutes(router, userStore.menus)
+    userStore.registeredRouteNames = syncDynamicRoutes(
+      router,
+      userStore.registeredRouteNames,
+      userStore.menus,
+      (validMeta) => appStore.syncTabsWithRoutes(validMeta),
+      userStore.getFirstAccessiblePath(),
+    )
     Message.success('菜单与权限已同步刷新')
   } finally {
     refreshing.value = false
@@ -236,8 +243,9 @@ async function handleRefreshSession() {
 }
 
 async function handleLogout() {
+  const oldNames = [...userStore.registeredRouteNames]
+  clearDynamicRoutes(router, oldNames)
   await userStore.logout()
-  clearDynamicRoutes(router, userStore.registeredRouteNames)
   appStore.resetTabs()
   Message.success('已安全退出登录')
   router.replace('/login')

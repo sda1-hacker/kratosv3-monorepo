@@ -16,8 +16,14 @@ func TestExtractClientIPAntiSpoofing(t *testing.T) {
 		t.Fatalf("trustProxy=false should ignore spoofed headers, got %q", got)
 	}
 
-	// trust_proxy=true（前置可信 Nginx/Ingress）：信任 X-Forwarded-For 首个真实客户端 IP
-	if got := extractClientIP(req, true); got != "1.1.1.1" {
-		t.Fatalf("trustProxy=true should return first X-Forwarded-For IP, got %q", got)
+	// trust_proxy=true（前置可信 Nginx/Ingress）：优先信任边缘代理覆写的 X-Real-IP
+	if got := extractClientIP(req, true); got != "2.2.2.2" {
+		t.Fatalf("trustProxy=true should prefer X-Real-IP, got %q", got)
+	}
+
+	// 无 X-Real-IP 时：取 X-Forwarded-For 最右侧由代理追加的真实 IP（防客户端伪造最左侧条目）
+	req.Header.Del("X-Real-IP")
+	if got := extractClientIP(req, true); got != "10.0.0.1" {
+		t.Fatalf("trustProxy=true without X-Real-IP should return rightmost X-Forwarded-For IP, got %q", got)
 	}
 }

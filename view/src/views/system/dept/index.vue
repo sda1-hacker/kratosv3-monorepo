@@ -118,7 +118,7 @@
                   编辑
                 </a-button>
                 <a-popconfirm
-                  v-permission="'iam:dept:delete'"
+                  v-if="userStore.hasPermission('iam:dept:delete')"
                   content="确认删除该部门？"
                   @ok="handleDelete(record.id)"
                 >
@@ -224,10 +224,15 @@ import {
   listDepartmentsApi,
   updateDepartmentApi,
 } from '@/api/system'
+import { useUserStore } from '@/stores/user'
 import type { DepartmentInfo } from '@/types/iam'
 import { toNum } from '@/types/iam'
+import { normalizeOptionalNumber, validateOptionalEmail } from '@/utils/common'
+import { collectExpandableIds, collectSubtreeIds, toDeptTreeSelect } from '@/utils/tree'
 
 defineOptions({ name: 'SystemDept' })
+
+const userStore = useUserStore()
 
 const loading = ref(false)
 const submitting = ref(false)
@@ -274,52 +279,17 @@ const deptFormRules: Record<string, FieldRule[]> = {
       },
     },
   ],
-  email: [
-    {
-      validator: (val: string, cb: (msg?: string) => void) => {
-        const v = (val || '').trim()
-        if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) cb('请输入正确的邮箱地址')
-        else cb()
-      },
-    },
-  ],
+  email: [{ validator: validateOptionalEmail }],
   remark: [{ maxLength: 255, message: '备注不能超过 255 个字符' }],
-}
-
-function toParentSelectTree(
-  nodes: DepartmentInfo[],
-  disabledId: number,
-  forceDisabled = false,
-): TreeNodeData[] {
-  return nodes.map((d) => {
-    const disabled = forceDisabled || (disabledId > 0 && d.id === disabledId)
-    return {
-      key: d.id,
-      title: d.code ? `${d.name} (${d.code})` : d.name,
-      disabled,
-      children: d.children?.length ? toParentSelectTree(d.children, disabledId, disabled) : undefined,
-    }
-  })
 }
 
 const parentTreeOptions = computed<TreeNodeData[]>(() => [
   { key: 0, title: '顶级组织 (无上级)' },
-  ...toParentSelectTree(fullDeptTree.value, isEdit.value ? editingId.value : 0),
+  ...toDeptTreeSelect(fullDeptTree.value, {
+    withCode: true,
+    disabledIds: isEdit.value ? collectSubtreeIds(fullDeptTree.value, editingId.value) : undefined,
+  }),
 ])
-
-function collectExpandableIds(nodes: DepartmentInfo[]): number[] {
-  const ids: number[] = []
-  const walk = (list: DepartmentInfo[]) => {
-    for (const d of list) {
-      if (d.children?.length) {
-        ids.push(Number(d.id))
-        walk(d.children)
-      }
-    }
-  }
-  walk(nodes)
-  return ids
-}
 
 const allExpanded = computed(() => expandedKeys.value.length > 0)
 
@@ -327,15 +297,25 @@ function toggleExpandAll() {
   expandedKeys.value = allExpanded.value ? [] : collectExpandableIds(rows.value)
 }
 
+async function fetchFullDeptTree() {
+  try {
+    const res = await listDepartmentsApi(undefined, true)
+    fullDeptTree.value = res.items || []
+  } catch {
+    // 忽略全量部门树刷新异常
+  }
+}
+
 async function fetchList() {
   loading.value = true
   try {
+    const statusParam = normalizeOptionalNumber(query.status)
     const res = await listDepartmentsApi({
       keyword: query.keyword.trim() || undefined,
-      status: query.status,
+      status: statusParam,
     })
     rows.value = res.items || []
-    if (!query.keyword.trim() && query.status === undefined) {
+    if (!query.keyword.trim() && statusParam === undefined) {
       fullDeptTree.value = rows.value
     }
   } finally {
@@ -378,7 +358,7 @@ function openEdit(d: DepartmentInfo) {
     phone: d.phone || '',
     email: d.email || '',
     sort: d.sort ?? 0,
-    status: toNum(d.status, 1),
+    status: toNum(d.status, 0),
     remark: d.remark || '',
   })
   deptFormRef.value?.clearValidate()
@@ -409,6 +389,9 @@ async function handleSubmit(): Promise<boolean> {
       Message.success('部门已创建')
     }
     await fetchList()
+    if (query.keyword.trim() || (query.status !== undefined && (query.status as unknown) !== '')) {
+      await fetchFullDeptTree()
+    }
     return true
   } catch {
     return false
@@ -418,9 +401,16 @@ async function handleSubmit(): Promise<boolean> {
 }
 
 async function handleDelete(id: number) {
-  await deleteDepartmentApi(id)
-  Message.success('部门已删除')
-  await fetchList()
+  try {
+    await deleteDepartmentApi(id)
+    Message.success('部门已删除')
+    await fetchList()
+    if (query.keyword.trim() || (query.status !== undefined && (query.status as unknown) !== '')) {
+      await fetchFullDeptTree()
+    }
+  } catch {
+    // 错误已由全局请求拦截器提示
+  }
 }
 
 onMounted(() => {

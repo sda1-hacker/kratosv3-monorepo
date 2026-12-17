@@ -9,6 +9,12 @@ option go_package = "kratosv3-monorepo/api/bff/v1;v1";
 
 service AuthService {
   // === 1. 认证与个人中心 ===
+  rpc GetCaptcha (GetCaptchaRequest) returns (api.iam.v1.GetCaptchaReply) {
+    option (google.api.http) = {
+      get: "/v1/auth/captcha"
+    };
+  }
+
   rpc Register (api.iam.v1.RegisterRequest) returns (api.iam.v1.RegisterReply) {
     option (google.api.http) = {
       post: "/v1/auth/register"
@@ -260,6 +266,7 @@ service AuthService {
   }
 }
 
+message GetCaptchaRequest {}
 message LogoutRequest {}
 message GetMeRequest {}
 message GetMyMenusRequest {}

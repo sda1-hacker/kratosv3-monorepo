@@ -23,9 +23,8 @@ type HealthChecker func(context.Context) error
 
 // Data 封装 Todo 服务的数据源句柄
 type Data struct {
-	sqlDB *sql.DB      // 底层原生 sql.DB，用于连接池管理与 /readyz 探活
-	db    *ent.Client  // Ent ORM 客户端
-	log   *slog.Logger // 结构化日志句柄
+	sqlDB *sql.DB     // 底层原生 sql.DB，用于连接池管理与 /readyz 探活
+	db    *ent.Client // Ent ORM 客户端
 }
 
 // NewHealthChecker 返回用于 /readyz 端点的真实数据库探活函数
@@ -75,5 +74,5 @@ func NewData(c *conf.Data, logger *slog.Logger) (*Data, func(), error) {
 		}
 	}
 
-	return &Data{sqlDB: sqlDB, db: db, log: logger}, cleanup, nil
+	return &Data{sqlDB: sqlDB, db: db}, cleanup, nil
 }

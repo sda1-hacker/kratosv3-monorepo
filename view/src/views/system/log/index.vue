@@ -60,7 +60,7 @@
         <template #columns>
           <a-table-column title="操作时间" :width="164">
             <template #cell="{ record }">
-              <span class="kami-meta kami-num">{{ formatTime(record.createdAt) }}</span>
+              <span class="kami-meta kami-num">{{ formatLocalDateTime(record.createdAt) }}</span>
             </template>
           </a-table-column>
 
@@ -157,7 +157,7 @@
     >
       <a-descriptions v-if="activeLog" :column="1" bordered>
         <a-descriptions-item label="日志 ID">{{ activeLog.id }}</a-descriptions-item>
-        <a-descriptions-item label="操作时间">{{ formatTime(activeLog.createdAt) }}</a-descriptions-item>
+        <a-descriptions-item label="操作时间">{{ formatLocalDateTime(activeLog.createdAt) }}</a-descriptions-item>
         <a-descriptions-item label="操作员">
           {{ activeLog.username || '匿名' }} (ID: {{ activeLog.operatorId || 0 }})
         </a-descriptions-item>
@@ -208,6 +208,8 @@ import { Message } from '@arco-design/web-vue'
 import { listOperationLogsApi } from '@/api/system'
 import type { OperationLogInfo } from '@/types/iam'
 import { toNum } from '@/types/iam'
+import { copyToClipboard, normalizeOptionalNumber } from '@/utils/common'
+import { formatLocalDateTime } from '@/utils/date'
 
 defineOptions({ name: 'OperationLog' })
 
@@ -236,11 +238,6 @@ const pagination = reactive({
   total: 0,
 })
 
-function formatTime(iso?: string): string {
-  if (!iso) return '—'
-  return iso.replace('T', ' ').replace(/Z|\+\d{2}:\d{2}$/, '').slice(0, 19)
-}
-
 async function fetchList() {
   loading.value = true
   try {
@@ -248,7 +245,7 @@ async function fetchList() {
       username: query.username.trim() || undefined,
       operation: query.operation.trim() || undefined,
       traceId: query.traceId.trim() || undefined,
-      statusCode: query.statusCode,
+      statusCode: normalizeOptionalNumber(query.statusCode),
       page: pagination.page,
       pageSize: pagination.pageSize,
     })
@@ -284,12 +281,7 @@ function openDetail(log: OperationLogInfo) {
 }
 
 async function copyTrace(traceId: string) {
-  try {
-    await navigator.clipboard.writeText(traceId)
-    Message.success(`已复制 TraceID: ${traceId}`)
-  } catch {
-    Message.info(traceId)
-  }
+  await copyToClipboard(traceId, `TraceID: ${traceId}`)
 }
 
 function openJaeger(traceId: string) {

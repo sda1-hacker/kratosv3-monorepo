@@ -6,6 +6,19 @@ info:
     title: ""
     version: 0.0.1
 paths:
+    /v1/auth/captcha:
+        get:
+            tags:
+                - AuthService
+            description: === 1. 认证与个人中心 ===
+            operationId: AuthService_GetCaptcha
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.iam.v1.GetCaptchaReply'
     /v1/auth/login:
         post:
             tags:
@@ -64,7 +77,6 @@ paths:
         post:
             tags:
                 - AuthService
-            description: === 1. 认证与个人中心 ===
             operationId: AuthService_Register
             requestBody:
                 content:
@@ -1104,6 +1116,19 @@ components:
         api.iam.v1.EmptyReply:
             type: object
             properties: {}
+        api.iam.v1.GetCaptchaReply:
+            type: object
+            properties:
+                enabled:
+                    type: boolean
+                captchaId:
+                    type: string
+                picBase64:
+                    type: string
+                captchaLength:
+                    type: integer
+                    format: int32
+            description: === 1. 认证 ===
         api.iam.v1.GetProfileReply:
             type: object
             properties:
@@ -1177,6 +1202,10 @@ components:
                 username:
                     type: string
                 password:
+                    type: string
+                captchaId:
+                    type: string
+                captchaCode:
                     type: string
         api.iam.v1.LogoutReply:
             type: object
@@ -1279,7 +1308,10 @@ components:
                     type: string
                 nickname:
                     type: string
-            description: === 1. 认证 ===
+                captchaId:
+                    type: string
+                captchaCode:
+                    type: string
         api.iam.v1.ResetPasswordRequest:
             type: object
             properties:
@@ -1483,6 +1515,10 @@ components:
                     type: string
                 deptName:
                     type: string
+                roleNames:
+                    type: array
+                    items:
+                        type: string
             description: === 核心领域视图对象 ===
         api.iam.v1.UserMenuTreeReply:
             type: object

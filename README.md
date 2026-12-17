@@ -58,11 +58,11 @@ flowchart LR
 
 | 维度 | 实现方案 | 核心价值 |
 | :--- | :--- | :--- |
-| **认证与秒踢** | HS256 双令牌（Access 2h / Refresh 7d）+ Redis `token_version` + 前端单飞无感续期 | 登出、禁用、改密、删号毫秒级全端踢下线；正常使用无感续期 |
+| **认证与秒踢** | HS256 双令牌（Access 2h / Refresh 7d）+ 4 位数字图形验证码（Redis `GETDEL` 一次性消费，可配置开关）+ Redis `token_version` + 前端单飞无感续期 | 防脚本撞库/注册，登出、禁用、改密、删号毫秒级全端踢下线；正常使用无感续期 |
 | **动态 RBAC** | 6 核心实体表（`users` / `departments` / `roles` / `menus` / `apis` / `operation_logs`）+ 3 关联表 + Redis Cache-Aside | 后台勾选角色菜单/API 即刻生效，零硬编码、零重启 |
-| **企业数据权限** | 支持 `ALL` / `DEPT_AND_CHILD` / `DEPT` / `CUSTOM`（树形勾选部门）/ `SELF` 5 档，经 `x-md-global-*` 自动展开为 `scope_ids` 透传全链路 | 后续任意业务微服务一行代码 `auth.OperatorFromContext(ctx)` 即可按部门/业务范围隔离数据，无需耦合 `departments` 表 |
+| **企业数据权限** | 支持 `ALL` / `DEPT_AND_CHILD` / `DEPT` / `CUSTOM`（树形勾选部门）/ `SELF` 5 档，全链路 Redis 缓存展开并经 `x-md-global-*` 透传 `DeptID` + `DataScope` + `ScopeIDs` | IAM 自身（用户/部门/审计日志）与下游业务微服务（`app/todo` 等）全链路按部门分级隔离；普通员工建单自动回填所属 `DeptID`，上级主管立即可见 |
 | **双模式热限流** | 全站 BBR + Nacos 规则表（`global`/`ip`/`user` 维度 × `local` 单机防 OOM / `redis` Lua 集群） | 任意接口零改代码热增删限流，Redis 断连平滑降级，默认防 `X-Forwarded-For` 伪造 |
-| **生产安全护栏** | 防自删/自禁、防删禁/裁剪内置超管与移除最后一名超管、角色/菜单/部门树防环、删除前引用校验、账号防爆破锁定、软删除用户名归档 | 杜绝误操作锁死系统、孤儿数据、分布式爆破与唯一索引冲突 |
+| **生产安全护栏** | 防自删/自禁/自我改角色、防非超管越权操作或授予超权角色、防删禁/裁剪内置超管与移除最后一名超管、角色/菜单/部门树防环与启停约束、删除前引用校验、账号防爆破锁定、软删除用户名归档 | 杜绝误操作锁死系统、水平/垂直越权提权、孤儿数据、分布式爆破与唯一索引冲突 |
 | **分布式初始化** | 100% 幂等静态 SQL（`deploy/sql/`），业务进程启动期**绝不**执行 DDL / Seed | 天然兼容最小 DML 权限 DB 账号与 K8s 多副本并发扩容 |
 | **全链路可观测** | OpenTelemetry + Jaeger + Prometheus + 密码脱敏 AccessLog + 响应头 `X-Trace-Id` + 异步审计表 | 前端报错即可带出 TraceID，1 秒定位跨服务调用链与审计记录 |
 
@@ -79,7 +79,8 @@ flowchart LR
 | **Ent ORM** | `v0.14.6` | 强类型图谱式 ORM（代码生成、关联查询） |
 | **Google Wire** | `v0.6.0` | 编译期依赖注入 |
 | **Buf** | `v2` | Protobuf 契约编译与 OpenAPI 3.0 文档生成 |
-| **go-redis** | `v9.24.1` | Redis Cache-Aside 缓存、账号锁定与 Lua 分布式令牌桶 |
+| **go-redis** | `v9.24.1` | Redis Cache-Aside 缓存（含部门树/用户部门）、一次性验证码、账号锁定与 Lua 分布式令牌桶 |
+| **base64Captcha** | `v1.3.8` | 登录/注册 4 位纯数字图形验证码生成（配合 Redis `GETDEL` 适配多副本集群） |
 | **Nacos Registry / Config** | `nacos-sdk-go/v2 v2.3.5` / `v1.1.6` | Kratos 官方插件对接 Nacos 服务注册发现与动态配置热更新 |
 | **OpenTelemetry / Prometheus** | `otel v1.48.0` / `client_golang v1.25.0` | 分布式链路追踪与指标监控 |
 | **MySQL Driver** | `v1.10.0` | MySQL 8 连接与连接池 |
@@ -275,8 +276,8 @@ make docker-view VERSION=v1.0.0  # 构建 kratos-view:v1.0.0
    make api && make config && make ent && make wire && make vet && make test
    ```
 5. **落库建表与动态赋权**：
-   - 参考 `deploy/sql/003_todo_schema.sql` 编写 `deploy/sql/004_order_schema.sql`（建业务表 + `INSERT IGNORE` 注册新接口的 Kratos Operation 到 `apis` 表）；
-   - 执行 SQL 后，即可在前端「角色管理 → 配置权限 → 后端 API 权限」勾选生效。
+   - 参考 `deploy/sql/003_todo_schema.sql` 编写 `deploy/sql/004_order_schema.sql`（建业务表 + `INSERT IGNORE` 注册新接口的 Kratos Operation 到 `apis` 表），或直接在管理台网页端「菜单管理 / API 资源管理」手工录入；
+   - 在前端「角色管理 → 配置权限」勾选菜单与后端 API 权限即可实时生效。
 
 ---
 

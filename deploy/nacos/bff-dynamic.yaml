@@ -25,6 +25,13 @@ dynamic:
     default_mode: "local"
     key_prefix: "app:rl"
     rules:
+      # 图形验证码接口：按客户端 IP 隔离，防恶意高频刷图消耗 CPU/Redis
+      - operation: "/api.bff.v1.AuthService/GetCaptcha"
+        scope: "ip"
+        mode: "local"
+        qps: 5
+        burst: 10
+
       # 登录接口：按客户端 IP 隔离，开启 Redis 集群分布式限流（多 BFF 实例共享同一 IP 计数）
       - operation: "/api.bff.v1.AuthService/Login"
         scope: "ip"

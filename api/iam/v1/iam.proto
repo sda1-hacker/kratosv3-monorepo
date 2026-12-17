@@ -6,6 +6,7 @@ option go_package = "kratosv3-monorepo/api/iam/v1;v1";
 
 service IamService {
   // === 1. 认证与个人中心 ===
+  rpc GetCaptcha (EmptyRequest) returns (GetCaptchaReply);
   rpc Register (RegisterRequest) returns (RegisterReply);
   rpc Login (LoginRequest) returns (LoginReply);
   rpc RefreshToken (RefreshTokenRequest) returns (RefreshTokenReply);
@@ -93,6 +94,7 @@ message UserInfo {
   string created_at = 12;
   int64 dept_id = 13;
   string dept_name = 14;
+  repeated string role_names = 15;
 }
 
 message DepartmentInfo {
@@ -171,10 +173,19 @@ message TokenPair {
 }
 
 // === 1. 认证 ===
+message GetCaptchaReply {
+  bool enabled = 1;
+  string captcha_id = 2;
+  string pic_base64 = 3;
+  int32 captcha_length = 4;
+}
+
 message RegisterRequest {
   string username = 1;
   string password = 2;
   string nickname = 3;
+  string captcha_id = 4;
+  string captcha_code = 5;
 }
 message RegisterReply {
   UserInfo user = 1;
@@ -183,6 +194,8 @@ message RegisterReply {
 message LoginRequest {
   string username = 1;
   string password = 2;
+  string captcha_id = 3;
+  string captcha_code = 4;
 }
 message LoginReply {
   TokenPair tokens = 1;
@@ -243,6 +256,7 @@ message CheckAuthReply {
   repeated string roles = 3;
   string data_scope = 4;
   repeated int64 scope_ids = 5;
+  int64 dept_id = 6;
 }
 
 // === 3. 用户管理 ===

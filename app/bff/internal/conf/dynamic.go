@@ -36,6 +36,12 @@ import (
 //     default_mode: "local"
 //     key_prefix: "app:rl"
 //     rules:
+//       # 示例 0：图形验证码接口按 IP 限流（防刷图消耗 CPU / Redis 内存）
+//       - operation: "/api.bff.v1.AuthService/GetCaptcha"
+//         scope: "ip"
+//         mode: "local"
+//         qps: 5
+//         burst: 10
 //       # 示例 A：登录接口防单 IP 暴力破解（按客户端 IP 隔离，走 Redis 集群统一计数）
 //       - operation: "/api.bff.v1.AuthService/Login"
 //         scope: "ip"
@@ -82,6 +88,13 @@ func DefaultDynamicSettings(defaultLogLevel string) DynamicSettings {
 			DefaultMode: pkgmw.RateLimitModeLocal,
 			KeyPrefix:   "app:rl",
 			Rules: []pkgmw.RateLimitRule{
+				{
+					Operation: "/api.bff.v1.AuthService/GetCaptcha",
+					Scope:     pkgmw.RateLimitScopeIP,
+					Mode:      pkgmw.RateLimitModeLocal,
+					QPS:       5,
+					Burst:     10,
+				},
 				{
 					Operation: "/api.bff.v1.AuthService/Login",
 					Scope:     pkgmw.RateLimitScopeIP,

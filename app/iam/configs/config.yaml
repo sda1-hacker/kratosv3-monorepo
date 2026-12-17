@@ -43,6 +43,9 @@ auth:
   # 账号防分布式爆破保护：连续输错 5 次密码锁定 15 分钟（设为 0 可关闭）
   login_max_failures: 5
   login_lock_duration: 900s
+  # 登录/注册 4 位数字图形验证码（Redis 一次性校验，压测/自动化可置 false 关闭）
+  captcha_enabled: true
+  captcha_ttl: 120s
 
 observability:
   enabled: false

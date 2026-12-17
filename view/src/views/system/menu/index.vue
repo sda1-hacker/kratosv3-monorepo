@@ -105,7 +105,7 @@
                   编辑
                 </a-button>
                 <a-popconfirm
-                  v-permission="'iam:menu:delete'"
+                  v-if="userStore.hasPermission('iam:menu:delete')"
                   content="确认删除该节点？"
                   @ok="handleDelete(record)"
                 >
@@ -263,12 +263,13 @@ import { useRouter } from 'vue-router'
 import { Message } from '@arco-design/web-vue'
 import type { FieldRule, FormInstance } from '@arco-design/web-vue'
 import { createMenuApi, deleteMenuApi, getMenuTreeApi, updateMenuApi } from '@/api/system'
-import { clearDynamicRoutes, mountDynamicRoutes } from '@/router/dynamic'
+import { syncDynamicRoutes } from '@/router/dynamic'
 import { useAppStore } from '@/stores/app'
 import { useUserStore } from '@/stores/user'
 import type { MenuInfo } from '@/types/iam'
 import { toNum } from '@/types/iam'
 import { AVAILABLE_ICONS, resolveMenuIcon } from '@/utils/icon'
+import { collectExpandableIds, collectSubtreeIds } from '@/utils/tree'
 
 defineOptions({ name: 'SystemMenu' })
 
@@ -363,20 +364,6 @@ const menuFormRules = computed<Record<string, FieldRule[]>>(() => ({
       : [],
 }))
 
-function collectExpandableIds(nodes: MenuInfo[]): number[] {
-  const ids: number[] = []
-  const walk = (list: MenuInfo[]) => {
-    for (const m of list) {
-      if (m.children?.length) {
-        ids.push(Number(m.id))
-        walk(m.children)
-      }
-    }
-  }
-  walk(nodes)
-  return ids
-}
-
 const allExpanded = computed(() => expandedKeys.value.length > 0)
 
 function toggleExpandAll() {
@@ -395,19 +382,9 @@ const parentOptions = computed(() => {
   return out
 })
 
-const disabledParentMenuIds = computed(() => {
-  const blocked = new Set<number>()
-  if (!isEdit.value || editingId.value <= 0) return blocked
-  const collectSubtree = (list: MenuInfo[], mark: boolean) => {
-    for (const m of list) {
-      const hit = mark || m.id === editingId.value
-      if (hit) blocked.add(m.id)
-      if (m.children?.length) collectSubtree(m.children, hit)
-    }
-  }
-  collectSubtree(rows.value, false)
-  return blocked
-})
+const disabledParentMenuIds = computed(() =>
+  isEdit.value ? collectSubtreeIds(rows.value, editingId.value) : new Set<number>(),
+)
 
 function typeLabel(t?: number): string {
   if (t === 1) return '目录'
@@ -431,12 +408,17 @@ async function fetchTree() {
   }
 }
 
-/** 菜单变更后实时同步左侧导航栏与动态路由 */
+/** 菜单变更后实时同步左侧导航栏、动态路由与顶部 TagsView/KeepAlive */
 async function syncSidebarMenus() {
   try {
     await userStore.fetchProfile()
-    clearDynamicRoutes(router, userStore.registeredRouteNames)
-    userStore.registeredRouteNames = mountDynamicRoutes(router, userStore.menus)
+    userStore.registeredRouteNames = syncDynamicRoutes(
+      router,
+      userStore.registeredRouteNames,
+      userStore.menus,
+      (validMeta) => appStore.syncTabsWithRoutes(validMeta),
+      userStore.getFirstAccessiblePath(),
+    )
   } catch {
     // 忽略同步异常，避免干扰主流程提示
   }
@@ -480,7 +462,7 @@ function openEdit(m: MenuInfo) {
     sort: m.sort ?? 0,
     hidden: Boolean(m.hidden),
     keepAlive: Boolean(m.keepAlive),
-    status: toNum(m.status, 1),
+    status: toNum(m.status, 0),
   })
   menuFormRef.value?.clearValidate()
   formVisible.value = true
@@ -491,19 +473,23 @@ async function handleSubmit(): Promise<boolean> {
   if (errors) return false
   submitting.value = true
   try {
+    // 按节点类型清理无关字段，防止切换类型时将旧 permsCode / path / component 残留入库
+    const isDir = menuForm.type === 1
+    const isPage = menuForm.type === 2
+    const isBtn = menuForm.type === 3
     const payload = {
       parentId: menuForm.parentId,
       type: menuForm.type,
-      name: menuForm.name.trim(),
-      path: menuForm.path.trim(),
-      component: menuForm.component.trim(),
-      redirect: menuForm.redirect.trim(),
+      name: isBtn ? '' : menuForm.name.trim(),
+      path: isBtn ? '' : menuForm.path.trim(),
+      component: isDir ? menuForm.component.trim() || 'Layout' : isPage ? menuForm.component.trim() : '',
+      redirect: isDir ? menuForm.redirect.trim() : '',
       title: menuForm.title.trim(),
-      icon: menuForm.icon,
-      permsCode: menuForm.permsCode.trim(),
+      icon: isBtn ? '' : menuForm.icon,
+      permsCode: isBtn ? menuForm.permsCode.trim() : '',
       sort: menuForm.sort,
-      hidden: menuForm.hidden,
-      keepAlive: menuForm.keepAlive,
+      hidden: isBtn ? false : menuForm.hidden,
+      keepAlive: isPage ? menuForm.keepAlive : false,
       status: menuForm.status,
     }
     if (isEdit.value) {
@@ -524,14 +510,14 @@ async function handleSubmit(): Promise<boolean> {
 }
 
 async function handleDelete(m: MenuInfo) {
-  await deleteMenuApi(m.id)
-  Message.success('节点已删除')
-  // 清理已删除页面在顶部 TagsView 残留的标签页，避免点入 404
-  if (m.path) {
-    appStore.removeTab(m.path)
+  try {
+    await deleteMenuApi(m.id)
+    Message.success('节点已删除')
+    await fetchTree()
+    await syncSidebarMenus()
+  } catch {
+    // 错误已由全局请求拦截器提示
   }
-  await fetchTree()
-  await syncSidebarMenus()
 }
 
 watch(

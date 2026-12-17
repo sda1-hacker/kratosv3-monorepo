@@ -40,8 +40,8 @@ COPY app/iam/configs/config.yaml /data/conf/config.yaml
 
 USER appuser
 
-# 9000: gRPC 服务端口 | 9100: /metrics, /healthz, /readyz 运维探针端口
-EXPOSE 9000 9100
+# 9001: gRPC 服务端口 | 9100: /metrics, /healthz, /readyz 运维探针端口
+EXPOSE 9001 9100
 VOLUME ["/data/conf"]
 
 ENTRYPOINT ["/app/iam"]

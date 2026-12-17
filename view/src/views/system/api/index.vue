@@ -114,7 +114,7 @@
                   编辑
                 </a-button>
                 <a-popconfirm
-                  v-permission="'iam:api:delete'"
+                  v-if="userStore.hasPermission('iam:api:delete')"
                   content="确认删除该 API 资源？"
                   @ok="handleDelete(record.raw!.id)"
                 >
@@ -201,9 +201,13 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { Message } from '@arco-design/web-vue'
 import type { FieldRule, FormInstance } from '@arco-design/web-vue'
 import { createApiApi, deleteApiApi, listAllApisApi, updateApiApi } from '@/api/system'
+import { useUserStore } from '@/stores/user'
 import type { ApiInfo } from '@/types/iam'
+import { copyToClipboard, methodTagClass } from '@/utils/common'
 
 defineOptions({ name: 'SystemApi' })
+
+const userStore = useUserStore()
 
 interface ApiTreeRow {
   rowKey: string
@@ -311,20 +315,6 @@ function toggleExpandAll() {
   }
 }
 
-function methodTagClass(method?: string): string {
-  switch ((method || '').toUpperCase()) {
-    case 'GET':
-      return 'kami-tag-success'
-    case 'DELETE':
-      return 'kami-tag-danger'
-    case 'PUT':
-    case 'PATCH':
-      return 'kami-tag-warning'
-    default:
-      return ''
-  }
-}
-
 async function fetchList() {
   loading.value = true
   try {
@@ -409,6 +399,10 @@ async function handleSubmit(): Promise<boolean> {
       })
       Message.success('API 资源已新增')
     }
+    const savedGroup = apiForm.group.trim()
+    if (savedGroup && !allKnownGroups.value.includes(savedGroup)) {
+      allKnownGroups.value = [...allKnownGroups.value, savedGroup]
+    }
     await fetchList()
     return true
   } catch {
@@ -419,18 +413,17 @@ async function handleSubmit(): Promise<boolean> {
 }
 
 async function handleDelete(id: number) {
-  await deleteApiApi(id)
-  Message.success('API 资源已删除')
-  await fetchList()
+  try {
+    await deleteApiApi(id)
+    Message.success('API 资源已删除')
+    await fetchList()
+  } catch {
+    // 错误已由全局请求拦截器提示
+  }
 }
 
 async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    Message.success('已复制 Operation')
-  } catch {
-    Message.info(text)
-  }
+  await copyToClipboard(text, 'Operation')
 }
 
 onMounted(() => {

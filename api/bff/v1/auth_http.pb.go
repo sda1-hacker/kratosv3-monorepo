@@ -32,6 +32,7 @@ const OperationAuthServiceDeleteDepartment = "/api.bff.v1.AuthService/DeleteDepa
 const OperationAuthServiceDeleteMenu = "/api.bff.v1.AuthService/DeleteMenu"
 const OperationAuthServiceDeleteRole = "/api.bff.v1.AuthService/DeleteRole"
 const OperationAuthServiceDeleteUser = "/api.bff.v1.AuthService/DeleteUser"
+const OperationAuthServiceGetCaptcha = "/api.bff.v1.AuthService/GetCaptcha"
 const OperationAuthServiceGetMe = "/api.bff.v1.AuthService/GetMe"
 const OperationAuthServiceGetMenuTree = "/api.bff.v1.AuthService/GetMenuTree"
 const OperationAuthServiceGetMyMenus = "/api.bff.v1.AuthService/GetMyMenus"
@@ -71,6 +72,8 @@ type AuthServiceHTTPServer interface {
 	DeleteMenu(context.Context, *v1.IDRequest) (*v1.EmptyReply, error)
 	DeleteRole(context.Context, *v1.IDRequest) (*v1.EmptyReply, error)
 	DeleteUser(context.Context, *v1.IDRequest) (*v1.EmptyReply, error)
+	// GetCaptcha === 1. 认证与个人中心 ===
+	GetCaptcha(context.Context, *GetCaptchaRequest) (*v1.GetCaptchaReply, error)
 	GetMe(context.Context, *GetMeRequest) (*v1.GetProfileReply, error)
 	// GetMenuTree === 4. 系统管理 - 动态菜单管理 ===
 	GetMenuTree(context.Context, *v1.EmptyRequest) (*v1.MenuTreeReply, error)
@@ -90,7 +93,6 @@ type AuthServiceHTTPServer interface {
 	Login(context.Context, *v1.LoginRequest) (*v1.LoginReply, error)
 	Logout(context.Context, *LogoutRequest) (*v1.LogoutReply, error)
 	RefreshToken(context.Context, *v1.RefreshTokenRequest) (*v1.RefreshTokenReply, error)
-	// Register === 1. 认证与个人中心 ===
 	Register(context.Context, *v1.RegisterRequest) (*v1.RegisterReply, error)
 	ResetPassword(context.Context, *v1.ResetPasswordRequest) (*v1.EmptyReply, error)
 	SetUserStatus(context.Context, *v1.SetUserStatusRequest) (*v1.EmptyReply, error)
@@ -105,6 +107,7 @@ type AuthServiceHTTPServer interface {
 
 func RegisterAuthServiceHTTPServer(s *http.Server, srv AuthServiceHTTPServer) {
 	r := s.Route("/")
+	r.Handle("GET", "/v1/auth/captcha", _AuthService_GetCaptcha0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/auth/register", _AuthService_Register0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/auth/login", _AuthService_Login0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/auth/refresh", _AuthService_RefreshToken0_HTTP_Handler(srv))
@@ -142,6 +145,25 @@ func RegisterAuthServiceHTTPServer(s *http.Server, srv AuthServiceHTTPServer) {
 	r.Handle("POST", "/v1/system/depts", _AuthService_CreateDepartment0_HTTP_Handler(srv))
 	r.Handle("PUT", "/v1/system/depts/{id}", _AuthService_UpdateDepartment0_HTTP_Handler(srv))
 	r.Handle("DELETE", "/v1/system/depts/{id}", _AuthService_DeleteDepartment0_HTTP_Handler(srv))
+}
+
+func _AuthService_GetCaptcha0_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in GetCaptchaRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAuthServiceGetCaptcha)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.GetCaptcha(ctx, req.(*GetCaptchaRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*v1.GetCaptchaReply)
+		return ctx.Result(200, reply)
+	}
 }
 
 func _AuthService_Register0_HTTP_Handler(srv AuthServiceHTTPServer) func(ctx http.Context) error {
@@ -913,6 +935,8 @@ type AuthServiceHTTPClient interface {
 	DeleteMenu(ctx context.Context, req *v1.IDRequest, opts ...http.CallOption) (rsp *v1.EmptyReply, err error)
 	DeleteRole(ctx context.Context, req *v1.IDRequest, opts ...http.CallOption) (rsp *v1.EmptyReply, err error)
 	DeleteUser(ctx context.Context, req *v1.IDRequest, opts ...http.CallOption) (rsp *v1.EmptyReply, err error)
+	// GetCaptcha === 1. 认证与个人中心 ===
+	GetCaptcha(ctx context.Context, req *GetCaptchaRequest, opts ...http.CallOption) (rsp *v1.GetCaptchaReply, err error)
 	GetMe(ctx context.Context, req *GetMeRequest, opts ...http.CallOption) (rsp *v1.GetProfileReply, err error)
 	// GetMenuTree === 4. 系统管理 - 动态菜单管理 ===
 	GetMenuTree(ctx context.Context, req *v1.EmptyRequest, opts ...http.CallOption) (rsp *v1.MenuTreeReply, err error)
@@ -932,7 +956,6 @@ type AuthServiceHTTPClient interface {
 	Login(ctx context.Context, req *v1.LoginRequest, opts ...http.CallOption) (rsp *v1.LoginReply, err error)
 	Logout(ctx context.Context, req *LogoutRequest, opts ...http.CallOption) (rsp *v1.LogoutReply, err error)
 	RefreshToken(ctx context.Context, req *v1.RefreshTokenRequest, opts ...http.CallOption) (rsp *v1.RefreshTokenReply, err error)
-	// Register === 1. 认证与个人中心 ===
 	Register(ctx context.Context, req *v1.RegisterRequest, opts ...http.CallOption) (rsp *v1.RegisterReply, err error)
 	ResetPassword(ctx context.Context, req *v1.ResetPasswordRequest, opts ...http.CallOption) (rsp *v1.EmptyReply, err error)
 	SetUserStatus(ctx context.Context, req *v1.SetUserStatusRequest, opts ...http.CallOption) (rsp *v1.EmptyReply, err error)
@@ -1186,6 +1209,23 @@ func (c *AuthServiceHTTPClientImpl) DeleteUser(ctx context.Context, in *v1.IDReq
 	return &out, nil
 }
 
+// GetCaptcha === 1. 认证与个人中心 ===
+func (c *AuthServiceHTTPClientImpl) GetCaptcha(ctx context.Context, in *GetCaptchaRequest, opts ...http.CallOption) (*v1.GetCaptchaReply, error) {
+	var out v1.GetCaptchaReply
+	pattern := "/v1/auth/captcha"
+	path := http.BuildPath(pattern, in, http.WithQueryParams())
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.Operation(OperationAuthServiceGetCaptcha),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 func (c *AuthServiceHTTPClientImpl) GetMe(ctx context.Context, in *GetMeRequest, opts ...http.CallOption) (*v1.GetProfileReply, error) {
 	var out v1.GetProfileReply
 	pattern := "/v1/users/me"
@@ -1403,7 +1443,6 @@ func (c *AuthServiceHTTPClientImpl) RefreshToken(ctx context.Context, in *v1.Ref
 	return &out, nil
 }
 
-// Register === 1. 认证与个人中心 ===
 func (c *AuthServiceHTTPClientImpl) Register(ctx context.Context, in *v1.RegisterRequest, opts ...http.CallOption) (*v1.RegisterReply, error) {
 	var out v1.RegisterReply
 	pattern := "/v1/auth/register"

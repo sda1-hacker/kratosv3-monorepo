@@ -30,12 +30,23 @@ function bindPermissionWatcher(el: HTMLElement, required: string | string[] | un
  *   用法 1：v-permission="'iam:user:create'"
  *   用法 2：v-permission="['iam:user:update', 'iam:user:delete']"（满足其一即显示）
  */
+function isSamePermissionBinding(
+  a: string | string[] | null | undefined,
+  b: string | string[] | null | undefined,
+): boolean {
+  if (a === b) return true
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((v, idx) => v === b[idx])
+  }
+  return false
+}
+
 const permissionDirective: Directive<HTMLElement, string | string[] | undefined> = {
   mounted(el, binding) {
     bindPermissionWatcher(el, binding.value)
   },
   updated(el, binding) {
-    if (binding.value !== binding.oldValue) {
+    if (!isSamePermissionBinding(binding.value, binding.oldValue)) {
       bindPermissionWatcher(el, binding.value)
     }
   },

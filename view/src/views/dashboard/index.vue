@@ -140,6 +140,7 @@ import { useRouter } from 'vue-router'
 import { Message } from '@arco-design/web-vue'
 import { listApisApi, listOperationLogsApi, listRolesApi, listUsersApi } from '@/api/system'
 import { useUserStore } from '@/stores/user'
+import { copyToClipboard } from '@/utils/common'
 import type { MenuInfo, OperationLogInfo, RoleInfo } from '@/types/iam'
 import { toNum } from '@/types/iam'
 import { resolveMenuIcon } from '@/utils/icon'
@@ -181,7 +182,7 @@ const quickEntries = computed(() => {
   return flat.slice(0, 6)
 })
 
-const hasAuditRoute = computed(() => quickEntries.value.some((m) => m.path === '/system/operation-log'))
+const hasAuditRoute = computed(() => userStore.hasRoutePath('/system/operation-log'))
 
 const DASHBOARD_REFRESH_TTL_MS = 30_000
 let lastLoadedAt = 0
@@ -213,12 +214,7 @@ async function loadOverview() {
 }
 
 async function copyTrace(traceId: string) {
-  try {
-    await navigator.clipboard.writeText(traceId)
-    Message.success(`已复制 TraceID: ${traceId}`)
-  } catch {
-    Message.info(traceId)
-  }
+  await copyToClipboard(traceId, `TraceID: ${traceId}`)
 }
 
 onMounted(() => {

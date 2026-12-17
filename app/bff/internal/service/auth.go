@@ -31,6 +31,10 @@ func requireOperator(ctx context.Context) (*auth.Operator, error) {
 
 // === 1. 认证与个人中心 ===
 
+func (s *AuthService) GetCaptcha(ctx context.Context, _ *bffv1.GetCaptchaRequest) (*iamv1.GetCaptchaReply, error) {
+	return s.iam.GetCaptcha(ctx, &iamv1.EmptyRequest{})
+}
+
 func (s *AuthService) Register(ctx context.Context, req *iamv1.RegisterRequest) (*iamv1.RegisterReply, error) {
 	return s.iam.Register(ctx, req)
 }

@@ -19,7 +19,6 @@ import (
 	"github.com/go-kratos/kratos/v3/config"
 	"github.com/go-kratos/kratos/v3/config/env"
 	"github.com/go-kratos/kratos/v3/config/file"
-	"github.com/go-kratos/kratos/v3/log"
 	kregistry "github.com/go-kratos/kratos/v3/registry"
 	"github.com/go-kratos/kratos/v3/transport/grpc"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -106,7 +105,6 @@ func main() {
 		ServiceName:    Name,
 		ServiceVersion: Version,
 	})
-	log.SetDefault(logger)
 
 	// 2. 统一可观测性初始化（Tracing + Prometheus Metrics）
 	oc := bc.GetObservability()

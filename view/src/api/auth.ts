@@ -1,21 +1,24 @@
 import { request } from '@/utils/request'
 import type {
+  CaptchaReply,
   GetProfileReply,
   LoginReply,
-  RefreshTokenReply,
   UserInfo,
-  UserMenuTreeReply,
 } from '@/types/iam'
 
 export interface LoginPayload {
   username: string
   password: string
+  captchaId?: string
+  captchaCode?: string
 }
 
 export interface RegisterPayload {
   username: string
   password: string
-  nickname?: string
+  nickname: string
+  captchaId?: string
+  captchaCode?: string
 }
 
 export interface ChangePasswordPayload {
@@ -28,6 +31,13 @@ export interface UpdateMyProfilePayload {
   avatar?: string
   phone?: string
   email?: string
+}
+
+export function getCaptchaApi() {
+  return request<CaptchaReply>({
+    url: '/v1/auth/captcha',
+    method: 'GET',
+  })
 }
 
 export function loginApi(data: LoginPayload) {
@@ -43,14 +53,6 @@ export function registerApi(data: RegisterPayload) {
     url: '/v1/auth/register',
     method: 'POST',
     data,
-  })
-}
-
-export function refreshTokenApi(refreshToken: string) {
-  return request<RefreshTokenReply>({
-    url: '/v1/auth/refresh',
-    method: 'POST',
-    data: { refreshToken },
   })
 }
 
@@ -75,13 +77,6 @@ export function updateMyProfileApi(data: UpdateMyProfilePayload) {
     url: '/v1/users/me/profile',
     method: 'PUT',
     data,
-  })
-}
-
-export function getMyMenusApi() {
-  return request<UserMenuTreeReply>({
-    url: '/v1/menus/my',
-    method: 'GET',
   })
 }
 

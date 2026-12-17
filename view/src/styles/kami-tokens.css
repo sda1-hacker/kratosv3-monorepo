@@ -12,13 +12,9 @@
   --kami-ivory: #faf9f5;
   --kami-code-bg: #f0eee6;
   --kami-sand: #e8e6dc;
-  --kami-dark-surface: #30302e;
-  --kami-deep-dark: #141413;
 
   /* 墨蓝主色系（Solid Hex，禁用 rgba 叠色） */
   --kami-brand: #1b365d;
-  --kami-brand-hover: #2d5a8a;
-  --kami-brand-active: #132744;
   --kami-quiet-fill: #eef2f7;
   --kami-tag-bg: #e4ecf5;
 
@@ -51,7 +47,6 @@
   /* 尺寸与圆角 */
   --kami-radius-sm: 4px;
   --kami-radius-md: 8px;
-  --kami-radius-pill: 999px;
 }
 
 *,

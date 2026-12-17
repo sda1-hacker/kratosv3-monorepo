@@ -284,7 +284,8 @@ func (m *RateLimitManager) allowRedis(ctx context.Context, prefix, op string, ru
 		// 未配置或禁用 Redis 时，自动降级为单机内存令牌桶，保障限流能力不断档
 		return m.allowLocal(op, rule, identity)
 	}
-	redisKey := fmt.Sprintf("%s:%s:%s:%s", prefix, rule.Scope, op, identity)
+	// 将 QPS 与 Burst 编入 Redis Key，避免同一接口配置多条不同配额规则时互相踩桶
+	redisKey := fmt.Sprintf("%s:%s:%s:%s:%.4f:%d", prefix, rule.Scope, op, identity, rule.QPS, rule.Burst)
 	// TTL 取“填满整桶所需时间的 2 倍”与 10 秒中的较大值，避免热键过早丢弃或冷键堆积
 	fillMs := int64(math.Ceil(float64(rule.Burst)/rule.QPS*1000)) * 2
 	if fillMs < 10000 {

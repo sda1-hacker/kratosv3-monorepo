@@ -127,7 +127,7 @@
                   编辑
                 </a-button>
                 <a-popconfirm
-                  v-permission="'iam:role:delete'"
+                  v-if="userStore.hasPermission('iam:role:delete')"
                   content="确认删除该角色？"
                   @ok="handleDelete(record.id)"
                 >
@@ -304,6 +304,7 @@
                 type="primary"
                 size="small"
                 :loading="savingPerms"
+                :disabled="menuPermLoadFailed"
                 @click="handleSaveRoleMenus"
               >
                 保存菜单权限
@@ -373,6 +374,7 @@
                   type="primary"
                   size="small"
                   :loading="savingPerms"
+                  :disabled="apiPermLoadFailed"
                   @click="handleSaveRoleApis"
                 >
                   保存 API 权限
@@ -441,7 +443,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onActivated, onMounted, reactive, ref } from 'vue'
+import { computed, onActivated, onDeactivated, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Message } from '@arco-design/web-vue'
 import type { FieldRule, FormInstance, TreeNodeData } from '@arco-design/web-vue'
@@ -458,14 +460,18 @@ import {
   listRolesApi,
   updateRoleApi,
 } from '@/api/system'
-import { clearDynamicRoutes, mountDynamicRoutes } from '@/router/dynamic'
+import { syncDynamicRoutes } from '@/router/dynamic'
+import { useAppStore } from '@/stores/app'
 import { useUserStore } from '@/stores/user'
 import type { ApiInfo, DepartmentInfo, MenuInfo, RoleInfo } from '@/types/iam'
 import { toNum } from '@/types/iam'
+import { methodTagClass, normalizeOptionalNumber } from '@/utils/common'
+import { collectExpandableIds, collectSubtreeIds, flattenTree, toDeptTreeSelect } from '@/utils/tree'
 
 defineOptions({ name: 'SystemRole' })
 
 const router = useRouter()
+const appStore = useAppStore()
 const userStore = useUserStore()
 
 interface MenuTreeNode extends TreeNodeData {
@@ -479,6 +485,7 @@ interface MenuTreeNode extends TreeNodeData {
 const loading = ref(false)
 const submitting = ref(false)
 const rows = ref<RoleInfo[]>([])
+const fullRoleTree = ref<RoleInfo[]>([])
 const flatRoles = ref<RoleInfo[]>([])
 const deptTree = ref<DepartmentInfo[]>([])
 const expandedRoleKeys = ref<number[]>([])
@@ -495,39 +502,17 @@ const deptNameMap = computed(() => {
   return map
 })
 
-function toDeptSelectNodes(nodes: DepartmentInfo[]): TreeNodeData[] {
-  return nodes.map((d) => ({
-    key: d.id,
-    title: d.code ? `${d.name} (${d.code})` : d.name,
-    children: d.children?.length ? toDeptSelectNodes(d.children) : undefined,
-  }))
-}
-
-const deptSelectTree = computed<TreeNodeData[]>(() => toDeptSelectNodes(deptTree.value))
+const deptSelectTree = computed<TreeNodeData[]>(() => toDeptTreeSelect(deptTree.value, { withCode: true }))
 
 function formatDeptNames(ids?: number[]): string {
   if (!ids?.length) return ''
   return ids.map((id) => deptNameMap.value.get(id) || `#${id}`).join('、')
 }
 
-function collectExpandableRoleIds(nodes: RoleInfo[]): number[] {
-  const ids: number[] = []
-  const walk = (list: RoleInfo[]) => {
-    for (const r of list) {
-      if (r.children?.length) {
-        ids.push(Number(r.id))
-        walk(r.children)
-      }
-    }
-  }
-  walk(nodes)
-  return ids
-}
-
 const allRolesExpanded = computed(() => expandedRoleKeys.value.length > 0)
 
 function toggleExpandAllRoles() {
-  expandedRoleKeys.value = allRolesExpanded.value ? [] : collectExpandableRoleIds(rows.value)
+  expandedRoleKeys.value = allRolesExpanded.value ? [] : collectExpandableIds(rows.value)
 }
 
 const query = reactive<{ keyword: string; status?: number }>({
@@ -593,6 +578,8 @@ const roleFormRules = computed<Record<string, FieldRule[]>>(() => ({
 // 权限配置抽屉状态
 const drawerVisible = ref(false)
 const permLoading = ref(false)
+const menuPermLoadFailed = ref(false)
+const apiPermLoadFailed = ref(false)
 const savingPerms = ref(false)
 const permTab = ref<'menus' | 'apis'>('menus')
 const activeRole = ref<RoleInfo | null>(null)
@@ -672,41 +659,29 @@ function menuTypeLabel(t?: number): string {
   return '页面'
 }
 
-function methodTagClass(method?: string): string {
-  switch ((method || '').toUpperCase()) {
-    case 'GET':
-      return 'kami-tag-success'
-    case 'DELETE':
-      return 'kami-tag-danger'
-    case 'PUT':
-    case 'PATCH':
-      return 'kami-tag-warning'
-    default:
-      return ''
+async function fetchFullRoleTree() {
+  try {
+    const res = await listRolesApi(undefined, true)
+    fullRoleTree.value = res.items || []
+    flatRoles.value = flattenTree(fullRoleTree.value)
+  } catch {
+    // 忽略后台全量树刷新异常
   }
-}
-
-function flattenRoles(nodes: RoleInfo[]): RoleInfo[] {
-  const out: RoleInfo[] = []
-  const walk = (list: RoleInfo[]) => {
-    for (const r of list) {
-      out.push(r)
-      if (r.children?.length) walk(r.children)
-    }
-  }
-  walk(nodes)
-  return out
 }
 
 async function fetchList() {
   loading.value = true
   try {
+    const statusParam = normalizeOptionalNumber(query.status)
     const res = await listRolesApi({
       keyword: query.keyword.trim() || undefined,
-      status: query.status,
+      status: statusParam,
     })
     rows.value = res.items || []
-    flatRoles.value = flattenRoles(rows.value)
+    if (!query.keyword.trim() && statusParam === undefined) {
+      fullRoleTree.value = rows.value
+      flatRoles.value = flattenTree(rows.value)
+    }
   } finally {
     loading.value = false
   }
@@ -747,7 +722,7 @@ function openEditModal(r: RoleInfo) {
     dataScope: r.dataScope || 'ALL',
     scopeIds: (r.scopeIds || []).map(Number),
     sort: r.sort ?? 0,
-    status: toNum(r.status, 1),
+    status: toNum(r.status, 0),
     remark: r.remark || '',
   })
   roleFormRef.value?.clearValidate()
@@ -786,6 +761,9 @@ async function handleSubmitRole(): Promise<boolean> {
       Message.success('角色已创建')
     }
     await fetchList()
+    if (query.keyword.trim() || (query.status !== undefined && (query.status as unknown) !== '')) {
+      await fetchFullRoleTree()
+    }
     return true
   } catch {
     return false
@@ -795,42 +773,81 @@ async function handleSubmitRole(): Promise<boolean> {
 }
 
 async function handleDelete(id: number) {
-  await deleteRoleApi(id)
-  Message.success('角色已删除')
-  await fetchList()
+  try {
+    await deleteRoleApi(id)
+    Message.success('角色已删除')
+    await fetchList()
+    if (query.keyword.trim() || (query.status !== undefined && (query.status as unknown) !== '')) {
+      await fetchFullRoleTree()
+    }
+  } catch {
+    // 错误已由全局请求拦截器提示
+  }
 }
 
+let permDrawerSeq = 0
+
 async function openPermDrawer(role: RoleInfo) {
+  const seq = ++permDrawerSeq
   activeRole.value = role
-  permTab.value = 'menus'
+  const canMenus = userStore.hasPermission('iam:role:assign-menus')
+  const canApis = userStore.hasPermission('iam:role:assign-apis')
+  permTab.value = canMenus ? 'menus' : 'apis'
   apiKeyword.value = ''
+  // 切换角色前立即清空旧数据，避免请求失败或并发乱序时误把上一角色的权限保存到当前角色
+  rawMenus.value = []
+  allApis.value = []
+  checkedMenuIds.value = []
+  checkedApiIds.value = []
+  expandedMenuKeys.value = []
+  collapsedApiGroups.value = new Set()
+  menuPermLoadFailed.value = false
+  apiPermLoadFailed.value = false
   drawerVisible.value = true
   permLoading.value = true
   try {
-    const [menuTreeRes, roleMenusRes, apisRes, roleApisRes] = await Promise.all([
-      getMenuTreeApi(),
-      getRoleMenuIdsApi(role.id),
-      listAllApisApi(),
-      getRoleApiIdsApi(role.id),
+    const [menuTreeRes, roleMenusRes, apisRes, roleApisRes] = await Promise.allSettled([
+      canMenus ? getMenuTreeApi() : Promise.resolve({ items: [] as MenuInfo[] }),
+      canMenus ? getRoleMenuIdsApi(role.id) : Promise.resolve({ ids: [] as number[] }),
+      canApis ? listAllApisApi() : Promise.resolve({ items: [] as ApiInfo[] }),
+      canApis ? getRoleApiIdsApi(role.id) : Promise.resolve({ ids: [] as number[] }),
     ])
-    rawMenus.value = menuTreeRes.items || []
-    // 树形默认收起，按需点击节点或「全部展开」查看
-    expandedMenuKeys.value = []
-    allApis.value = apisRes.items || []
+    if (seq !== permDrawerSeq) return
+
+    if (menuTreeRes.status === 'fulfilled') {
+      rawMenus.value = menuTreeRes.value.items || []
+    } else if (canMenus) {
+      menuPermLoadFailed.value = true
+    }
+    if (apisRes.status === 'fulfilled') {
+      allApis.value = apisRes.value.items || []
+    } else if (canApis) {
+      apiPermLoadFailed.value = true
+    }
     // 内置 super_admin 拥有全站权限，抽屉内真实展示全选且只读
     if (role.code === 'super_admin') {
       checkedMenuIds.value = collectAllMenuIds(rawMenus.value)
       checkedApiIds.value = allApis.value.map((a) => a.id)
     } else {
-      checkedMenuIds.value = (roleMenusRes.ids || []).map(Number)
-      checkedApiIds.value = (roleApisRes.ids || []).map(Number)
+      if (roleMenusRes.status === 'fulfilled') {
+        checkedMenuIds.value = (roleMenusRes.value.ids || []).map(Number)
+      } else if (canMenus) {
+        menuPermLoadFailed.value = true
+      }
+      if (roleApisRes.status === 'fulfilled') {
+        checkedApiIds.value = (roleApisRes.value.ids || []).map(Number)
+      } else if (canApis) {
+        apiPermLoadFailed.value = true
+      }
     }
     // API 分组默认收起
     collapsedApiGroups.value = new Set(
       allApis.value.map((a) => a.group || '其他'),
     )
   } finally {
-    permLoading.value = false
+    if (seq === permDrawerSeq) {
+      permLoading.value = false
+    }
   }
 }
 
@@ -853,7 +870,7 @@ function selectAllMenus() {
 const allMenusExpanded = computed(() => expandedMenuKeys.value.length > 0)
 
 function toggleExpandAllMenus() {
-  expandedMenuKeys.value = allMenusExpanded.value ? [] : collectAllMenuIds(rawMenus.value)
+  expandedMenuKeys.value = allMenusExpanded.value ? [] : collectExpandableIds(rawMenus.value)
 }
 
 function handleMenuTreeCheck(
@@ -878,11 +895,16 @@ async function handleSaveRoleMenus() {
   try {
     await assignRoleMenusApi(activeRole.value.id, checkedMenuIds.value)
     Message.success('角色菜单与按钮权限已保存')
-    // 同步刷新当前登录用户的侧边栏菜单与动态路由
+    // 同步刷新当前登录用户的侧边栏菜单、动态路由与顶部 TagsView
     try {
       await userStore.fetchProfile()
-      clearDynamicRoutes(router, userStore.registeredRouteNames)
-      userStore.registeredRouteNames = mountDynamicRoutes(router, userStore.menus)
+      userStore.registeredRouteNames = syncDynamicRoutes(
+        router,
+        userStore.registeredRouteNames,
+        userStore.menus,
+        (validMeta) => appStore.syncTabsWithRoutes(validMeta),
+        userStore.getFirstAccessiblePath(),
+      )
     } catch {
       // 忽略刷新异常
     }
@@ -932,15 +954,19 @@ function toggleGroupCollapsed(groupName: string) {
 }
 
 const allApiGroupsExpanded = computed(
-  () => groupedApis.value.length > 0 && collapsedApiGroups.value.size < groupedApis.value.length,
+  () =>
+    groupedApis.value.length > 0 &&
+    groupedApis.value.some((g) => !collapsedApiGroups.value.has(g.name)),
 )
 
 function toggleExpandAllApiGroups() {
+  const next = new Set(collapsedApiGroups.value)
   if (allApiGroupsExpanded.value) {
-    collapsedApiGroups.value = new Set(groupedApis.value.map((g) => g.name))
+    for (const g of groupedApis.value) next.add(g.name)
   } else {
-    collapsedApiGroups.value = new Set()
+    for (const g of groupedApis.value) next.delete(g.name)
   }
+  collapsedApiGroups.value = next
 }
 
 async function handleSaveRoleApis() {
@@ -954,19 +980,11 @@ async function handleSaveRoleApis() {
   }
 }
 
-const disabledParentRoleIds = computed(() => {
-  const blocked = new Set<number>()
-  if (!isEdit.value || editingId.value <= 0) return blocked
-  const collectSubtree = (list: RoleInfo[], mark: boolean) => {
-    for (const r of list) {
-      const hit = mark || r.id === editingId.value
-      if (hit) blocked.add(r.id)
-      if (r.children?.length) collectSubtree(r.children, hit)
-    }
-  }
-  collectSubtree(rows.value, false)
-  return blocked
-})
+const disabledParentRoleIds = computed(() =>
+  isEdit.value
+    ? collectSubtreeIds(fullRoleTree.value.length ? fullRoleTree.value : rows.value, editingId.value)
+    : new Set<number>(),
+)
 
 async function fetchDeptOptions() {
   try {
@@ -977,17 +995,21 @@ async function fetchDeptOptions() {
   }
 }
 
-let deptMounted = false
+let shouldRefreshDeptOnActivate = false
 
 onMounted(() => {
-  deptMounted = true
   fetchList()
   fetchDeptOptions()
 })
 
-// KeepAlive 切回页面时同步最新部门树，避免部门管理新增后此处下拉看不到
+// 仅在 KeepAlive 失活后重新切回页面时同步部门树，避免首屏重复请求
+onDeactivated(() => {
+  shouldRefreshDeptOnActivate = true
+})
+
 onActivated(() => {
-  if (deptMounted) {
+  if (shouldRefreshDeptOnActivate) {
+    shouldRefreshDeptOnActivate = false
     fetchDeptOptions()
   }
 })

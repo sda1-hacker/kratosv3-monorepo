@@ -67,11 +67,14 @@ func NewTodoUseCase(repo TodoRepo, logger *slog.Logger) *TodoUseCase {
 
 func (uc *TodoUseCase) Create(ctx context.Context, item *Todo) (*Todo, error) {
 	item.Title = strings.TrimSpace(item.Title)
-	if item.Title == "" {
-		return nil, kerrors.BadRequest(todov1.ErrorReason_INVALID_ARGUMENT.String(), "标题不能为空")
+	if item.Title == "" || item.ScopeID < 0 {
+		return nil, kerrors.BadRequest(todov1.ErrorReason_INVALID_ARGUMENT.String(), "标题不能为空且数据范围 ID 不能为负数")
 	}
 
-	op := operatorOrDefault(ctx)
+	op, err := requireOperator(ctx)
+	if err != nil {
+		return nil, err
+	}
 	if err := normalizeAndCheckCreateScope(op, item); err != nil {
 		return nil, err
 	}
@@ -93,19 +96,30 @@ func (uc *TodoUseCase) Get(ctx context.Context, id int64) (*Todo, error) {
 	if id <= 0 {
 		return nil, ErrInvalidArgument
 	}
-	return uc.repo.GetByID(ctx, id, operatorOrDefault(ctx))
+	op, err := requireOperator(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return uc.repo.GetByID(ctx, id, op)
 }
 
 func (uc *TodoUseCase) List(ctx context.Context, params *ListTodosParams) ([]*Todo, int64, error) {
-	return uc.repo.List(ctx, params, operatorOrDefault(ctx))
+	op, err := requireOperator(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	return uc.repo.List(ctx, params, op)
 }
 
 func (uc *TodoUseCase) Update(ctx context.Context, item *Todo) (*Todo, error) {
 	item.Title = strings.TrimSpace(item.Title)
-	if item.ID <= 0 || item.Title == "" {
+	if item.ID <= 0 || item.Title == "" || item.ScopeID < 0 {
 		return nil, ErrInvalidArgument
 	}
-	op := operatorOrDefault(ctx)
+	op, err := requireOperator(ctx)
+	if err != nil {
+		return nil, err
+	}
 	if err := checkUpdateScope(op, item.ScopeID); err != nil {
 		return nil, err
 	}
@@ -116,54 +130,78 @@ func (uc *TodoUseCase) Delete(ctx context.Context, id int64) error {
 	if id <= 0 {
 		return ErrInvalidArgument
 	}
-	return uc.repo.SoftDelete(ctx, id, operatorOrDefault(ctx))
-}
-
-// operatorOrDefault 从上游 BFF 透传的 Global Metadata 中提取当前操作员；
-// 若内部直调未携带 Metadata，则回退为安全默认 SELF 视角（UserID=0）。
-func operatorOrDefault(ctx context.Context) *auth.Operator {
-	if op, ok := auth.OperatorFromContext(ctx); ok && op != nil {
-		return op
+	op, err := requireOperator(ctx)
+	if err != nil {
+		return err
 	}
-	return &auth.Operator{DataScope: DataScopeSelf}
+	return uc.repo.SoftDelete(ctx, id, op)
 }
 
-// normalizeAndCheckCreateScope 创建校验：
-// 当操作员数据权限为 CUSTOM 时：
-//   - 若未授权任何 scope_id，直接拒绝（防止创建出自己也看不见的孤儿记录）；
-//   - 若请求未显式指定 scope_id（<=0），默认回填其首个已授权范围 op.ScopeIDs[0]；
-//   - 若显式指定了 scope_id，则必须落在 op.ScopeIDs 内。
+// requireOperator 从上游 BFF 透传的 Global Metadata 中提取当前操作员；
+// 若内部直调缺失合法操作员上下文（UserID <= 0），显式拒绝返回 401，杜绝落入 UserID=0 的默认池。
+func requireOperator(ctx context.Context) (*auth.Operator, error) {
+	if op, ok := auth.OperatorFromContext(ctx); ok && op != nil && op.UserID > 0 {
+		return op, nil
+	}
+	return nil, kerrors.Unauthorized("UNAUTHORIZED", "缺少有效的操作员身份上下文")
+}
+
+// normalizeAndCheckCreateScope 创建校验与自动部门归属：
+//   - ALL    : 允许显式指定任意 scope_id；未指定时自动回填 op.DeptID
+//   - CUSTOM : 未授权任何 scope_id 拒绝；未指定时优先回填 op.DeptID（在授权范围内）或 op.ScopeIDs[0]；显式指定必须在 op.ScopeIDs 内
+//   - SELF   : 强制归属自身部门 op.DeptID，禁止伪造其他部门的 scope_id
 func normalizeAndCheckCreateScope(op *auth.Operator, item *Todo) error {
-	if op == nil || op.DataScope != DataScopeCustom {
+	switch op.DataScope {
+	case DataScopeAll:
+		if item.ScopeID <= 0 && op.DeptID > 0 {
+			item.ScopeID = op.DeptID
+		}
+		return nil
+	case DataScopeCustom:
+		if len(op.ScopeIDs) == 0 {
+			return ErrPermissionDenied
+		}
+		if item.ScopeID <= 0 {
+			if op.DeptID > 0 && slices.Contains(op.ScopeIDs, op.DeptID) {
+				item.ScopeID = op.DeptID
+			} else {
+				item.ScopeID = op.ScopeIDs[0]
+			}
+			return nil
+		}
+		if !slices.Contains(op.ScopeIDs, item.ScopeID) {
+			return ErrPermissionDenied
+		}
+		return nil
+	default:
+		if item.ScopeID > 0 && item.ScopeID != op.DeptID {
+			return ErrPermissionDenied
+		}
+		item.ScopeID = op.DeptID
 		return nil
 	}
-	if len(op.ScopeIDs) == 0 {
-		return ErrPermissionDenied
-	}
-	if item.ScopeID <= 0 {
-		item.ScopeID = op.ScopeIDs[0]
-		return nil
-	}
-	if !slices.Contains(op.ScopeIDs, item.ScopeID) {
-		return ErrPermissionDenied
-	}
-	return nil
 }
 
 // checkUpdateScope 更新校验：
-// 当操作员数据权限为 CUSTOM 时：
-//   - 若未授权任何 scope_id，直接拒绝；
-//   - 若本次更新显式修改了 scope_id（>0），必须落在 op.ScopeIDs 内；
-//   - 若未传 scope_id（<=0），data 层会保留原记录的 scope_id 不被覆盖为 0。
+//   - ALL    : 放行
+//   - CUSTOM : 显式修改 scope_id 时必须落在 op.ScopeIDs 内；未授权任何 scope_id 拒绝
+//   - SELF   : 禁止将记录转移到非本人所属部门的 scope_id
 func checkUpdateScope(op *auth.Operator, scopeID int64) error {
-	if op == nil || op.DataScope != DataScopeCustom {
+	switch op.DataScope {
+	case DataScopeAll:
+		return nil
+	case DataScopeCustom:
+		if len(op.ScopeIDs) == 0 {
+			return ErrPermissionDenied
+		}
+		if scopeID > 0 && !slices.Contains(op.ScopeIDs, scopeID) {
+			return ErrPermissionDenied
+		}
+		return nil
+	default:
+		if scopeID > 0 && scopeID != op.DeptID {
+			return ErrPermissionDenied
+		}
 		return nil
 	}
-	if len(op.ScopeIDs) == 0 {
-		return ErrPermissionDenied
-	}
-	if scopeID > 0 && !slices.Contains(op.ScopeIDs, scopeID) {
-		return ErrPermissionDenied
-	}
-	return nil
 }

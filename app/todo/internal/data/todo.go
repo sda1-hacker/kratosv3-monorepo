@@ -13,11 +13,10 @@ import (
 
 type todoRepo struct {
 	data *Data
-	log  *slog.Logger
 }
 
-func NewTodoRepo(d *Data, logger *slog.Logger) biz.TodoRepo {
-	return &todoRepo{data: d, log: logger}
+func NewTodoRepo(d *Data, _ *slog.Logger) biz.TodoRepo {
+	return &todoRepo{data: d}
 }
 
 func (r *todoRepo) Create(ctx context.Context, item *biz.Todo) (*biz.Todo, error) {

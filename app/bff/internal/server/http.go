@@ -32,9 +32,10 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-// newWhiteListMatcher 白名单：注册、登录、刷新 Token 跳过 JWT 与 RBAC（返回 false 放行）
+// newWhiteListMatcher 白名单：获取验证码、注册、登录、刷新 Token 跳过 JWT 与 RBAC（返回 false 放行）
 func newWhiteListMatcher() selector.MatchFunc {
 	whiteList := map[string]struct{}{
+		bffv1.OperationAuthServiceGetCaptcha:   {},
 		bffv1.OperationAuthServiceRegister:     {},
 		bffv1.OperationAuthServiceLogin:        {},
 		bffv1.OperationAuthServiceRefreshToken: {},
@@ -91,6 +92,12 @@ func dynamicAuthMiddleware(iamClient iamv1.IamServiceClient) middleware.Middlewa
 				return nil, kerrors.Unauthorized("UNAUTHORIZED", "无法获取请求上下文")
 			}
 
+			// JWT 已验签通过，先将基础身份写入外层日志/审计槽位，确保后续 403/401 拒绝也能准确追溯操作人
+			auth.RecordOperatorInSlot(ctx, &auth.Operator{
+				UserID:   claims.UserID,
+				Username: claims.Username,
+			})
+
 			reply, err := iamClient.CheckAuth(ctx, &iamv1.CheckAuthRequest{
 				UserId:       claims.UserID,
 				TokenVersion: claims.TokenVersion,
@@ -110,6 +117,7 @@ func dynamicAuthMiddleware(iamClient iamv1.IamServiceClient) middleware.Middlewa
 				UserID:    claims.UserID,
 				Username:  claims.Username,
 				Roles:     reply.GetRoles(),
+				DeptID:    reply.GetDeptId(),
 				DataScope: reply.GetDataScope(),
 				ScopeIDs:  reply.GetScopeIds(),
 			})
@@ -219,19 +227,32 @@ func extractUserIDFromContext(ctx context.Context) (string, bool) {
 	return strconv.FormatInt(op.UserID, 10), true
 }
 
+// operatorSlotMiddleware 在最外层挂载每请求独立的操作员槽位，
+// 使位于鉴权中间件之前的 AccessLogMiddleware 和 auditLogMiddleware 均能读取到鉴权解析出的操作员身份。
+func operatorSlotMiddleware() middleware.Middleware {
+	return func(handler middleware.Handler) middleware.Handler {
+		return func(ctx context.Context, req any) (any, error) {
+			return handler(auth.WithOperatorSlot(ctx), req)
+		}
+	}
+}
+
 // extractClientIP 按 server.http.trust_proxy 配置安全提取客户端 IP：
-// - trustProxy == false（默认）：直接取 TCP RemoteAddr，彻底防止恶意客户端伪造 X-Forwarded-For 绕过按 IP 限流
-// - trustProxy == true（前置 Nginx/Ingress 且会覆写代理头时）：依次信任 X-Forwarded-For / X-Real-IP
+// - trustProxy == false（默认）：直接取 TCP RemoteAddr，彻底防止恶意客户端伪造代理头绕过限流
+// - trustProxy == true（前置 Nginx/Ingress 且会覆写代理头时）：优先取由边缘代理覆写的 X-Real-IP，
+//   其次取 X-Forwarded-For 最右侧由可信代理追加的真实对端 IP（防止客户端伪造最左侧条目绕过限流）
 func extractClientIP(r *stdhttp.Request, trustProxy bool) string {
 	if trustProxy {
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			if first, _, ok := strings.Cut(xff, ","); ok {
-				return strings.TrimSpace(first)
-			}
-			return strings.TrimSpace(xff)
-		}
 		if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
 			return xri
+		}
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			parts := strings.Split(xff, ",")
+			for i := len(parts) - 1; i >= 0; i-- {
+				if ip := strings.TrimSpace(parts[i]); ip != "" {
+					return ip
+				}
+			}
 		}
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
@@ -281,7 +302,10 @@ func NewHTTPServer(
 			tracing.Server(),                         // 入口生成/接收 TraceID
 			pkgmw.TraceIDHeaderMiddleware(),        // 将 TraceID 写入响应头 X-Trace-Id（成功与错误响应均携带）
 			otelx.ServerMetricsMiddleware(appName), // 统计 HTTP QPS / 状态码 / 延迟直方图
-			pkgmw.AccessLogMiddleware(logger),        // 密码安全的结构化 HTTP 访问日志（随 Nacos log_level 热切换）
+			operatorSlotMiddleware(),               // 挂载操作员槽位，确保外层日志与审计均可读到鉴权结果
+			pkgmw.AccessLogMiddleware(logger),      // 密码安全的结构化 HTTP 访问日志（随 Nacos log_level 热切换）
+			// 写操作异步审计日志（置于鉴权与限流之外，确保 401/403/429 越权与爆破写请求同样落审计表）
+			auditLogMiddleware(iamClient, trustProxy, logger),
 			// 1. 全站 BBR 自适应过载保护（防整机 CPU 打满崩溃）
 			ratelimit.Server(),
 			// 2. 鉴权前动态路由限流：执行 Nacos 中所有 scope="global" 与 scope="ip" 规则（支持 local/redis 双模式热切换）
@@ -295,8 +319,6 @@ func NewHTTPServer(
 			).Match(newWhiteListMatcher()).Build(),
 			// 5. 鉴权后动态路由限流：执行 Nacos 中所有 scope="user" 规则（按操作员 user_id 隔离配额）
 			rateLimiter.PostAuthMiddleware(extractUserIDFromContext),
-			// 6. 写操作异步审计日志（记录操作人、耗时、错误与 TraceID）
-			auditLogMiddleware(iamClient, trustProxy, logger),
 		),
 	}
 

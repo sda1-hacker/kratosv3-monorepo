@@ -14,6 +14,7 @@ func TestOperatorContextAndMetadataRoundTrip(t *testing.T) {
 		UserID:    42,
 		Username:  "biz_admin",
 		Roles:     []string{"dept_manager", "auditor"},
+		DeptID:    10,
 		DataScope: "CUSTOM",
 		ScopeIDs:  []int64{10, 20, 30},
 	}
@@ -36,10 +37,38 @@ func TestOperatorContextAndMetadataRoundTrip(t *testing.T) {
 		t.Fatalf("expected operator extracted from downstream server metadata")
 	}
 	if remoteOp.UserID != 42 || remoteOp.Username != "biz_admin" ||
+		remoteOp.DeptID != 10 ||
 		!slices.Equal(remoteOp.Roles, []string{"dept_manager", "auditor"}) ||
 		remoteOp.DataScope != "CUSTOM" ||
 		!slices.Equal(remoteOp.ScopeIDs, []int64{10, 20, 30}) {
 		t.Fatalf("downstream operator mismatch: got %+v", remoteOp)
+	}
+
+	// 3. 中文/非 ASCII 用户名与角色编码透传：原始 metadata 必须为合法可打印 ASCII，解码后精确还原
+	cnOrig := &Operator{
+		UserID:    88,
+		Username:  "研发主管_张三",
+		Roles:     []string{"部门主管", "role,with,comma"},
+		DeptID:    2,
+		DataScope: "CUSTOM",
+		ScopeIDs:  []int64{2, 4},
+	}
+	cnCtx := WithOperator(context.Background(), cnOrig)
+	cnMD, ok := kmd.FromClientContext(cnCtx)
+	if !ok {
+		t.Fatalf("expected client metadata for non-ASCII operator")
+	}
+	for _, key := range []string{MDKeyUsername, MDKeyRoles} {
+		raw := cnMD.Get(key)
+		for i := 0; i < len(raw); i++ {
+			if raw[i] < 0x20 || raw[i] > 0x7e {
+				t.Fatalf("metadata %s contains non-printable ASCII byte 0x%x in %q", key, raw[i], raw)
+			}
+		}
+	}
+	cnRemote, ok := OperatorFromContext(kmd.NewServerContext(context.Background(), cnMD))
+	if !ok || cnRemote.Username != cnOrig.Username || !slices.Equal(cnRemote.Roles, cnOrig.Roles) {
+		t.Fatalf("non-ASCII round trip mismatch: got %+v", cnRemote)
 	}
 }
 

@@ -82,13 +82,17 @@
             </template>
           </a-table-column>
 
-          <a-table-column title="所属角色" :width="128">
+          <a-table-column title="所属角色" :width="148">
             <template #cell="{ record }">
               <a-space wrap size="mini">
-                <span v-for="code in record.roles || []" :key="code" class="kami-tag">
-                  {{ code }}
+                <span
+                  v-for="(label, idx) in (record.roleNames?.length ? record.roleNames : record.roles) || []"
+                  :key="`${record.id}-role-${idx}`"
+                  class="kami-tag"
+                >
+                  {{ label }}
                 </span>
-                <span v-if="!(record.roles?.length)" class="kami-meta">未分配</span>
+                <span v-if="!(record.roleNames?.length || record.roles?.length)" class="kami-meta">未分配</span>
               </a-space>
             </template>
           </a-table-column>
@@ -140,7 +144,7 @@
 
           <a-table-column title="创建时间" :width="154">
             <template #cell="{ record }">
-              <span class="kami-meta kami-num">{{ formatTime(record.createdAt) }}</span>
+              <span class="kami-meta kami-num">{{ formatLocalDateTime(record.createdAt) }}</span>
             </template>
           </a-table-column>
 
@@ -155,8 +159,14 @@
                 >
                   编辑
                 </a-button>
+                <a-tooltip
+                  v-if="userStore.hasPermission('iam:user:assign-roles') && record.id === userStore.user?.id && !userStore.isSuperAdmin"
+                  content="当前登录账号不可自行修改角色"
+                >
+                  <a-button type="text" size="mini" disabled>分配角色</a-button>
+                </a-tooltip>
                 <a-button
-                  v-permission="'iam:user:assign-roles'"
+                  v-else-if="userStore.hasPermission('iam:user:assign-roles')"
                   type="text"
                   size="mini"
                   @click="openRolesModal(record)"
@@ -172,15 +182,13 @@
                   重置密码
                 </a-button>
                 <a-tooltip
-                  v-if="record.id === userStore.user?.id"
-                  v-permission="'iam:user:delete'"
+                  v-if="userStore.hasPermission('iam:user:delete') && record.id === userStore.user?.id"
                   content="当前登录账号不可删除"
                 >
                   <a-button type="text" status="danger" size="mini" disabled>删除</a-button>
                 </a-tooltip>
                 <a-popconfirm
-                  v-else
-                  v-permission="'iam:user:delete'"
+                  v-else-if="userStore.hasPermission('iam:user:delete')"
                   content="确认删除该用户？"
                   @ok="handleDelete(record.id)"
                 >
@@ -197,6 +205,7 @@
           v-model:current="pagination.page"
           v-model:page-size="pagination.pageSize"
           :total="pagination.total"
+          :page-size-options="[15, 30, 50, 100]"
           show-total
           show-page-size
           @change="fetchList"
@@ -244,8 +253,9 @@
         <a-form-item field="deptId" label="所属部门">
           <a-tree-select
             v-model="userForm.deptId"
-            :data="deptFilterTree"
-            placeholder="请选择所属部门（选填）"
+            :data="deptModalTree"
+            :disabled="deptTree.length === 0"
+            :placeholder="deptTree.length ? '请选择所属部门（选填）' : '无部门查询权限'"
             allow-clear
             allow-search
           />
@@ -291,9 +301,14 @@
     >
       <a-form :model="{ roleIds: assignRoleIds }" layout="vertical">
         <a-form-item label="分配角色">
-          <a-select v-model="assignRoleIds" multiple placeholder="请选择一个或多个角色">
-            <a-option v-for="r in flatRoles" :key="r.id" :value="r.id">
-              {{ r.name }} ({{ r.code }})
+          <a-select
+            v-model="assignRoleIds"
+            multiple
+            :disabled="flatRoles.length === 0"
+            :placeholder="flatRoles.length ? '请选择一个或多个角色' : '无角色列表查询权限'"
+          >
+            <a-option v-for="r in assignRoleOptions" :key="r.id" :value="r.id">
+              {{ r.label }}
             </a-option>
           </a-select>
         </a-form-item>
@@ -331,7 +346,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onActivated, onMounted, reactive, ref } from 'vue'
+import { computed, onActivated, onDeactivated, onMounted, reactive, ref } from 'vue'
 import { Message } from '@arco-design/web-vue'
 import type { FieldRule, FormInstance, TreeNodeData } from '@arco-design/web-vue'
 import {
@@ -348,6 +363,13 @@ import {
 import { useUserStore } from '@/stores/user'
 import type { DepartmentInfo, RoleInfo, UserInfo } from '@/types/iam'
 import { toNum } from '@/types/iam'
+import {
+  normalizeOptionalNumber,
+  validateOptionalEmail,
+  validateOptionalPhone,
+} from '@/utils/common'
+import { formatLocalDateTime } from '@/utils/date'
+import { flattenTree, toDeptTreeSelect } from '@/utils/tree'
 
 defineOptions({ name: 'SystemUser' })
 
@@ -358,15 +380,27 @@ const rows = ref<UserInfo[]>([])
 const flatRoles = ref<RoleInfo[]>([])
 const deptTree = ref<DepartmentInfo[]>([])
 
-function toDeptTreeSelect(nodes: DepartmentInfo[]): TreeNodeData[] {
-  return nodes.map((d) => ({
-    key: d.id,
-    title: d.name,
-    children: d.children?.length ? toDeptTreeSelect(d.children) : undefined,
-  }))
-}
-
 const deptFilterTree = computed<TreeNodeData[]>(() => toDeptTreeSelect(deptTree.value))
+const editingUser = ref<UserInfo | null>(null)
+const deptModalTree = computed<TreeNodeData[]>(() => {
+  if (deptFilterTree.value.length > 0) return deptFilterTree.value
+  const u = editingUser.value
+  if (isEdit.value && u?.deptId && u.deptId > 0) {
+    return [{ key: Number(u.deptId), title: u.deptName || `部门 #${u.deptId}` }]
+  }
+  return []
+})
+const assignRoleOptions = computed(() => {
+  if (flatRoles.value.length > 0) {
+    return flatRoles.value.map((r) => ({ id: r.id, label: `${r.name} (${r.code})` }))
+  }
+  const u = activeUser.value
+  if (!u?.roleIds?.length) return []
+  return u.roleIds.map((id, idx) => ({
+    id: Number(id),
+    label: u.roleNames?.[idx] || u.roles?.[idx] || `角色 #${id}`,
+  }))
+})
 
 const query = reactive<{ keyword: string; status?: number; deptId?: number }>({
   keyword: '',
@@ -414,24 +448,8 @@ const userFormRules = computed<Record<string, FieldRule[]>>(() => ({
         { maxLength: 64, message: '密码不能超过 64 位字符' },
       ],
   nickname: [{ maxLength: 32, message: '昵称不能超过 32 个字符' }],
-  phone: [
-    {
-      validator: (val: string, cb: (msg?: string) => void) => {
-        const v = (val || '').trim()
-        if (v && !/^1[3-9]\d{9}$/.test(v)) cb('请输入正确的 11 位手机号')
-        else cb()
-      },
-    },
-  ],
-  email: [
-    {
-      validator: (val: string, cb: (msg?: string) => void) => {
-        const v = (val || '').trim()
-        if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) cb('请输入正确的邮箱地址')
-        else cb()
-      },
-    },
-  ],
+  phone: [{ validator: validateOptionalPhone }],
+  email: [{ validator: validateOptionalEmail }],
   remark: [{ maxLength: 255, message: '备注不能超过 255 个字符' }],
 }))
 
@@ -451,30 +469,13 @@ const resetPwdRules: Record<string, FieldRule[]> = {
   ],
 }
 
-function flattenRoles(nodes: RoleInfo[]): RoleInfo[] {
-  const out: RoleInfo[] = []
-  const walk = (list: RoleInfo[]) => {
-    for (const r of list) {
-      out.push(r)
-      if (r.children?.length) walk(r.children)
-    }
-  }
-  walk(nodes)
-  return out
-}
-
-function formatTime(iso?: string): string {
-  if (!iso) return '—'
-  return iso.replace('T', ' ').replace(/Z|\+\d{2}:\d{2}$/, '').slice(0, 19)
-}
-
 async function fetchList() {
   loading.value = true
   try {
     const res = await listUsersApi({
       keyword: query.keyword.trim() || undefined,
-      status: query.status,
-      deptId: query.deptId || undefined,
+      status: normalizeOptionalNumber(query.status),
+      deptId: normalizeOptionalNumber(query.deptId),
       page: pagination.page,
       pageSize: pagination.pageSize,
     })
@@ -488,7 +489,7 @@ async function fetchList() {
 async function fetchRolesOptions() {
   try {
     const res = await listRolesApi(undefined, true)
-    flatRoles.value = flattenRoles(res.items || [])
+    flatRoles.value = flattenTree(res.items || [])
   } catch {
     flatRoles.value = []
   }
@@ -524,6 +525,7 @@ function handlePageSizeChange(size: number) {
 function openCreateModal() {
   isEdit.value = false
   editingId.value = 0
+  editingUser.value = null
   Object.assign(userForm, {
     username: '',
     password: '',
@@ -542,6 +544,7 @@ function openCreateModal() {
 function openEditModal(u: UserInfo) {
   isEdit.value = true
   editingId.value = u.id
+  editingUser.value = u
   Object.assign(userForm, {
     username: u.username,
     password: '',
@@ -596,10 +599,14 @@ async function handleSubmitUser(): Promise<boolean> {
 }
 
 async function handleToggleStatus(u: UserInfo) {
-  const nextStatus = toNum(u.status) === 1 ? 0 : 1
-  await setUserStatusApi(u.id, nextStatus)
-  Message.success(nextStatus === 0 ? '账号已禁用' : '账号已启用')
-  await fetchList()
+  try {
+    const nextStatus = toNum(u.status) === 1 ? 0 : 1
+    await setUserStatusApi(u.id, nextStatus)
+    Message.success(nextStatus === 0 ? '账号已禁用' : '账号已启用')
+    await fetchList()
+  } catch {
+    // 错误已由全局请求拦截器提示
+  }
 }
 
 function openRolesModal(u: UserInfo) {
@@ -647,23 +654,34 @@ async function handleSubmitResetPwd(): Promise<boolean> {
 }
 
 async function handleDelete(id: number) {
-  await deleteUserApi(id)
-  Message.success('用户已删除')
-  await fetchList()
+  try {
+    await deleteUserApi(id)
+    Message.success('用户已删除')
+    if (rows.value.length <= 1 && pagination.page > 1) {
+      pagination.page -= 1
+    }
+    await fetchList()
+  } catch {
+    // 错误已由全局请求拦截器提示
+  }
 }
 
-let optionsMounted = false
+let shouldRefreshOnActivate = false
 
 onMounted(() => {
-  optionsMounted = true
   fetchList()
   fetchRolesOptions()
   fetchDeptOptions()
 })
 
-// KeepAlive 切回页面时同步最新部门与角色下拉选项，避免新建部门/角色后看不到
+// 仅在 KeepAlive 失活后重新切回页面时刷新下拉选项，避免首次加载重复发请求
+onDeactivated(() => {
+  shouldRefreshOnActivate = true
+})
+
 onActivated(() => {
-  if (optionsMounted) {
+  if (shouldRefreshOnActivate) {
+    shouldRefreshOnActivate = false
     fetchRolesOptions()
     fetchDeptOptions()
   }

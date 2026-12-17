@@ -4,7 +4,7 @@ import { useUserStore } from '@/stores/user'
 import { getAccessToken } from '@/utils/token'
 import { clearDynamicRoutes, mountDynamicRoutes } from '@/router/dynamic'
 
-const APP_TITLE = import.meta.env.VITE_APP_TITLE || '统一权限控制台'
+const APP_TITLE = import.meta.env.VITE_APP_TITLE || '企业管理平台'
 
 const staticRoutes: RouteRecordRaw[] = [
   {
@@ -69,16 +69,29 @@ router.beforeEach(async (to) => {
   if (!userStore.routesLoaded) {
     try {
       await userStore.fetchProfile()
-      clearDynamicRoutes(router, userStore.registeredRouteNames)
+      clearDynamicRoutes(router, [...userStore.registeredRouteNames])
       const names = mountDynamicRoutes(router, userStore.menus)
       userStore.registeredRouteNames = names
       userStore.routesLoaded = true
 
-      const targetPath = to.path === '/' ? userStore.getFirstAccessiblePath() : to.fullPath
-      return { path: targetPath, replace: true }
-    } catch {
-      userStore.resetSession()
-      return { path: '/login', replace: true }
+      if (to.path === '/') {
+        return { path: userStore.getFirstAccessiblePath(), replace: true }
+      }
+      // 保留原始 query 与 hash；若目标路径对当前账号不存在（如切换账号带入旧 redirect），安全回退首页
+      const resolved = router.resolve({ path: to.path, query: to.query, hash: to.hash })
+      if (resolved.name === 'NotFound') {
+        return { path: userStore.getFirstAccessiblePath(), replace: true }
+      }
+      return { path: to.path, query: to.query, hash: to.hash, replace: true }
+    } catch (err) {
+      const status = (err as { response?: { status?: number } })?.response?.status
+      // 仅在 401/403 认证失效时清空会话，避免 503 维护模式或瞬时网络抖动误清空合法 Token
+      if (status === 401 || status === 403) {
+        clearDynamicRoutes(router, [...userStore.registeredRouteNames])
+        userStore.resetSession()
+        return { path: '/login', replace: true }
+      }
+      return false
     }
   }
 

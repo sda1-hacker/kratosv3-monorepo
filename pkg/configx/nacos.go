@@ -110,15 +110,42 @@ func NewNacosSource(opt NacosConfigOption, logger *slog.Logger) (config.Source, 
 		return nil, nil, fmt.Errorf("connect nacos config failed: %w", err)
 	}
 
-	src := nacosconfig.NewConfigSource(
+	rawSrc := nacosconfig.NewConfigSource(
 		cli,
 		nacosconfig.WithDataID(opt.DataID),
 		nacosconfig.WithGroup(opt.Group),
 	)
+	src := &resilientConfigSource{inner: rawSrc, dataID: opt.DataID, logger: logger}
 	cleanup := func() {
 		logger.Info("closing nacos config source", slog.String("data_id", opt.DataID))
 	}
 	return src, cleanup, nil
+}
+
+// resilientConfigSource 包装远程配置源：首次 Load 瞬时失败时仅告警并降级为空切片，
+// 确保 Kratos 继续注册 Watch 监听，待 Nacos 恢复或首次发布配置后热更新仍可正常工作。
+type resilientConfigSource struct {
+	inner  config.Source
+	dataID string
+	logger *slog.Logger
+}
+
+func (s *resilientConfigSource) Load() ([]*config.KeyValue, error) {
+	kvs, err := s.inner.Load()
+	if err != nil {
+		if s.logger != nil {
+			s.logger.Warn("initial nacos load failed, falling back to defaults while keeping watcher active",
+				slog.String("data_id", s.dataID),
+				slog.Any("err", err),
+			)
+		}
+		return nil, nil
+	}
+	return kvs, nil
+}
+
+func (s *resilientConfigSource) Watch() (config.Watcher, error) {
+	return s.inner.Watch()
 }
 
 // DynamicHolder 基于 atomic.Pointer 的无锁热更新配置容器（100% 并发安全）
@@ -140,7 +167,18 @@ func NewDynamicHolder[T any](
 		h.onChange = onChange[0]
 	}
 
-	initVal := defaultVal
+	// 将 defaultVal 序列化为不可变 JSON 快照，每次 Scan 前反序列化出全新深拷贝实例，
+	// 彻底消除切片/Map 底层数组被并发复用产生的数据竞态。
+	defaultJSON, _ := json.Marshal(defaultVal)
+	cloneDefault := func() T {
+		var dst T
+		if len(defaultJSON) > 0 && json.Unmarshal(defaultJSON, &dst) == nil {
+			return dst
+		}
+		return defaultVal
+	}
+
+	initVal := cloneDefault()
 	if err := c.Value(key).Scan(&initVal); err != nil {
 		logger.Warn("scan initial dynamic config failed, using default", slog.String("key", key), slog.Any("err", err))
 	}
@@ -150,7 +188,7 @@ func NewDynamicHolder[T any](
 	}
 
 	if err := c.Watch(key, func(k string, v config.Value) {
-		next := defaultVal
+		next := cloneDefault()
 		if err := v.Scan(&next); err != nil {
 			logger.Error("reload dynamic config failed", slog.String("key", k), slog.Any("err", err))
 			return

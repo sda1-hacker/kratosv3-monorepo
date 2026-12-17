@@ -19,6 +19,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	IamService_GetCaptcha_FullMethodName         = "/api.iam.v1.IamService/GetCaptcha"
 	IamService_Register_FullMethodName           = "/api.iam.v1.IamService/Register"
 	IamService_Login_FullMethodName              = "/api.iam.v1.IamService/Login"
 	IamService_RefreshToken_FullMethodName       = "/api.iam.v1.IamService/RefreshToken"
@@ -65,6 +66,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type IamServiceClient interface {
 	// === 1. 认证与个人中心 ===
+	GetCaptcha(ctx context.Context, in *EmptyRequest, opts ...grpc.CallOption) (*GetCaptchaReply, error)
 	Register(ctx context.Context, in *RegisterRequest, opts ...grpc.CallOption) (*RegisterReply, error)
 	Login(ctx context.Context, in *LoginRequest, opts ...grpc.CallOption) (*LoginReply, error)
 	RefreshToken(ctx context.Context, in *RefreshTokenRequest, opts ...grpc.CallOption) (*RefreshTokenReply, error)
@@ -119,6 +121,16 @@ type iamServiceClient struct {
 
 func NewIamServiceClient(cc grpc.ClientConnInterface) IamServiceClient {
 	return &iamServiceClient{cc}
+}
+
+func (c *iamServiceClient) GetCaptcha(ctx context.Context, in *EmptyRequest, opts ...grpc.CallOption) (*GetCaptchaReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCaptchaReply)
+	err := c.cc.Invoke(ctx, IamService_GetCaptcha_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *iamServiceClient) Register(ctx context.Context, in *RegisterRequest, opts ...grpc.CallOption) (*RegisterReply, error) {
@@ -516,6 +528,7 @@ func (c *iamServiceClient) DeleteDepartment(ctx context.Context, in *IDRequest, 
 // for forward compatibility.
 type IamServiceServer interface {
 	// === 1. 认证与个人中心 ===
+	GetCaptcha(context.Context, *EmptyRequest) (*GetCaptchaReply, error)
 	Register(context.Context, *RegisterRequest) (*RegisterReply, error)
 	Login(context.Context, *LoginRequest) (*LoginReply, error)
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenReply, error)
@@ -572,6 +585,9 @@ type IamServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedIamServiceServer struct{}
 
+func (UnimplementedIamServiceServer) GetCaptcha(context.Context, *EmptyRequest) (*GetCaptchaReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetCaptcha not implemented")
+}
 func (UnimplementedIamServiceServer) Register(context.Context, *RegisterRequest) (*RegisterReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method Register not implemented")
 }
@@ -708,6 +724,24 @@ func RegisterIamServiceServer(s grpc.ServiceRegistrar, srv IamServiceServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&IamService_ServiceDesc, srv)
+}
+
+func _IamService_GetCaptcha_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EmptyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IamServiceServer).GetCaptcha(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IamService_GetCaptcha_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IamServiceServer).GetCaptcha(ctx, req.(*EmptyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _IamService_Register_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -1419,6 +1453,10 @@ var IamService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "api.iam.v1.IamService",
 	HandlerType: (*IamServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetCaptcha",
+			Handler:    _IamService_GetCaptcha_Handler,
+		},
 		{
 			MethodName: "Register",
 			Handler:    _IamService_Register_Handler,

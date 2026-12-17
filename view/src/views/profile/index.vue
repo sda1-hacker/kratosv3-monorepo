@@ -39,10 +39,14 @@
           </a-descriptions-item>
           <a-descriptions-item label="拥有角色">
             <a-space wrap>
-              <span v-for="code in userStore.user?.roles || []" :key="code" class="kami-tag">
-                {{ code }}
+              <span
+                v-for="(label, idx) in (userStore.user?.roleNames?.length ? userStore.user.roleNames : userStore.user?.roles) || []"
+                :key="`my-role-${idx}`"
+                class="kami-tag"
+              >
+                {{ label }}
               </span>
-              <span v-if="!(userStore.user?.roles?.length)" class="kami-meta">暂无分配角色</span>
+              <span v-if="!(userStore.user?.roleNames?.length || userStore.user?.roles?.length)" class="kami-meta">暂无分配角色</span>
             </a-space>
           </a-descriptions-item>
           <a-descriptions-item v-if="roleOptions.length > 1" label="默认主角色">
@@ -169,7 +173,8 @@ import type { FieldRule, FormInstance } from '@arco-design/web-vue'
 import { changeMyPasswordApi, updateMyProfileApi } from '@/api/auth'
 import { useAppStore } from '@/stores/app'
 import { useUserStore } from '@/stores/user'
-import { clearDynamicRoutes, mountDynamicRoutes } from '@/router/dynamic'
+import { clearDynamicRoutes, syncDynamicRoutes } from '@/router/dynamic'
+import { validateOptionalEmail, validateOptionalPhone } from '@/utils/common'
 
 defineOptions({ name: 'UserProfile' })
 
@@ -192,24 +197,8 @@ const profileForm = reactive({
 
 const profileRules: Record<string, FieldRule[]> = {
   nickname: [{ maxLength: 32, message: '昵称不能超过 32 个字符' }],
-  phone: [
-    {
-      validator: (val: string, cb: (msg?: string) => void) => {
-        const v = (val || '').trim()
-        if (v && !/^1[3-9]\d{9}$/.test(v)) cb('请输入正确的 11 位手机号')
-        else cb()
-      },
-    },
-  ],
-  email: [
-    {
-      validator: (val: string, cb: (msg?: string) => void) => {
-        const v = (val || '').trim()
-        if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) cb('请输入正确的邮箱地址')
-        else cb()
-      },
-    },
-  ],
+  phone: [{ validator: validateOptionalPhone }],
+  email: [{ validator: validateOptionalEmail }],
 }
 
 const pwdForm = reactive({
@@ -221,9 +210,10 @@ const pwdForm = reactive({
 const roleOptions = computed(() => {
   const ids = userStore.user?.roleIds || []
   const codes = userStore.user?.roles || []
+  const names = userStore.user?.roleNames || []
   return ids.map((id, idx) => ({
     id: Number(id),
-    label: `${codes[idx] || '角色'} (ID: ${id})`,
+    label: names[idx] ? `${names[idx]} (${codes[idx] || id})` : `${codes[idx] || '角色'} (ID: ${id})`,
   }))
 })
 
@@ -266,8 +256,13 @@ async function handleSwitchRole() {
   switchingRole.value = true
   try {
     await userStore.switchRole(selectedRoleId.value)
-    clearDynamicRoutes(router, userStore.registeredRouteNames)
-    userStore.registeredRouteNames = mountDynamicRoutes(router, userStore.menus)
+    userStore.registeredRouteNames = syncDynamicRoutes(
+      router,
+      userStore.registeredRouteNames,
+      userStore.menus,
+      (validMeta) => appStore.syncTabsWithRoutes(validMeta),
+      userStore.getFirstAccessiblePath(),
+    )
     Message.success('默认角色已切换')
   } finally {
     switchingRole.value = false
@@ -282,8 +277,9 @@ async function handleChangePassword() {
       newPassword: pwdForm.newPassword,
     })
     Message.success('密码修改成功，请重新登录')
+    const oldNames = [...userStore.registeredRouteNames]
+    clearDynamicRoutes(router, oldNames)
     userStore.resetSession()
-    clearDynamicRoutes(router, userStore.registeredRouteNames)
     appStore.resetTabs()
     router.replace('/login')
   } finally {

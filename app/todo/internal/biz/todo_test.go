@@ -89,9 +89,54 @@ func TestTodoUseCaseDataScope(t *testing.T) {
 	allCtx := auth.WithOperator(context.Background(), &auth.Operator{
 		UserID:    1,
 		Username:  "admin",
+		DeptID:    1,
 		DataScope: DataScopeAll,
 	})
 	if _, err := uc.Create(allCtx, &Todo{Title: "全局巡检任务", ScopeID: 99}); err != nil {
 		t.Fatalf("expected ALL scope to allow scope 99, got %v", err)
+	}
+
+	// 7. SELF 权限员工（所属部门 4）创建时未传 ScopeID -> 自动回填 DeptID=4，确保上级主管（ScopeIDs=[2,4]）可见
+	selfCtx := auth.WithOperator(context.Background(), &auth.Operator{
+		UserID:    301,
+		Username:  "rd_dev",
+		DeptID:    4,
+		DataScope: DataScopeSelf,
+	})
+	selfCreated, err := uc.Create(selfCtx, &Todo{Title: "下属提交的需求", ScopeID: 0})
+	if err != nil {
+		t.Fatalf("expected SELF create to succeed, got %v", err)
+	}
+	if selfCreated.ScopeID != 4 || selfCreated.CreatedBy != 301 {
+		t.Fatalf("expected auto-filled ScopeID=4 and CreatedBy=301, got ScopeID=%d CreatedBy=%d", selfCreated.ScopeID, selfCreated.CreatedBy)
+	}
+
+	// 8. CUSTOM 权限（授权范围 [3, 10]，操作员自身部门 10）未传 ScopeID -> 优先回填自身部门 10 而非排序首位 3
+	mgrCtx := auth.WithOperator(context.Background(), &auth.Operator{
+		UserID:    302,
+		Username:  "dept_mgr",
+		DeptID:    10,
+		DataScope: DataScopeCustom,
+		ScopeIDs:  []int64{3, 10},
+	})
+	mgrCreated, err := uc.Create(mgrCtx, &Todo{Title: "主管新建任务", ScopeID: 0})
+	if err != nil {
+		t.Fatalf("expected CUSTOM mgr create to succeed, got %v", err)
+	}
+	if mgrCreated.ScopeID != 10 {
+		t.Fatalf("expected ScopeID to prefer operator DeptID=10, got %d", mgrCreated.ScopeID)
+	}
+
+	// 9. SELF 权限员工不可伪造其他部门的 ScopeID（Create / Update 均拒绝返回 403）
+	if _, err := uc.Create(selfCtx, &Todo{Title: "伪造运营部门单", ScopeID: 3}); err == nil || kerrors.Code(err) != 403 {
+		t.Fatalf("expected 403 when SELF user forges foreign scope_id on Create, got %v", err)
+	}
+	if _, err := uc.Update(selfCtx, &Todo{ID: 1001, Title: "伪造改部门", ScopeID: 3}); err == nil || kerrors.Code(err) != 403 {
+		t.Fatalf("expected 403 when SELF user forges foreign scope_id on Update, got %v", err)
+	}
+
+	// 10. 缺失操作员上下文直接拒绝返回 401，防止落入 UserID=0 默认池
+	if _, err := uc.Create(context.Background(), &Todo{Title: "无身份创建"}); err == nil || kerrors.Code(err) != 401 {
+		t.Fatalf("expected 401 when operator metadata is missing, got %v", err)
 	}
 }

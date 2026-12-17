@@ -53,7 +53,7 @@ deploy/
 7. **安全与业务护栏红线**：
    - 严禁在日志中打印包含明文密码或 Token 的原始请求体（`pkg/middleware.AccessLogMiddleware` 刻意只记录元数据）。
    - 仅当 `server.http.trust_proxy: true` 时才可信任 `X-Forwarded-For` / `X-Real-IP`。
-   - 必须保留 IAM 全部防呆护栏：禁止自删/自禁、禁止删禁/裁剪内置 `super_admin` 角色权限或通过删号/禁用/改角色移除最后一名启用中的超管、角色/菜单/部门树更新防环校验、删除角色/菜单/部门前引用校验、软删除自动归档用户名（`__del_<ts>`）释放唯一索引。
+   - 必须保留 IAM 全部防呆与防提权护栏：禁止自删/自禁/非超管自我改角色、禁止非超管操作超管或授予超权角色（`super_admin` / `ALL` / 跨部门 `CUSTOM`）、禁止删禁/裁剪内置 `super_admin` 角色权限或通过删号/禁用/改角色移除最后一名启用中的超管、角色/菜单/部门树更新防环校验、部门启停完整性校验（存在启用子部门禁止停用、禁止向停用部门挂载子部门或用户）、删除角色/菜单/部门前引用校验、软删除自动归档用户名（`__del_<ts>`）释放唯一索引、登录/注册 4 位图形验证码一次性消费（`GETDEL`）。
 
 ---
 
@@ -76,8 +76,8 @@ DTO (api/*) ──► service ──► DO (biz) ──► Repo 接口 (biz) ◄
 - **可观测**：`pkg/otelx.Init(...)` + `ServerMetricsMiddleware` / `ClientMetricsMiddleware`。
 - **服务发现与拨号**：`pkg/registry.NewNacosRegistrar` / `NewNacosDiscovery` / `DialGRPC`（内置 P2C 负载均衡、熔断、链路追踪、指标与 `mdmw.Client()`）。
 - **身份与通用数据权限透传**：
-  - IAM 支持 5 档数据权限（`ALL` / `DEPT_AND_CHILD` / `DEPT` / `CUSTOM` / `SELF`），在 `CheckAuth` 中自动将部门级权限展开为下游统一的 `ALL` / `CUSTOM(scope_ids)` / `SELF` 协议，由 BFF 调用 `pkg/auth.WithOperator(ctx, op)` 经 Kratos Global Metadata（`x-md-global-*`）透传全链路。
-  - 所有下游 gRPC 服务必须挂载 `mdmw.Server()`，并通过 `op, ok := auth.OperatorFromContext(ctx)` 按 `ALL` / `CUSTOM`（`ScopeIDIn`）/ `SELF`（`CreatedByEQ`）过滤数据（样板见 `app/todo/internal/data/todo.go` 的 `applyDataScope`），无需耦合 `departments` 表。
+  - IAM 支持 5 档数据权限（`ALL` / `DEPT_AND_CHILD` / `DEPT` / `CUSTOM` / `SELF`），在 `CheckAuth` 中基于 Redis 缓存（`iam:user:dept:<uid>`、`iam:dept:all`）自动将启用中的部门权限展开为下游统一的 `ALL` / `CUSTOM(scope_ids)` / `SELF` 协议，同时返回用户主部门 `dept_id`，由 BFF 调用 `pkg/auth.WithOperator(ctx, op)` 经 Kratos Global Metadata（`x-md-global-*`）透传全链路。
+  - IAM 自身的用户管理、部门管理与审计日志均强制执行 `DataScope` 隔离；所有下游 gRPC 服务必须挂载 `mdmw.Server()`，通过 `op, ok := auth.OperatorFromContext(ctx)` 按 `ALL` / `CUSTOM`（`ScopeIDIn`）/ `SELF`（`CreatedByEQ`）过滤数据，并在创建记录未显式指定 `scope_id` 时回填 `op.DeptID`（样板见 `app/todo/internal/biz/todo.go` 与 `data/todo.go`），无需耦合 `departments` 表。
 - **网关中间件**：`pkg/middleware`（暴露 `X-Trace-Id` 的 `CORSFilter`、`TraceIDHeaderMiddleware`、`AccessLogMiddleware`、支持 `local`/`redis` 双模式热切换的 `RateLimitManager`）。
 
 ---
@@ -92,7 +92,7 @@ DTO (api/*) ──► service ──► DO (biz) ──► Repo 接口 (biz) ◄
    - `app/bff/internal/data/data.go`（`New<Svc>Client`，调用 `pkgreg.DialGRPC`）
    - `app/bff/internal/service/<svc>.go` & `service.go`（加入 `ProviderSet`）
    - `app/bff/internal/server/http.go`（调用 `Register<Svc>ServiceHTTPServer`）
-4. 在 `deploy/sql/00N_<svc>_schema.sql` 编写幂等建表 SQL，并通过 `INSERT IGNORE INTO apis` 注册新接口的 Kratos Operation。
+4. 在 `deploy/sql/00N_<svc>_schema.sql` 编写幂等建表 SQL（菜单与 API 资源可按需写入 SQL 或通过后台管理台录入）。
 5. 同步更新根目录 `Makefile`（`config` / `ent` / `wire` / `build-*` / `docker-*`）。
 
 ---

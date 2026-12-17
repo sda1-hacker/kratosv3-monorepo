@@ -8,18 +8,17 @@ import {
   type LoginPayload,
 } from '@/api/auth'
 import type { MenuInfo, UserInfo } from '@/types/iam'
+import { isResolvableMenuNode, normalizeRoutePath } from '@/router/dynamic'
 import { clearTokens, getAccessToken, setTokens } from '@/utils/token'
 
 export const useUserStore = defineStore('user', () => {
   const user = ref<UserInfo | null>(null)
   const menus = ref<MenuInfo[]>([])
   const permsCodes = ref<string[]>([])
-  const apiOperations = ref<string[]>([])
   const defaultRouter = ref<string>('')
   const routesLoaded = ref(false)
   const registeredRouteNames = ref<string[]>([])
 
-  const isLoggedIn = computed(() => Boolean(getAccessToken()))
   const isSuperAdmin = computed(() => (user.value?.roles || []).includes('super_admin'))
 
   /** 校验当前用户是否拥有某个按钮权限码（super_admin 自动拥有全部权限） */
@@ -33,27 +32,28 @@ export const useUserStore = defineStore('user', () => {
   }
 
   function hasAccessiblePath(nodes: MenuInfo[], targetPath: string): boolean {
+    const cleanTarget = normalizeRoutePath(targetPath)
     for (const node of nodes) {
-      if (node.type === 2 && node.path === targetPath) {
+      if (isResolvableMenuNode(node) && normalizeRoutePath(node.path!) === cleanTarget) {
         return true
       }
-      if (node.children?.length && hasAccessiblePath(node.children, targetPath)) {
+      if (node.children?.length && hasAccessiblePath(node.children, cleanTarget)) {
         return true
       }
     }
     return false
   }
 
-  /** 优先跳转当前默认角色配置的 defaultRouter（若在已授权菜单中），否则回退到首个可访问页面 */
+  /** 优先跳转当前默认角色配置的 defaultRouter（若在已授权且组件可解析的菜单中），否则回退到首个可访问页面 */
   function getFirstAccessiblePath(): string {
     if (defaultRouter.value && hasAccessiblePath(menus.value, defaultRouter.value)) {
-      return defaultRouter.value
+      return normalizeRoutePath(defaultRouter.value)
     }
     const walk = (nodes: MenuInfo[]): string => {
       for (const node of nodes) {
         if (node.hidden) continue
-        if (node.type === 2 && node.path) {
-          return node.path
+        if (isResolvableMenuNode(node)) {
+          return normalizeRoutePath(node.path!)
         }
         if (node.children?.length) {
           const found = walk(node.children)
@@ -78,7 +78,6 @@ export const useUserStore = defineStore('user', () => {
     user.value = res.user
     menus.value = res.menus || []
     permsCodes.value = res.permsCodes || []
-    apiOperations.value = res.apiOperations || []
     defaultRouter.value = res.defaultRouter || ''
     return res
   }
@@ -95,6 +94,8 @@ export const useUserStore = defineStore('user', () => {
       if (getAccessToken()) {
         await logoutApi()
       }
+    } catch {
+      // 后端注销为 best-effort（如 Token 已过期或网关暂不可达时仍确保本地安全退出）
     } finally {
       resetSession()
     }
@@ -105,23 +106,25 @@ export const useUserStore = defineStore('user', () => {
     user.value = null
     menus.value = []
     permsCodes.value = []
-    apiOperations.value = []
     defaultRouter.value = ''
     routesLoaded.value = false
     registeredRouteNames.value = []
+  }
+
+  function hasRoutePath(targetPath: string): boolean {
+    return hasAccessiblePath(menus.value, targetPath)
   }
 
   return {
     user,
     menus,
     permsCodes,
-    apiOperations,
     defaultRouter,
     routesLoaded,
     registeredRouteNames,
-    isLoggedIn,
     isSuperAdmin,
     hasPermission,
+    hasRoutePath,
     getFirstAccessiblePath,
     login,
     fetchProfile,

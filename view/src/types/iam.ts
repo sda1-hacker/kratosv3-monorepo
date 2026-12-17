@@ -32,6 +32,7 @@ export interface UserInfo {
   remark?: string
   roles?: string[]
   roleIds?: number[]
+  roleNames?: string[]
   createdAt?: string
 }
 
@@ -110,6 +111,14 @@ export interface OperationLogInfo {
   createdAt?: string
 }
 
+/** 图形验证码响应 */
+export interface CaptchaReply {
+  enabled?: boolean
+  captchaId?: string
+  picBase64?: string
+  captchaLength?: number
+}
+
 /** 认证与个人中心响应 */
 export interface LoginReply {
   tokens: TokenPair
@@ -126,11 +135,6 @@ export interface GetProfileReply {
   permsCodes?: string[]
   apiOperations?: string[]
   defaultRouter?: string
-}
-
-export interface UserMenuTreeReply {
-  menus?: MenuInfo[]
-  permsCodes?: string[]
 }
 
 /** 列表与通用响应 */

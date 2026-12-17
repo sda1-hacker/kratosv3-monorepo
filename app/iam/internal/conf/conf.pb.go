@@ -313,6 +313,8 @@ type Auth struct {
 	RefreshTtl        *durationpb.Duration   `protobuf:"bytes,3,opt,name=refresh_ttl,json=refreshTtl,proto3" json:"refresh_ttl,omitempty"`
 	LoginMaxFailures  int32                  `protobuf:"varint,4,opt,name=login_max_failures,json=loginMaxFailures,proto3" json:"login_max_failures,omitempty"`   // 单账号连续登录失败锁定阈值（<=0 表示不启用）
 	LoginLockDuration *durationpb.Duration   `protobuf:"bytes,5,opt,name=login_lock_duration,json=loginLockDuration,proto3" json:"login_lock_duration,omitempty"` // 触发防爆破后的账号锁定时长（默认 15 分钟）
+	CaptchaEnabled    bool                   `protobuf:"varint,6,opt,name=captcha_enabled,json=captchaEnabled,proto3" json:"captcha_enabled,omitempty"`           // 是否启用登录/注册 4 位数字图形验证码（默认开启）
+	CaptchaTtl        *durationpb.Duration   `protobuf:"bytes,7,opt,name=captcha_ttl,json=captchaTtl,proto3" json:"captcha_ttl,omitempty"`                        // 图形验证码在 Redis 中的有效期（默认 120 秒）
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -378,6 +380,20 @@ func (x *Auth) GetLoginMaxFailures() int32 {
 func (x *Auth) GetLoginLockDuration() *durationpb.Duration {
 	if x != nil {
 		return x.LoginLockDuration
+	}
+	return nil
+}
+
+func (x *Auth) GetCaptchaEnabled() bool {
+	if x != nil {
+		return x.CaptchaEnabled
+	}
+	return false
+}
+
+func (x *Auth) GetCaptchaTtl() *durationpb.Duration {
+	if x != nil {
+		return x.CaptchaTtl
 	}
 	return nil
 }
@@ -889,7 +905,7 @@ const file_conf_conf_proto_rawDesc = "" +
 	"timeout_ms\x18\x05 \x01(\x04R\ttimeoutMs\x12\x17\n" +
 	"\alog_dir\x18\x06 \x01(\tR\x06logDir\x12\x1b\n" +
 	"\tcache_dir\x18\a \x01(\tR\bcacheDir\x12\x1b\n" +
-	"\tlog_level\x18\b \x01(\tR\blogLevel\"\x94\x02\n" +
+	"\tlog_level\x18\b \x01(\tR\blogLevel\"\xf9\x02\n" +
 	"\x04Auth\x12\x1d\n" +
 	"\n" +
 	"jwt_secret\x18\x01 \x01(\tR\tjwtSecret\x128\n" +
@@ -898,7 +914,10 @@ const file_conf_conf_proto_rawDesc = "" +
 	"\vrefresh_ttl\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\n" +
 	"refreshTtl\x12,\n" +
 	"\x12login_max_failures\x18\x04 \x01(\x05R\x10loginMaxFailures\x12I\n" +
-	"\x13login_lock_duration\x18\x05 \x01(\v2\x19.google.protobuf.DurationR\x11loginLockDuration\"\x94\x01\n" +
+	"\x13login_lock_duration\x18\x05 \x01(\v2\x19.google.protobuf.DurationR\x11loginLockDuration\x12'\n" +
+	"\x0fcaptcha_enabled\x18\x06 \x01(\bR\x0ecaptchaEnabled\x12:\n" +
+	"\vcaptcha_ttl\x18\a \x01(\v2\x19.google.protobuf.DurationR\n" +
+	"captchaTtl\"\x94\x01\n" +
 	"\rObservability\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12#\n" +
 	"\rotlp_endpoint\x18\x02 \x01(\tR\fotlpEndpoint\x12!\n" +
@@ -953,16 +972,17 @@ var file_conf_conf_proto_depIdxs = []int32{
 	12, // 11: kratos.api.Auth.access_ttl:type_name -> google.protobuf.Duration
 	12, // 12: kratos.api.Auth.refresh_ttl:type_name -> google.protobuf.Duration
 	12, // 13: kratos.api.Auth.login_lock_duration:type_name -> google.protobuf.Duration
-	12, // 14: kratos.api.Server.GRPC.timeout:type_name -> google.protobuf.Duration
-	12, // 15: kratos.api.Data.Database.conn_max_lifetime:type_name -> google.protobuf.Duration
-	12, // 16: kratos.api.Data.Redis.read_timeout:type_name -> google.protobuf.Duration
-	12, // 17: kratos.api.Data.Redis.write_timeout:type_name -> google.protobuf.Duration
-	12, // 18: kratos.api.Data.Redis.cache_ttl:type_name -> google.protobuf.Duration
-	19, // [19:19] is the sub-list for method output_type
-	19, // [19:19] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	12, // 14: kratos.api.Auth.captcha_ttl:type_name -> google.protobuf.Duration
+	12, // 15: kratos.api.Server.GRPC.timeout:type_name -> google.protobuf.Duration
+	12, // 16: kratos.api.Data.Database.conn_max_lifetime:type_name -> google.protobuf.Duration
+	12, // 17: kratos.api.Data.Redis.read_timeout:type_name -> google.protobuf.Duration
+	12, // 18: kratos.api.Data.Redis.write_timeout:type_name -> google.protobuf.Duration
+	12, // 19: kratos.api.Data.Redis.cache_ttl:type_name -> google.protobuf.Duration
+	20, // [20:20] is the sub-list for method output_type
+	20, // [20:20] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_conf_conf_proto_init() }

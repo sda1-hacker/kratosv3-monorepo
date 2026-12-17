@@ -29,7 +29,7 @@ registry:
     log_level: "warn"
 
 observability:
-  enabled: true
+  enabled: false
   otlp_endpoint: ${OTLP_ENDPOINT:127.0.0.1:4317}
   sample_ratio: 1.0
   metrics_addr: ":9102"

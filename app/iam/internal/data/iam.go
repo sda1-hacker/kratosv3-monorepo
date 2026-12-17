@@ -3,10 +3,14 @@ package data
 import (
 	"context"
 	"encoding/json"
+	stderrors "errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"kratosv3-monorepo/app/iam/internal/biz"
 	"kratosv3-monorepo/app/iam/internal/data/ent"
@@ -16,23 +20,33 @@ import (
 	entoplog "kratosv3-monorepo/app/iam/internal/data/ent/operationlog"
 	entrole "kratosv3-monorepo/app/iam/internal/data/ent/role"
 	entuser "kratosv3-monorepo/app/iam/internal/data/ent/user"
+	"kratosv3-monorepo/pkg/auth"
+
+	"github.com/redis/go-redis/v9"
 )
 
 type iamRepo struct {
 	data *Data
-	log  *slog.Logger
 }
 
-func NewIamRepo(d *Data, logger *slog.Logger) biz.IamRepo {
-	return &iamRepo{data: d, log: logger}
+func NewIamRepo(d *Data, _ *slog.Logger) biz.IamRepo {
+	return &iamRepo{data: d}
 }
 
 // === Redis Cache Keys ===
-func keyTokenVer(uid int64) string      { return fmt.Sprintf("iam:user:ver:%d", uid) }
-func keyUserRoles(uid int64) string     { return fmt.Sprintf("iam:user:roles:%d", uid) }
-func keyRoleOps(roleID int64) string    { return fmt.Sprintf("iam:role:ops:%d", roleID) }
-func keyLoginFail(username string) string { return fmt.Sprintf("iam:login:fail:%s", username) }
-func keyLoginLock(username string) string { return fmt.Sprintf("iam:login:lock:%s", username) }
+func keyTokenVer(uid int64) string        { return fmt.Sprintf("iam:user:ver:%d", uid) }
+func keyUserRoles(uid int64) string       { return fmt.Sprintf("iam:user:roles:%d", uid) }
+func keyUserDept(uid int64) string        { return fmt.Sprintf("iam:user:dept:%d", uid) }
+func keyRoleOps(roleID int64) string      { return fmt.Sprintf("iam:role:ops:%d", roleID) }
+func keyLoginFail(username string) string {
+	return fmt.Sprintf("iam:login:fail:%s", strings.ToLower(strings.TrimSpace(username)))
+}
+func keyLoginLock(username string) string {
+	return fmt.Sprintf("iam:login:lock:%s", strings.ToLower(strings.TrimSpace(username)))
+}
+func keyCaptcha(id string) string         { return fmt.Sprintf("iam:captcha:%s", id) }
+
+const keyAllDepts = "iam:dept:all"
 
 // === 1. 用户 CRUD ===
 
@@ -81,6 +95,8 @@ func (r *iamRepo) UpdateUser(ctx context.Context, u *biz.User) (*biz.User, error
 		Save(ctx); err != nil {
 		return nil, err
 	}
+	// 部门归属可能发生变更，立即淘汰用户部门缓存
+	_ = r.data.rdb.Del(ctx, keyUserDept(u.ID)).Err()
 	return r.FindUserByID(ctx, u.ID)
 }
 
@@ -117,8 +133,8 @@ func (r *iamRepo) SoftDeleteUser(ctx context.Context, id int64) error {
 		return err
 	}
 	now := time.Now()
-	// 软删除时自动给原用户名追加 __del_<timestamp> 后缀，释放原唯一索引，允许未来重建同名账号
-	archivedName := formatDeletedUsername(eu.Username, now.Unix())
+	// 软删除时自动给原用户名追加 __del_<id>_<timestamp> 后缀，释放原唯一索引，允许未来重建同名账号
+	archivedName := formatDeletedUsername(eu.Username, id, now.Unix())
 	affected, err := r.data.db.User.Update().
 		Where(entuser.IDEQ(id), entuser.DeletedAtIsNil()).
 		SetUsername(archivedName).
@@ -133,16 +149,39 @@ func (r *iamRepo) SoftDeleteUser(ctx context.Context, id int64) error {
 		return biz.ErrUserNotFound
 	}
 	r.evictUserCache(ctx, id)
+	_ = r.ClearLoginFailures(ctx, eu.Username)
 	return nil
 }
 
-func formatDeletedUsername(username string, ts int64) string {
-	suffix := fmt.Sprintf("__del_%d", ts)
-	maxPrefix := 64 - len(suffix)
-	if len(username) > maxPrefix {
-		username = username[:maxPrefix]
+func formatDeletedUsername(username string, userID, ts int64) string {
+	suffix := fmt.Sprintf("__del_%d_%d", userID, ts)
+	maxPrefixBytes := 64 - len(suffix)
+	if maxPrefixBytes < 0 {
+		maxPrefixBytes = 0
 	}
-	return username + suffix
+	return truncateUTF8Bytes(username, maxPrefixBytes) + suffix
+}
+
+// truncateUTF8Bytes 按 UTF-8 字节上限安全截断字符串（对齐 Ent field.MaxLen 字节长度约束，不破坏多字节字符）
+func truncateUTF8Bytes(s string, maxBytes int) string {
+	if maxBytes <= 0 {
+		return ""
+	}
+	if len(s) <= maxBytes {
+		return s
+	}
+	byteCount := 0
+	for _, r := range s {
+		rl := utf8.RuneLen(r)
+		if rl < 0 {
+			rl = 1
+		}
+		if byteCount+rl > maxBytes {
+			break
+		}
+		byteCount += rl
+	}
+	return s[:byteCount]
 }
 
 func (r *iamRepo) UpdateUserStatus(ctx context.Context, id int64, status int8) error {
@@ -229,6 +268,8 @@ func (r *iamRepo) FindUserByID(ctx context.Context, id int64) (*biz.User, error)
 func (r *iamRepo) ListUsers(ctx context.Context, params *biz.ListUsersParams) ([]*biz.User, int64, error) {
 	q := r.data.db.User.Query().Where(entuser.DeletedAtIsNil())
 	if params != nil {
+		// 1. 强制叠加当前操作员的 DataScope 行级部门数据权限隔离
+		q = applyUserDataScope(q, params.Operator)
 		if params.Keyword != "" {
 			q = q.Where(entuser.Or(
 				entuser.UsernameContains(params.Keyword),
@@ -249,7 +290,11 @@ func (r *iamRepo) ListUsers(ctx context.Context, params *biz.ListUsersParams) ([
 	if err != nil {
 		return nil, 0, err
 	}
-	page, pageSize := normalizePage(params.Page, params.PageSize)
+	var reqPage, reqPageSize int
+	if params != nil {
+		reqPage, reqPageSize = params.Page, params.PageSize
+	}
+	page, pageSize := normalizePage(reqPage, reqPageSize)
 	rows, err := q.WithRoles().
 		Order(ent.Desc(entuser.FieldID)).
 		Offset((page - 1) * pageSize).
@@ -264,6 +309,25 @@ func (r *iamRepo) ListUsers(ctx context.Context, params *biz.ListUsersParams) ([
 	}
 	r.enrichUserDeptNames(ctx, res)
 	return res, int64(total), nil
+}
+
+// applyUserDataScope 按操作员 DataScope 过滤可见的用户集合：
+//   - ALL / super_admin : 查看全部用户
+//   - CUSTOM            : 仅查看所属部门在 ScopeIDs 内的用户（DEPT / DEPT_AND_CHILD 已由 IAM 展开为部门 ID 集合）
+//   - SELF              : 仅查看本人账号
+func applyUserDataScope(q *ent.UserQuery, op *auth.Operator) *ent.UserQuery {
+	if op == nil || op.DataScope == biz.DataScopeAll || slices.Contains(op.Roles, biz.SuperAdminRoleCode) {
+		return q
+	}
+	switch op.DataScope {
+	case biz.DataScopeCustom:
+		if len(op.ScopeIDs) == 0 {
+			return q.Where(entuser.IDEQ(-1))
+		}
+		return q.Where(entuser.DeptIDIn(op.ScopeIDs...))
+	default:
+		return q.Where(entuser.IDEQ(op.UserID))
+	}
 }
 
 func (r *iamRepo) enrichUserDeptNames(ctx context.Context, users []*biz.User) {
@@ -299,34 +363,11 @@ func (r *iamRepo) enrichUserDeptNames(ctx context.Context, users []*biz.User) {
 }
 
 func (r *iamRepo) collectDeptAndDescendantIDs(ctx context.Context, rootID int64) []int64 {
-	all, err := r.data.db.Department.Query().
-		Select(entdept.FieldID, entdept.FieldParentID).
-		All(ctx)
+	all, err := r.ListDepartments(ctx, nil)
 	if err != nil {
 		return []int64{rootID}
 	}
-	childrenOf := make(map[int64][]int64, len(all))
-	for _, d := range all {
-		if d.ParentID > 0 && d.ParentID != d.ID {
-			childrenOf[d.ParentID] = append(childrenOf[d.ParentID], d.ID)
-		}
-	}
-	visited := map[int64]struct{}{rootID: {}}
-	queue := []int64{rootID}
-	res := []int64{rootID}
-	for len(queue) > 0 {
-		cur := queue[0]
-		queue = queue[1:]
-		for _, cid := range childrenOf[cur] {
-			if _, ok := visited[cid]; ok {
-				continue
-			}
-			visited[cid] = struct{}{}
-			res = append(res, cid)
-			queue = append(queue, cid)
-		}
-	}
-	return res
+	return biz.CollectDeptDescendants(rootID, all, false)
 }
 
 // === 2. Redis Cache-Aside 鉴权加速 ===
@@ -393,6 +434,26 @@ func (r *iamRepo) GetUserRoles(ctx context.Context, userID int64) ([]*biz.Role, 
 	return roles, nil
 }
 
+func (r *iamRepo) GetUserDeptID(ctx context.Context, userID int64) (int64, error) {
+	if raw, err := r.data.rdb.Get(ctx, keyUserDept(userID)).Result(); err == nil {
+		if v, convErr := strconv.ParseInt(raw, 10, 64); convErr == nil {
+			return v, nil
+		}
+	}
+	eu, err := r.data.db.User.Query().
+		Where(entuser.IDEQ(userID), entuser.DeletedAtIsNil()).
+		Select(entuser.FieldDeptID).
+		Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return 0, biz.ErrUserNotFound
+		}
+		return 0, err
+	}
+	_ = r.data.rdb.Set(ctx, keyUserDept(userID), strconv.FormatInt(eu.DeptID, 10), r.data.cacheTTL).Err()
+	return eu.DeptID, nil
+}
+
 func (r *iamRepo) GetRoleOperations(ctx context.Context, roleID int64) ([]string, error) {
 	key := keyRoleOps(roleID)
 	members, err := r.data.rdb.SMembers(ctx, key).Result()
@@ -414,7 +475,7 @@ func (r *iamRepo) GetRoleOperations(ctx context.Context, roleID int64) ([]string
 	for _, a := range apis {
 		ops = append(ops, a.Operation)
 	}
-	pipe := r.data.rdb.Pipeline()
+	pipe := r.data.rdb.TxPipeline()
 	pipe.Del(ctx, key)
 	if len(ops) == 0 {
 		pipe.SAdd(ctx, key, "__EMPTY__")
@@ -430,6 +491,20 @@ func (r *iamRepo) GetRoleOperations(ctx context.Context, roleID int64) ([]string
 	return ops, nil
 }
 
+// loginFailLuaScript 原子化记录登录失败并在达到阈值时设置临时锁定，避免 INCR 后 EXPIRE 失败留下永久脏键
+var loginFailLuaScript = redis.NewScript(`
+local count = redis.call('INCR', KEYS[1])
+if count == 1 then
+  redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[2]))
+end
+if count >= tonumber(ARGV[1]) then
+  redis.call('SET', KEYS[2], '1', 'PX', tonumber(ARGV[2]))
+  redis.call('DEL', KEYS[1])
+  return 1
+end
+return 0
+`)
+
 func (r *iamRepo) IsLoginLocked(ctx context.Context, username string) (bool, time.Duration, error) {
 	ttl, err := r.data.rdb.TTL(ctx, keyLoginLock(username)).Result()
 	if err != nil {
@@ -442,28 +517,41 @@ func (r *iamRepo) IsLoginLocked(ctx context.Context, username string) (bool, tim
 }
 
 func (r *iamRepo) RecordLoginFailure(ctx context.Context, username string, maxFailures int, lockDuration time.Duration) (bool, error) {
-	failKey := keyLoginFail(username)
-	count, err := r.data.rdb.Incr(ctx, failKey).Result()
+	ttlMs := lockDuration.Milliseconds()
+	if ttlMs <= 0 {
+		ttlMs = int64((15 * time.Minute) / time.Millisecond)
+	}
+	locked, err := loginFailLuaScript.Run(
+		ctx,
+		r.data.rdb,
+		[]string{keyLoginFail(username), keyLoginLock(username)},
+		maxFailures,
+		ttlMs,
+	).Int()
 	if err != nil {
 		return false, err
 	}
-	if count == 1 {
-		_ = r.data.rdb.Expire(ctx, failKey, lockDuration).Err()
-	}
-	if int(count) >= maxFailures {
-		pipe := r.data.rdb.Pipeline()
-		pipe.Set(ctx, keyLoginLock(username), "1", lockDuration)
-		pipe.Del(ctx, failKey)
-		if _, err := pipe.Exec(ctx); err != nil {
-			return true, err
-		}
-		return true, nil
-	}
-	return false, nil
+	return locked == 1, nil
 }
 
 func (r *iamRepo) ClearLoginFailures(ctx context.Context, username string) error {
 	return r.data.rdb.Del(ctx, keyLoginFail(username), keyLoginLock(username)).Err()
+}
+
+func (r *iamRepo) SaveCaptcha(ctx context.Context, id, answer string, ttl time.Duration) error {
+	return r.data.rdb.Set(ctx, keyCaptcha(id), answer, ttl).Err()
+}
+
+// ConsumeCaptcha 使用 Redis 原子 GETDEL 一次性读删验证码，无论答对答错均立刻销毁防重放
+func (r *iamRepo) ConsumeCaptcha(ctx context.Context, id string) (string, error) {
+	val, err := r.data.rdb.GetDel(ctx, keyCaptcha(id)).Result()
+	if err != nil {
+		if stderrors.Is(err, redis.Nil) {
+			return "", nil
+		}
+		return "", err
+	}
+	return val, nil
 }
 
 // === 3. 角色管理 ===
@@ -772,7 +860,11 @@ func (r *iamRepo) ListApis(ctx context.Context, params *biz.ListApisParams) ([]*
 	if err != nil {
 		return nil, 0, err
 	}
-	page, pageSize := normalizePage(params.Page, params.PageSize)
+	var reqPage, reqPageSize int
+	if params != nil {
+		reqPage, reqPageSize = params.Page, params.PageSize
+	}
+	page, pageSize := normalizePage(reqPage, reqPageSize)
 	rows, err := q.Order(ent.Asc(entapi.FieldGroup), ent.Asc(entapi.FieldID)).
 		Offset((page - 1) * pageSize).
 		Limit(pageSize).
@@ -838,27 +930,44 @@ func (r *iamRepo) DeleteApi(ctx context.Context, id int64) error {
 // === 6. 操作审计日志 ===
 
 func (r *iamRepo) CreateOperationLog(ctx context.Context, l *biz.OperationLog) error {
-	errMsg := l.ErrorMessage
-	if len(errMsg) > 500 {
-		errMsg = errMsg[:500]
-	}
 	return r.data.db.OperationLog.Create().
 		SetOperatorID(l.OperatorID).
-		SetUsername(l.Username).
-		SetOperation(l.Operation).
-		SetMethod(l.Method).
-		SetPath(l.Path).
-		SetClientIP(l.ClientIP).
+		SetUsername(truncateUTF8Bytes(l.Username, 64)).
+		SetOperation(truncateUTF8Bytes(l.Operation, 128)).
+		SetMethod(truncateUTF8Bytes(l.Method, 16)).
+		SetPath(truncateUTF8Bytes(l.Path, 255)).
+		SetClientIP(truncateUTF8Bytes(l.ClientIP, 64)).
 		SetStatusCode(l.StatusCode).
 		SetLatencyMs(l.LatencyMs).
-		SetErrorMessage(errMsg).
-		SetTraceID(l.TraceID).
+		SetErrorMessage(truncateUTF8Bytes(l.ErrorMessage, 512)).
+		SetTraceID(truncateUTF8Bytes(l.TraceID, 64)).
 		Exec(ctx)
 }
 
 func (r *iamRepo) ListOperationLogs(ctx context.Context, params *biz.ListOperationLogsParams) ([]*biz.OperationLog, int64, error) {
 	q := r.data.db.OperationLog.Query()
 	if params != nil {
+		// 强制叠加操作员 DataScope 隔离：部门主管仅能查看管辖部门成员产生的审计日志
+		if op := params.Operator; op != nil && op.DataScope != biz.DataScopeAll && !slices.Contains(op.Roles, biz.SuperAdminRoleCode) {
+			switch op.DataScope {
+			case biz.DataScopeCustom:
+				if len(op.ScopeIDs) == 0 {
+					return nil, 0, nil
+				}
+				userIDs, err := r.data.db.User.Query().
+					Where(entuser.DeptIDIn(op.ScopeIDs...)).
+					IDs(ctx)
+				if err != nil {
+					return nil, 0, err
+				}
+				if len(userIDs) == 0 {
+					return nil, 0, nil
+				}
+				q = q.Where(entoplog.OperatorIDIn(userIDs...))
+			default:
+				q = q.Where(entoplog.OperatorIDEQ(op.UserID))
+			}
+		}
 		if params.Username != "" {
 			q = q.Where(entoplog.UsernameContains(params.Username))
 		}
@@ -876,7 +985,11 @@ func (r *iamRepo) ListOperationLogs(ctx context.Context, params *biz.ListOperati
 	if err != nil {
 		return nil, 0, err
 	}
-	page, pageSize := normalizePage(params.Page, params.PageSize)
+	var reqPage, reqPageSize int
+	if params != nil {
+		reqPage, reqPageSize = params.Page, params.PageSize
+	}
+	page, pageSize := normalizePage(reqPage, reqPageSize)
 	rows, err := q.Order(ent.Desc(entoplog.FieldID)).
 		Offset((page - 1) * pageSize).
 		Limit(pageSize).
@@ -894,7 +1007,7 @@ func (r *iamRepo) ListOperationLogs(ctx context.Context, params *biz.ListOperati
 // === 缓存淘汰与模型转换辅助 ===
 
 func (r *iamRepo) evictUserCache(ctx context.Context, userID int64) {
-	_ = r.data.rdb.Del(ctx, keyTokenVer(userID), keyUserRoles(userID)).Err()
+	_ = r.data.rdb.Del(ctx, keyTokenVer(userID), keyUserRoles(userID), keyUserDept(userID)).Err()
 }
 
 func (r *iamRepo) evictRoleUsersCache(ctx context.Context, roleID int64) {
@@ -941,6 +1054,7 @@ func toBizUser(eu *ent.User) *biz.User {
 	for _, r := range eu.Edges.Roles {
 		u.RoleIDs = append(u.RoleIDs, r.ID)
 		u.Roles = append(u.Roles, r.Code)
+		u.RoleNames = append(u.RoleNames, r.Name)
 	}
 	return u
 }
@@ -1021,6 +1135,15 @@ func (r *iamRepo) FindDepartmentByID(ctx context.Context, id int64) (*biz.Depart
 }
 
 func (r *iamRepo) ListDepartments(ctx context.Context, params *biz.ListDepartmentsParams) ([]*biz.Department, error) {
+	useCache := params == nil || (params.Keyword == "" && params.Status == nil)
+	if useCache {
+		if raw, err := r.data.rdb.Get(ctx, keyAllDepts).Bytes(); err == nil {
+			var cached []*biz.Department
+			if json.Unmarshal(raw, &cached) == nil {
+				return cached, nil
+			}
+		}
+	}
 	q := r.data.db.Department.Query()
 	if params != nil {
 		if params.Keyword != "" {
@@ -1041,6 +1164,11 @@ func (r *iamRepo) ListDepartments(ctx context.Context, params *biz.ListDepartmen
 	for _, row := range rows {
 		res = append(res, toBizDepartment(row))
 	}
+	if useCache {
+		if b, err := json.Marshal(res); err == nil {
+			_ = r.data.rdb.Set(ctx, keyAllDepts, b, r.data.cacheTTL).Err()
+		}
+	}
 	return res, nil
 }
 
@@ -1059,6 +1187,7 @@ func (r *iamRepo) CreateDepartment(ctx context.Context, d *biz.Department) (*biz
 	if err != nil {
 		return nil, err
 	}
+	_ = r.data.rdb.Del(ctx, keyAllDepts).Err()
 	return toBizDepartment(created), nil
 }
 
@@ -1080,6 +1209,7 @@ func (r *iamRepo) UpdateDepartment(ctx context.Context, d *biz.Department) (*biz
 		}
 		return nil, err
 	}
+	_ = r.data.rdb.Del(ctx, keyAllDepts).Err()
 	return toBizDepartment(updated), nil
 }
 
@@ -1090,11 +1220,16 @@ func (r *iamRepo) DeleteDepartment(ctx context.Context, id int64) error {
 		}
 		return err
 	}
+	_ = r.data.rdb.Del(ctx, keyAllDepts).Err()
 	return nil
 }
 
 func (r *iamRepo) CountDepartmentChildren(ctx context.Context, deptID int64) (int, error) {
 	return r.data.db.Department.Query().Where(entdept.ParentIDEQ(deptID)).Count(ctx)
+}
+
+func (r *iamRepo) CountActiveDepartmentChildren(ctx context.Context, deptID int64) (int, error) {
+	return r.data.db.Department.Query().Where(entdept.ParentIDEQ(deptID), entdept.StatusEQ(1)).Count(ctx)
 }
 
 func (r *iamRepo) CountDepartmentUsers(ctx context.Context, deptID int64) (int, error) {

@@ -23,16 +23,48 @@ export const useAppStore = defineStore('app', () => {
     if (!tab.path || tab.path === '/login' || tab.path === '/403' || tab.path === '/404') {
       return
     }
-    const exists = visitedTabs.value.some((t) => t.path === tab.path)
-    if (!exists) {
+    const existing = visitedTabs.value.find((t) => t.path === tab.path)
+    if (!existing) {
       visitedTabs.value.push({ ...tab })
+    } else {
+      existing.name = tab.name
+      existing.title = tab.title
+      existing.affix = tab.affix
+      existing.keepAlive = tab.keepAlive
     }
-    if (tab.keepAlive && tab.name && !cachedViews.value.includes(tab.name)) {
-      cachedViews.value.push(tab.name)
+    if (tab.keepAlive && tab.name) {
+      if (!cachedViews.value.includes(tab.name)) {
+        cachedViews.value.push(tab.name)
+      }
+    } else if (tab.name) {
+      cachedViews.value = cachedViews.value.filter((n) => n !== tab.name)
     }
   }
 
-  function removeTab(path: string): string {
+  /** 动态路由刷新后，清理已失效的标签页与 KeepAlive 缓存，并同步更新标题/缓存配置 */
+  function syncTabsWithRoutes(
+    validMetaByPath: Map<string, { name: string; title: string; keepAlive?: boolean; affix?: boolean }>,
+  ) {
+    visitedTabs.value = visitedTabs.value
+      .filter((t) => t.path === '/profile' || validMetaByPath.has(t.path))
+      .map((t) => {
+        const meta = validMetaByPath.get(t.path)
+        if (!meta) return t
+        return {
+          ...t,
+          name: meta.name,
+          title: meta.title,
+          keepAlive: meta.keepAlive,
+          affix: meta.affix,
+        }
+      })
+    const activeCacheNames = new Set(
+      visitedTabs.value.filter((t) => t.keepAlive && t.name).map((t) => t.name),
+    )
+    cachedViews.value = cachedViews.value.filter((n) => activeCacheNames.has(n))
+  }
+
+  function removeTab(path: string, fallbackPath = '/profile'): string {
     const idx = visitedTabs.value.findIndex((t) => t.path === path)
     if (idx === -1) return ''
     const target = visitedTabs.value[idx]
@@ -43,7 +75,7 @@ export const useAppStore = defineStore('app', () => {
       cachedViews.value = cachedViews.value.filter((n) => n !== target.name)
     }
     const nextTab = visitedTabs.value[idx] || visitedTabs.value[idx - 1]
-    return nextTab?.path || '/dashboard'
+    return nextTab?.path || fallbackPath
   }
 
   function closeOtherTabs(keepPath: string) {
@@ -64,6 +96,7 @@ export const useAppStore = defineStore('app', () => {
     cachedViews,
     toggleSidebar,
     addTab,
+    syncTabsWithRoutes,
     removeTab,
     closeOtherTabs,
     resetTabs,

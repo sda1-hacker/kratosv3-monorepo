@@ -18,8 +18,17 @@ function resolveViewComponent(componentPath?: string) {
   return viewModules[withViewsKey] || null
 }
 
+export function normalizeRoutePath(path: string): string {
+  return path.startsWith('/') ? path : `/${path}`
+}
+
+/** 校验菜单页面节点是否可映射到本地存在的前端视图组件 */
+export function isResolvableMenuNode(node: MenuInfo): boolean {
+  return Boolean(node.type === 2 && node.path && resolveViewComponent(node.component))
+}
+
 /** 将后端返回的树形菜单扁平提取为挂在 RootLayout 下的 Vue Router 子路由 */
-export function buildDynamicRoutes(menus: MenuInfo[]): RouteRecordRaw[] {
+function buildDynamicRoutes(menus: MenuInfo[]): RouteRecordRaw[] {
   const routes: RouteRecordRaw[] = []
 
   const walk = (nodes: MenuInfo[]) => {
@@ -27,7 +36,7 @@ export function buildDynamicRoutes(menus: MenuInfo[]): RouteRecordRaw[] {
       if (node.type === 2 && node.path && node.component) {
         const comp = resolveViewComponent(node.component)
         if (comp) {
-          const cleanPath = node.path.startsWith('/') ? node.path : `/${node.path}`
+          const cleanPath = normalizeRoutePath(node.path)
           const routeName = node.name || `Menu_${node.id}`
           routes.push({
             path: cleanPath,
@@ -75,4 +84,49 @@ export function mountDynamicRoutes(router: Router, menus: MenuInfo[]): string[] 
     mountedNames.push(name)
   }
   return mountedNames
+}
+
+/** 同步刷新动态路由（单次遍历）+ 清理失效 TagsView/KeepAlive；若当前所在页面已被撤销权限，自动跳回首个可访问页 */
+export function syncDynamicRoutes(
+  router: Router,
+  oldNames: string[],
+  menus: MenuInfo[],
+  onSyncTabs: (
+    validMeta: Map<string, { name: string; title: string; keepAlive?: boolean; affix?: boolean }>,
+  ) => void,
+  fallbackPath: string,
+): string[] {
+  clearDynamicRoutes(router, [...oldNames])
+  const routes = buildDynamicRoutes(menus)
+  const mounted: string[] = []
+  const validMeta = new Map<string, { name: string; title: string; keepAlive?: boolean; affix?: boolean }>()
+  for (const r of routes) {
+    const name = String(r.name)
+    if (router.hasRoute(name)) {
+      router.removeRoute(name)
+    }
+    router.addRoute('RootLayout', r)
+    mounted.push(name)
+    validMeta.set(r.path, {
+      name,
+      title: String(r.meta?.title || name),
+      keepAlive: Boolean(r.meta?.keepAlive),
+      affix: Boolean(r.meta?.affix),
+    })
+  }
+  onSyncTabs(validMeta)
+
+  const cur = router.currentRoute.value
+  if (
+    cur.path &&
+    cur.path !== '/' &&
+    cur.path !== '/login' &&
+    cur.path !== '/profile' &&
+    cur.path !== '/403' &&
+    cur.path !== '/404' &&
+    !validMeta.has(cur.path)
+  ) {
+    void router.replace(fallbackPath || '/profile')
+  }
+  return mounted
 }

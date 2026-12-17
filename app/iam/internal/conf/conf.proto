@@ -70,6 +70,8 @@ message Auth {
   google.protobuf.Duration refresh_ttl = 3;
   int32 login_max_failures = 4;                     // 单账号连续登录失败锁定阈值（<=0 表示不启用）
   google.protobuf.Duration login_lock_duration = 5; // 触发防爆破后的账号锁定时长（默认 15 分钟）
+  bool captcha_enabled = 6;                         // 是否启用登录/注册 4 位数字图形验证码（默认开启）
+  google.protobuf.Duration captcha_ttl = 7;         // 图形验证码在 Redis 中的有效期（默认 120 秒）
 }
 
 message Observability {

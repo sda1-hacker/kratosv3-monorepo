@@ -28,7 +28,6 @@ type Data struct {
 	db       *ent.Client   // Ent ORM 客户端（底层已挂载连接池配置）
 	rdb      *redis.Client // Redis 客户端（用于 TokenVersion 秒踢与角色权限 Cache-Aside 缓存）
 	cacheTTL time.Duration // Redis 权限缓存统一过期时间（来自 config.yaml data.redis.cache_ttl）
-	log      *slog.Logger  // 结构化日志句柄
 }
 
 // NewHealthChecker 返回用于 /readyz 端点的真实依赖就绪检测函数
@@ -110,6 +109,5 @@ func NewData(c *conf.Data, logger *slog.Logger) (*Data, func(), error) {
 		db:       db,
 		rdb:      rdb,
 		cacheTTL: cacheTTL,
-		log:      logger,
 	}, cleanup, nil
 }

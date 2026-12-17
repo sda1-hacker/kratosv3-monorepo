@@ -29,7 +29,7 @@ function toSnakeKey(key: string): string {
 }
 
 /** 递归将 Kratos v3 响应体的 snake_case 键转为前端 camelCase */
-export function keysToCamel<T = unknown>(input: unknown): T {
+function keysToCamel<T = unknown>(input: unknown): T {
   if (Array.isArray(input)) {
     return input.map((item) => keysToCamel(item)) as T
   }
@@ -44,7 +44,7 @@ export function keysToCamel<T = unknown>(input: unknown): T {
 }
 
 /** 递归将前端请求体的 camelCase 键转为 Kratos v3 标准 snake_case */
-export function keysToSnake(input: unknown): unknown {
+function keysToSnake(input: unknown): unknown {
   if (Array.isArray(input)) {
     return input.map((item) => keysToSnake(item))
   }
@@ -107,7 +107,7 @@ function redirectToLogin(notice?: string) {
 service.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = getAccessToken()
-    if (token && token !== 'undefined' && token !== 'null') {
+    if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
     if (config.data && !(config.data instanceof FormData)) {
@@ -136,14 +136,22 @@ service.interceptors.response.use(
     const url = origConfig.url || ''
 
     const isAuthEndpoint =
+      url.includes('/v1/auth/captcha') ||
       url.includes('/v1/auth/login') ||
       url.includes('/v1/auth/register') ||
-      url.includes('/v1/auth/refresh')
+      url.includes('/v1/auth/refresh') ||
+      url.includes('/v1/auth/logout')
 
-    // 401 自动无感续期（被秒踢 TOKEN_REVOKED 时不重试，直接跳转登录）
-    if (status === 401 && !isAuthEndpoint && !origConfig._retried && reason !== 'TOKEN_REVOKED') {
+    // 401 自动无感续期（被秒踢 TOKEN_REVOKED 或业务原密码校验失败 INVALID_PASSWORD 时不刷新/不踢出）
+    if (
+      status === 401 &&
+      !isAuthEndpoint &&
+      !origConfig._retried &&
+      reason !== 'TOKEN_REVOKED' &&
+      reason !== 'INVALID_PASSWORD'
+    ) {
       const refreshToken = getRefreshToken()
-      if (refreshToken && refreshToken !== 'undefined') {
+      if (refreshToken) {
         if (isRefreshing) {
           return new Promise((resolve, reject) => {
             pendingQueue.push({
@@ -180,7 +188,7 @@ service.interceptors.response.use(
           return service.request(origConfig)
         } catch (refreshErr) {
           flushPendingQueue(refreshErr)
-          redirectToLogin('登录会话已过期，请重新登录')
+          redirectToLogin(origConfig.silentError ? undefined : '登录会话已过期，请重新登录')
           return Promise.reject(refreshErr)
         } finally {
           isRefreshing = false
@@ -188,7 +196,7 @@ service.interceptors.response.use(
       }
     }
 
-    if (status === 401 && !isAuthEndpoint) {
+    if (status === 401 && !isAuthEndpoint && reason !== 'INVALID_PASSWORD') {
       redirectToLogin(origConfig.silentError ? undefined : errData?.message || '登录已失效，请重新登录')
       return Promise.reject(error)
     }
@@ -218,5 +226,3 @@ service.interceptors.response.use(
 export function request<T = unknown>(config: RequestConfig): Promise<T> {
   return service.request(config) as Promise<T>
 }
-
-export default service

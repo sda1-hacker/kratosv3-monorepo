@@ -17,7 +17,6 @@ import (
 	"github.com/go-kratos/kratos/v3/config"
 	"github.com/go-kratos/kratos/v3/config/env"
 	"github.com/go-kratos/kratos/v3/config/file"
-	"github.com/go-kratos/kratos/v3/log"
 	"github.com/go-kratos/kratos/v3/transport/http"
 
 	_ "go.uber.org/automaxprocs"
@@ -88,7 +87,6 @@ func main() {
 		ServiceName:    Name,
 		ServiceVersion: Version,
 	})
-	log.SetDefault(logger)
 
 	// 3. 初始化可观测性（OpenTelemetry Tracing + Prometheus Metrics）
 	oc := bc.GetObservability()

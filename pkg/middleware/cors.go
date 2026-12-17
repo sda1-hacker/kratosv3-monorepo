@@ -46,20 +46,30 @@ func CORSFilter(opt CORSOptions) khttp.FilterFunc {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			origin := r.Header.Get("Origin")
+			originAllowed := false
 			if origin != "" {
 				if allowAll {
-					w.Header().Set("Access-Control-Allow-Origin", origin)
+					// 通配符模式返回 * 且不附带 Allow-Credentials，避免反射任意 Origin 携带凭据的安全漏洞
+					originAllowed = true
+					w.Header().Set("Access-Control-Allow-Origin", "*")
 				} else if _, ok := allowedSet[origin]; ok {
+					originAllowed = true
 					w.Header().Set("Access-Control-Allow-Origin", origin)
+					w.Header().Set("Access-Control-Allow-Credentials", "true")
+					w.Header().Set("Vary", "Origin")
 				}
-				w.Header().Set("Vary", "Origin")
-				w.Header().Set("Access-Control-Allow-Credentials", "true")
-				w.Header().Set("Access-Control-Allow-Methods", allowMethods)
-				w.Header().Set("Access-Control-Allow-Headers", allowHeaders)
-				w.Header().Set("Access-Control-Expose-Headers", exposeHeaders)
+				if originAllowed {
+					w.Header().Set("Access-Control-Allow-Methods", allowMethods)
+					w.Header().Set("Access-Control-Allow-Headers", allowHeaders)
+					w.Header().Set("Access-Control-Expose-Headers", exposeHeaders)
+				}
 			}
 
 			if r.Method == http.MethodOptions {
+				if origin != "" && !originAllowed {
+					w.WriteHeader(http.StatusForbidden)
+					return
+				}
 				w.WriteHeader(http.StatusNoContent)
 				return
 			}
